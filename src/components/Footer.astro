@@ -27,7 +27,11 @@ import { DAYS, hours } from '../lib/aktiviteter';
         {site.social.map(({ text, href }) => <li><a class="lk" href={href} target="_blank" rel="noopener">{text}</a></li>)}
       </ul>
     </address>
-    <p class="legal">© {site.name}</p>
+    <p class="legal">
+      <span>© {site.name}</span>
+      <a class="lk" href="/personvern/">Personvern</a>
+      <a class="lk" href="/tilgjengelighet/">Tilgjengelighet</a>
+    </p>
   </div>
 </footer>
 
@@ -37,6 +41,7 @@ import { DAYS, hours } from '../lib/aktiviteter';
   address { font-style: normal; display: grid; gap: 4px; align-content: start; }
   .lbl { margin-bottom: 8px; }
   .social { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
-  .legal { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 20px; font-size: .8125rem; color: var(--grey); }
+  .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; border-top: 1px solid var(--line); padding-top: 14px; font-size: .8125rem; color: var(--grey); }
+  .legal > * { padding-block: 6px; }   /* room for a finger */
   @media (min-width: 900px) { .grid { grid-template-columns: 1.1fr 1fr 1fr; column-gap: 40px; } }
 </style>
