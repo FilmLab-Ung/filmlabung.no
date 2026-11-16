@@ -106,7 +106,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   /* The row you came for (a tapped square, or a ticket on Hjem) lights up */
   .days :global(> li:target) { background: #1C1611; box-shadow: -12px 0 0 #1C1611, 12px 0 0 #1C1611; }
   .days :global(> .empty) { display: block; color: var(--grey); }
-  .days :global(button) { margin-left: .4em; padding: 0; background: none; border: 0; cursor: pointer; }
+  .days :global(button) { padding: 0; background: none; border: 0; cursor: pointer; }
 
   @media (min-width: 900px) {
     .kal { padding-block: 64px 112px; }
