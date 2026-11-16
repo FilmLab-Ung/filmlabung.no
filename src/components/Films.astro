@@ -1,5 +1,6 @@
 ---
 // The films made here: a title card, then one full screen per film. The films are listed in src/data/filmer.json.
+// The title card and the first film play a title sequence as the visitor scrolls (described at the styles, below).
 // Each film has four files named after its "slug": in public/video/ the whole film (slug.mp4) and two short silent loops
 // (slug_loop.mp4 for wide screens, slug_loop_mobil.mp4 for phones); in src/assets/film/ a still picture (slug.jpg).
 // A film shows its still; the loop plays behind the text while the film is on screen (see LoopControl.astro).
@@ -13,31 +14,38 @@ import films from '../data/filmer.json';
 const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: true, import: 'default' });
 ---
 <section class="films" id="filmer" aria-labelledby="h-film">
-  <header class="title">
-    <p class="tag">Fra idé til film</p>
-    <h2 id="h-film"><span>Ut av</span> <span>laben</span></h2>
-  </header>
-
-  {films.map(({ slug, title, kind, year, director, text }, i) => (
-    <article class="strip" aria-labelledby={`h-${slug}`} data-loop>
-      <Picture class="bg" src={stills[`../assets/film/${slug}.jpg`]} formats={['avif', 'webp']} widths={[640, 960, 1280]} sizes="(min-width: 900px) 100vw, 178vh" alt="" />
-      <video class="bg loop" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true">
-        <source src={`/video/${slug}_loop.mp4`} media="(min-width: 900px)" type="video/mp4">
-        <source src={`/video/${slug}_loop_mobil.mp4`} type="video/mp4">
-      </video>
-      <div class="txt">
-        <p class="num" aria-hidden="true">▸ 0{i + 1}</p>
-        <h3 id={`h-${slug}`}>{title}</h3>
-        <p class="credit">{kind} · {year}{director && ` · Regi: ${director}`}</p>
-        <p class="desc">{text}</p>
-        <a class="btn watch" href={`/video/${slug}.mp4`}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></a>
+  {films.map(({ slug, title, kind, year, director, text }, i) => {
+    const film = (
+      <article class="strip" aria-labelledby={`h-${slug}`} data-loop>
+        <Picture class="bg" src={stills[`../assets/film/${slug}.jpg`]} formats={['avif', 'webp']} widths={[640, 960, 1280]} sizes="(min-width: 900px) 100vw, 178vh" alt="" />
+        <video class="bg loop" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true">
+          <source src={`/video/${slug}_loop.mp4`} media="(min-width: 900px)" type="video/mp4">
+          <source src={`/video/${slug}_loop_mobil.mp4`} type="video/mp4">
+        </video>
+        <div class="txt">
+          <p class="num" aria-hidden="true">▸ 0{i + 1}</p>
+          <h3 id={`h-${slug}`}>{title}</h3>
+          <p class="credit">{kind} · {year}{director && ` · Regi: ${director}`}</p>
+          <p class="desc">{text}</p>
+          <a class="btn watch" href={`/video/${slug}.mp4`}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></a>
+        </div>
+        <LoopControl />
+        <button class="ctl close" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.4L6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12z"/></svg> Lukk
+        </button>
+      </article>
+    );
+    // The first film shares its "stage" with the title card: that is where the title sequence plays (see the styles)
+    return i ? film : (
+      <div class="stage">
+        <header class="title">
+          <p class="tag">Fra idé til film</p>
+          <h2 id="h-film"><span>Ut av</span> <span>laben</span></h2>
+        </header>
+        {film}
       </div>
-      <LoopControl />
-      <button class="ctl close" type="button" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.4L6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12z"/></svg> Lukk
-      </button>
-    </article>
-  ))}
+    );
+  })}
 </section>
 
 <script>
@@ -79,11 +87,13 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
 
   // 3. The keyboard can reach a film's buttons while the film is hidden under another. Bring that film to the front: scroll to its own
   //    place in the page (a pinned film reports where it is pinned, so its place is worked out by adding up the films above it).
-  const first = document.querySelector<HTMLElement>('.films .title')!;
+  //    The stage ends where film 1 has been covered by film 2, which is where film 2 stands on top; the rest follows from that.
+  const stage = document.querySelector<HTMLElement>('.stage')!;
   document.getElementById('filmer')!.addEventListener('focusin', e => {
     const at = e.target as HTMLElement, i = strips.indexOf(at.closest<HTMLElement>('.strip')!);
     if (i < 0 || !at.matches(':focus-visible')) return;
-    const top = strips.slice(0, i).reduce((y, s) => y + s.offsetHeight, first.getBoundingClientRect().bottom + scrollY);
+    const second = stage.getBoundingClientRect().bottom + scrollY + (strips[1] ? parseFloat(getComputedStyle(strips[1]).marginTop) : 0);
+    const top = i ? strips.slice(1, i).reduce((y, s) => y + s.offsetHeight, second) : second - strips[0].offsetHeight;
     scrollTo({ top: top + over(strips[i]) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) });
   });
 </script>
@@ -135,4 +145,52 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
     .watch { font-size: 1.0625rem; padding: 1em 1.3em; }
     .strip :global(.toggle), .close { top: 24px; }
   }
+
+  /* The title sequence: one continuous scene, driven only by how far the visitor has scrolled (stop and it stops, scroll back and it runs
+     backwards). The browser does it all from the rules below (scroll-driven animations); there is no script.
+     The stage is a tall box. The title card and film 1 are both pinned in it, the card on top of the film, one screen each.
+       1. The stage starts one screen up, underneath the end of Kurs. Kurs lifts off it like a curtain, and the card is already there,
+          lit by the same red light as Kurs.
+       2. Then 1.6 screens of scrolling (--run) play the scene. The card is black with white letters and is "multiplied" onto what is
+          under it: black stays black, white shows what is underneath. Underneath is a white sheet (white letters), which fades away,
+          so the film shows through the letters of LABEN. LABEN grows until you fall through the L, the black falls away, and film 1
+          stands there; its text fades in.
+       3. One more screen: film 2 slides up over film 1, like the rest of the stack.
+     Visitors who ask for less motion, and browsers that don't know scroll-driven animations, get the plain card followed by the films. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .films { border-top: 0; }
+      .stage { --run: calc(var(--scr) * 1.6); height: calc(var(--scr) * 3 + var(--run)); margin-top: calc(var(--scr) * -1); isolation: isolate;
+        view-timeline: --seq; view-timeline-inset: var(--bar) 0px; }
+      /* The card reaches to the very bottom of a phone's screen also when the address bar is tucked away (lvh), so no gap opens under
+         the red light; its text is centred in the part that is always visible (svh) */
+      .title { position: sticky; top: var(--bar); z-index: 1; height: calc(100lvh - var(--bar)); padding-block: 0 calc(100lvh - 100svh);
+        display: flex; flex-direction: column; justify-content: center; overflow: clip; background: #000; color: #FFF; mix-blend-mode: multiply; pointer-events: none; }
+      .title::after { content: ""; position: absolute; inset: 0; background: var(--safelight); mix-blend-mode: lighten; }
+      h2 span:last-child { width: fit-content; margin-inline: auto; transform-origin: 5% 50%; }   /* the point to fall through: the L's upright stroke */
+      .stage .strip { margin-top: calc(var(--bar) - 100lvh); }
+      .stage .strip::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--white); }
+      .stage + .strip { margin-top: calc(var(--scr) * -1); }
+
+      /* Every moving part follows the stage's own scroll position, over the 1.6 screens after Kurs has lifted off, and keeps its
+         first and last state outside that stretch (fill-mode). Written out one by one: the build rewrites the short form to "none". */
+      .title, .title::after, .tag, h2, h2 span, .stage .strip::before, .stage .strip::after, .stage .txt, .stage :global(.toggle) {
+        animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --seq;
+        animation-range: contain var(--scr) contain calc(var(--scr) + var(--run)); }
+      .title::after { animation-name: seq-light; }
+      .tag { animation-name: seq-settle, seq-out; }
+      h2 { animation-name: seq-settle; }
+      h2 span:first-child, .stage .strip::before { animation-name: seq-out; }
+      h2 span:last-child { animation-name: seq-zoom; }
+      .title { animation-name: seq-mask; }
+      .stage .strip::after, .stage .txt, .stage :global(.toggle) { animation-name: seq-text; }
+    }
+  }
+  /* Percentages = how far through the 1.6 screens. An easing written inside a step applies from that step to the next. */
+  @keyframes seq-light  { 0%, 5%  { opacity: 1; animation-timing-function: ease-in-out; } 30%, 100% { opacity: 0; } }   /* the red light dims to black */
+  @keyframes seq-settle { 0%      { scale: 1.06; animation-timing-function: ease-in-out; } 30%, 100% { scale: 1; } }    /* the card settles down to size */
+  @keyframes seq-out    { 0%, 30% { opacity: 1; animation-timing-function: ease-in-out; } 46%, 100% { opacity: 0; } }   /* tagline, UT AV and the white sheet fade: film in the letters */
+  @keyframes seq-zoom   { 0%, 46% { scale: 1; animation-timing-function: cubic-bezier(.333, 0, .667, 0); } 95%, 100% { scale: 81; } }   /* LABEN grows, slowly, then fast */
+  @keyframes seq-mask   { 0%, 83% { opacity: 1; animation-timing-function: ease-in-out; } 96%, 100% { opacity: 0; } }   /* the black falls away: you land in the film */
+  @keyframes seq-text   { 0%, 86% { opacity: 0; pointer-events: none; animation-timing-function: ease-in-out; } 100% { opacity: 1; } }   /* film 1's text and buttons arrive */
 </style>

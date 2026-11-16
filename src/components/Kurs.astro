@@ -56,7 +56,9 @@ const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURICompo
 
 <style>
   .kurs { --soft: #D9A99D; min-height: calc(100svh - var(--bar)); display: grid; align-content: center; padding-block: 64px 72px; border-top: 1px solid var(--line);
-    background: radial-gradient(130% 75% at 50% 100%, #5C120B, #2A0805 50%, var(--black)); color: #F6E7E1; }
+    background: var(--safelight); color: #F6E7E1;
+    /* The curtain: Kurs lies on top of the films' title card, which waits underneath (Films.astro), and lifts off it; its shadow falls on the card */
+    position: relative; z-index: 1; box-shadow: 0 18px 40px rgb(0 0 0 / .55); }
   .in { display: grid; gap: 22px; }
   .head, .head > div { display: grid; gap: 14px; }
   .lbl { color: var(--soft); }
