@@ -15,7 +15,7 @@ Needs Node 22.23.4 or newer.
 | `npm run build` | Build the finished site into `dist/` |
 | `npm run preview` | Build, then serve `dist/` the way Cloudflare will |
 | `npm run deploy` | Build and upload to Cloudflare (needs `npx wrangler login` once) |
-| `npm test` | Check the date logic (which days Åpent studio is open) |
+| `npm test` | Check the date logic (which days Åpent studio is open, what a calendar month shows) |
 
 ## Where things live
 
@@ -27,6 +27,7 @@ Needs Node 22.23.4 or newer.
 | `src/data/filmer.json` | The films shown on Hjem |
 | `src/data/om-oss.json` | Om oss: mission, vision, the team and the board |
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
+| `src/lib/kalender.ts` | One month of the Kalender page: what goes in the grid and in the list. Tested in `kalender.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
@@ -58,6 +59,14 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 1. Pick a short name without spaces, e.g. `min_film`.
 2. Put four files in place: `public/video/min_film.mp4` (the whole film, under 25 MB), `public/video/min_film_loop.mp4` and `min_film_loop_mobil.mp4` (a few silent seconds, 720p and 540p, under 1 MB and 0.6 MB), and `src/assets/film/min_film.jpg` (a still picture).
 3. Add the film to `src/data/filmer.json` with that name as its `slug`. `director` is optional.
+
+## Adding an event or a closed period
+
+Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's tickets and Kalender pick them up by themselves.
+
+- An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time` and `signup` are optional; `signup` puts a "Meld deg på" button in Kalender, leading to the Kurs section on Hjem.
+- Days Åpent studio is shut, in `closed`: `{ "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" }`. `why` is optional and shows as "Stengt: juleferie".
+- Public holidays need no entry: the site works them out and shows Åpent studio as shut.
 
 ## Adding a person to the team
 

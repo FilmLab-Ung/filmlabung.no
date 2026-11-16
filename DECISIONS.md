@@ -2,6 +2,22 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-16: Kalender
+
+| Decision | Why |
+|---|---|
+| A month is worked out by one set of functions (`src/lib/kalender.ts`), run when the site is built and again in the visitor's browser | The page arrives with a real month in it and reads with scripts off; the script only moves it to the visitor's own today and switches on the arrows. One piece of code to keep right, with tests |
+| The page as built shows the month it was built in | A page built once cannot know today's date. A month with its name and year on it stays true even when it is old |
+| Days Åpent studio is shut stay in the list, struck through, with the reason | With nothing special on, this is the calendar's real job: nobody turns up to a locked door |
+| Public holidays carry their names ("Stengt: skjærtorsdag") | A shut day with no reason looks like a mistake |
+| Shut days in the grid are links to their row (not in the mockup) | Tapping the struck-through day is how you find out why |
+| Days gone by and struck-through text are a lighter grey than in the mockup | The mockup's grey was 2.9:1 against the black; this one is 4.6:1, over the 4.5:1 readability limit |
+| At the first and last month an arrow is dimmed, not switched off | A button that is switched off while the keyboard is on it drops the keyboard's place on the page |
+| Each ticket on Hjem links to its own day (`/kalender/#d-2027-02-22`) | Kalender opens on that month with the row lit up, also for a course months away |
+| An event's "Meld deg på" button leads to the Kurs section on Hjem | One place decides how sign-up works today (`src/data/kurs.json`) |
+| Titles and texts from the data file are escaped before they become HTML | An editor will type them; a stray `<` or `&` must show as itself |
+| The calendar reaches twelve months ahead | Far enough to plan a school year, and the arrows have an end |
+
 ## 2026-11-16: Om oss
 
 | Decision | Why |
