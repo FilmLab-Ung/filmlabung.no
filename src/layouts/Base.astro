@@ -13,6 +13,7 @@ const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: lag film sa
 // This page's full address and the share picture's, on the site's address (astro.config.mjs). Link previews need whole addresses.
 const url = new URL(Astro.url.pathname, Astro.site), image = new URL('/delebilde.jpg', Astro.site);
 const live = Astro.site!.hostname === 'filmlabung.no';
+const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at any wrong address and has no address of its own
 ---
 <!doctype html>
 <html lang="nb">
@@ -21,7 +22,7 @@ const live = Astro.site!.hostname === 'filmlabung.no';
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{fullTitle}</title>
   <meta name="description" content={description}>
-  <link rel="canonical" href={url}>
+  {found && <link rel="canonical" href={url}>}
   <!-- Until launch: keep the test address out of search engines (see also public/_headers) -->
   {!live && <meta name="robots" content="noindex, nofollow">}
   <!-- The card that shows when someone shares a link to the site (Snapchat, Messenger, iMessage, Facebook …): title, text and
@@ -31,7 +32,7 @@ const live = Astro.site!.hostname === 'filmlabung.no';
   <meta property="og:locale" content="nb_NO">
   <meta property="og:title" content={fullTitle}>
   <meta property="og:description" content={description}>
-  <meta property="og:url" content={url}>
+  {found && <meta property="og:url" content={url}>}
   <meta property="og:image" content={image}>
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
