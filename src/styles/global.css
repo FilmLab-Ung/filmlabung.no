@@ -48,13 +48,24 @@ p { margin: 0; text-wrap: pretty; }
   .word { font-size: 2.25rem; }
 }
 
-/* Links in text */
-.lk { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--quiet); transition: text-decoration-color .2s; }
-.lk:hover { text-decoration-color: var(--orange); }
-
-/* Arrow links that lead on ("Se kalenderen →") */
-.more { font-weight: 600; color: var(--orange); text-decoration: none; }
-.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Links in text (.lk, faint underline) and arrow links that lead on (.more, orange: "Se kalenderen →").
+   Pointing at one, or reaching it with the keyboard: a flash of warm light runs across the words, then a soft glow settles behind them.
+   Keyboard users also get the crisp orange outline (:focus-visible above); the glow alone is too faint to rely on. */
+.lk, .more { position: relative; isolation: isolate; font-weight: 600; text-underline-offset: 4px; transition: text-shadow .5s .1s, text-decoration-color .35s; }
+.lk { text-decoration: underline 1px var(--quiet); }
+.more { color: var(--orange); text-decoration: underline 1px transparent; }
+:is(.lk, .more):is(:hover, :focus-visible) { text-decoration-color: var(--orange); text-shadow: 0 0 14px rgb(255 120 40 / .38); }
+:is(.lk, .more)::before, :is(.lk, .more)::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; opacity: 0; pointer-events: none; }
+/* The glow: slides in from the left and stays at half strength; fades when you leave */
+:is(.lk, .more)::after { inset: -.45em -.7em; filter: blur(9px);
+  background: linear-gradient(100deg, transparent 22%, rgb(255 87 0 / .5) 44%, rgb(255 178 96 / .38) 56%, transparent 78%) 100% 0 / 250% 100% no-repeat;
+  transition: opacity .45s, background-position .8s cubic-bezier(.2, .7, .3, 1); }
+:is(.lk, .more):is(:hover, :focus-visible)::after { opacity: .5; background-position: 50% 0; transition-delay: .12s, 0s; }
+/* The flash: runs across once as you arrive, then dies away */
+:is(.lk, .more)::before { inset: -.55em -.9em; filter: blur(10px); background: radial-gradient(closest-side, rgb(255 190 110 / .85), rgb(255 100 20 / .5) 50%, transparent); }
+:is(.lk, .more):is(:hover, :focus-visible)::before { animation: flash .75s cubic-bezier(.2, .7, .3, 1); }
+@keyframes flash { 0% { translate: -55% 0; scale: .6 1; } 30% { opacity: 1; scale: 1.15 1; } 100% { translate: 10% 0; } }
+@media (forced-colors: active) { :is(.lk, .more)::before, :is(.lk, .more)::after { display: none; } }
 
 /* Photos are black and white; only moving film is in colour */
 .bw { filter: grayscale(1) contrast(1.14); }
