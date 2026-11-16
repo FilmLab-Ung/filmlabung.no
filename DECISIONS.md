@@ -2,6 +2,24 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-16: Hjem as a plain page
+
+| Decision | Why |
+|---|---|
+| The films are our own files in `public/video/`, kept in the repository | No tracking and no cookie banner (nothing comes from YouTube); one place for everything the site needs |
+| Each silent film has a phone file and a wide-screen file, and loads only when scrolled to | A phone downloads 0.15–0.6 MB per film instead of up to 3 MB, and nothing at all for films it never reaches |
+| Silent films play only while on screen, each has a pause button, and "reduce motion" visitors get the still picture | Accessibility rule for anything that moves by itself; saves data and battery |
+| "Se hele filmen" is an ordinary link to the film file; a script upgrades it to play in place | The films can be watched even if the script fails |
+| The tickets show one per open weekday in the page itself; a script swaps in the next three dated ones | A page built once cannot know today's date. If the script fails, what is left is still true |
+| Norwegian public holidays are worked out in code | Nobody has to remember to enter Easter; the site never shows "open" on those days |
+| Åpent studio's days and hours live only in `src/data/aktiviteter.json` | Footer, Åpent studio section and tickets all read the same facts |
+| Course open or not is one setting in `src/data/kurs.json` | The Kurs section follows it; an editing tool can flip it later |
+| Until the sign-up form is built, the Kurs buttons open an e-mail to us | The form is its own piece of work; the buttons already lead somewhere real |
+| Opening-hour boxes have a thin quiet outline, like the fact labels | Only buttons are solid orange (the one rule) |
+| Text links on Kurs's red are light, not orange | Orange on the red glow is 4.3:1, under the 4.5:1 readability limit |
+| Big headings are sized by screen width plus a fixed part (`calc(15vw + .75rem)`) | Text sized by screen width alone does not grow when a visitor zooms the page |
+| Hjem has no scroll effects yet: the film is a plain block, the films follow one after another | Build order: a plain page that works everywhere first, effects on top |
+
 ## 2026-11-16: first build
 
 | Decision | Why |
@@ -30,6 +48,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 
 ## Limits we hold ourselves to
 
-- Hjem on a phone, before scrolling, not counting film: at most 300 kB. Today: about 125 kB.
+- Hjem on a phone, before scrolling, not counting film: at most 300 kB. Today: about 137 kB.
 - Every page works with the keyboard alone and shows a clear focus outline.
 - Motion is switched off for visitors who ask their device to reduce it.
+- No film file is downloaded before the visitor scrolls to it. Silent loops: at most 0.6 MB on phones, 1 MB on wide screens.

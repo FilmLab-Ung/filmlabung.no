@@ -15,20 +15,32 @@ Needs Node 22.23.4 or newer.
 | `npm run build` | Build the finished site into `dist/` |
 | `npm run preview` | Build, then serve `dist/` the way Cloudflare will |
 | `npm run deploy` | Build and upload to Cloudflare (needs `npx wrangler login` once) |
+| `npm test` | Check the date logic (which days Åpent studio is open) |
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `src/data/site.json` | Address, opening hours, contact, menu. Stored once, used everywhere |
+| `src/data/site.json` | Address, contact, menu. Stored once, used everywhere |
+| `src/data/aktiviteter.json` | Åpent studio's days and hours, special events, closed periods |
+| `src/data/kurs.json` | Whether a course is open for sign-up, its name and date |
+| `src/data/filmer.json` | The films shown on Hjem |
+| `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
 | `src/pages/` | One file per page |
 | `src/assets/` | Photos and the logo. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
+| `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
 | `wrangler.jsonc` | Cloudflare settings |
+
+## Adding a film
+
+1. Pick a short name without spaces, e.g. `min_film`.
+2. Put four files in place: `public/video/min_film.mp4` (the whole film, under 25 MB), `public/video/min_film_loop.mp4` and `min_film_loop_mobil.mp4` (a few silent seconds, 720p and 540p, under 1 MB and 0.6 MB), and `src/assets/film/min_film.jpg` (a still picture).
+3. Add the film to `src/data/filmer.json` with that name as its `slug`. `director` is optional.
 
 ## Rules of the house
 
