@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Fant ikke siden">
+  <section class="wrap lost">
+    <p class="lbl">Feil 404</p>
+    <h1 class="hl"><span>Denne siden</span> <span class="o">finnes ikke.</span></h1>
+    <p>Adressen kan være feil, eller siden er flyttet.</p>
+    <a class="btn" href="/">Til forsiden <span aria-hidden="true">→</span></a>
+  </section>
+</Base>
+
+<style>
+  .lost { min-height: 60svh; display: grid; align-content: center; justify-items: start; gap: 20px; padding-block: 64px; }
+  .hl { font-size: min(13vw, 6rem); }
+</style>

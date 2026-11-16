@@ -1,0 +1,15 @@
+---
+// Stand-in body for pages that are in the menu but not built yet. Delete when the last one is real.
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<section class="wrap coming">
+  <h1 class="hl">{title}</h1>
+  <p>Denne siden er på vei.</p>
+  <a class="btn" href="/">Til forsiden <span aria-hidden="true">→</span></a>
+</section>
+
+<style>
+  .coming { min-height: 60svh; display: grid; align-content: center; justify-items: start; gap: 20px; padding-block: 64px; }
+  .hl { font-size: min(18vw, 7.5rem); }
+</style>
