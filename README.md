@@ -28,8 +28,10 @@ Needs Node 22.23.4 or newer.
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
+| `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
-| `src/pages/` | One file per page |
+| `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
+| `src/pages/neste-kurs.astro` | The short form, "Gi meg beskjed om neste kurs". It opens the visitor's e-mail app; the site stores nothing |
 | `src/assets/` | Photos and the logo. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
 | `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
@@ -69,3 +71,5 @@ The preview is hidden from search engines in two places. Remove both:
 
 1. the `X-Robots-Tag` rule in `public/_headers`
 2. the `robots` line in `src/layouts/Base.astro`
+
+Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>` and `approved: false`; neither should be left at launch.

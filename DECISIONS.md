@@ -2,6 +2,20 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-16: the short form, Personvern and Tilgjengelighet
+
+| Decision | Why |
+|---|---|
+| The short form ("Gi meg beskjed om neste kurs") asks for name, e-mail and an optional phone number, nothing else | It is not a sign-up; collect only what is needed to say when a course opens |
+| Send opens the visitor's own e-mail app with the message written; the site stores and sends nothing | No server code, no database of young people's details to protect, and it matches how people get in touch today |
+| After Send the page shows the finished message with a "copy" button | A phone with no e-mail app set up fails silently; the visitor can paste the text into any e-mail service |
+| The form is an ordinary HTML form addressed to a `mailto:` link; the script only improves it | With scripts off, the browser still checks the fields and puts them in an e-mail |
+| Our own error messages, shown above each field; focus moves to the first field that is wrong | The browser's own messages come in the browser's language and disappear after a few seconds |
+| Field outlines are the light grey (`--grey`), not the darker grey from the mockup | The mockup's outline was 2.6:1 against the field; the limit for the edge of a control is 3:1 |
+| Personvern and Tilgjengelighet are Markdown files with a shared layout (`src/layouts/Text.astro`) | Plain text that an editor can change without touching code |
+| Text still waiting for an answer is wrapped in `<mark>` and shows in yellow; `approved: false` adds a "not approved yet" note | Gaps stay visible until they are closed, and can be searched for before launch |
+| Tilgjengelighet says what is not done yet (subtitles, screen-reader test) | The page is only worth having if it is true |
+
 ## 2026-11-16: the effects on top of the plain page
 
 | Decision | Why |
@@ -29,7 +43,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | Norwegian public holidays are worked out in code | Nobody has to remember to enter Easter; the site never shows "open" on those days |
 | Åpent studio's days and hours live only in `src/data/aktiviteter.json` | Footer, Åpent studio section and tickets all read the same facts |
 | Course open or not is one setting in `src/data/kurs.json` | The Kurs section follows it; an editing tool can flip it later |
-| Until the sign-up form is built, the Kurs buttons open an e-mail to us | The form is its own piece of work; the buttons already lead somewhere real |
+| Until the full sign-up form is built, "Meld deg på" opens an e-mail to us | The form is its own piece of work; the button already leads somewhere real |
 | Opening-hour boxes have a thin quiet outline, like the fact labels | Only buttons are solid orange (the one rule) |
 | Text links on Kurs's red are light, not orange | Orange on the red glow is 4.3:1, under the 4.5:1 readability limit |
 | Big headings are sized by screen width plus a fixed part (`calc(15vw + .75rem)`) | Text sized by screen width alone does not grow when a visitor zooms the page |
