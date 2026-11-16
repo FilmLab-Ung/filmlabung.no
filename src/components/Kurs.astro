@@ -1,0 +1,103 @@
+---
+// Kurs, as a darkroom: red safelight from below, the five steps of a course as prints pegged on a drying line.
+// Two states, set in src/data/kurs.json: "open": false = no course to sign up for (the normal case); "open": true = a course
+// with a name ("name") and a date line ("when").
+import { Image } from 'astro:assets';
+import ide from '../assets/kurs/1_ide_0650.jpg';
+import manus from '../assets/kurs/2_manus_0536.jpg';
+import opptak from '../assets/kurs/3_opptak_0432.jpg';
+import klipp from '../assets/kurs/4_klipp_0677.jpg';
+import premiere from '../assets/kurs/5_premiere_studio.jpg';
+import kurs from '../data/kurs.json';
+import site from '../data/site.json';
+
+// at: where the photo sits in its frame, when the middle isn't right
+const steps = [
+  { name: 'Idé', photo: ide, alt: 'Fire ungdommer og en voksen med kamera i gangen ved studioet.' },
+  { name: 'Manus', photo: manus, alt: 'Ei jente gir et manus til ei annen jente.', at: '62% 50%' },
+  { name: 'Opptak', photo: opptak, alt: 'En gutt holder opp en filmklapper.' },
+  { name: 'Klipp', photo: klipp, alt: 'Tre jenter ved klippemaskinene i studio.' },
+  { name: 'Premiere', photo: premiere, alt: 'Deltakere viser filmen sin på lerretet for resten av gruppa.' },
+];
+// Until the sign-up form is built, both buttons open an e-mail to us with the subject filled in.
+const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
+---
+<section class="kurs" id="kurs" aria-labelledby="h-kurs">
+  <div class="wrap in">
+    <div class="head">
+      <div>
+        <p class="lbl">Med påmelding</p>
+        <h2 class="hl" id="h-kurs">Kurs</h2>
+        <p class="tag">Lær å lage film <em>fra start til slutt.</em></p>
+      </div>
+      <p class="dev">{kurs.open ? <>{kurs.name} fremkalles <b>{kurs.when}</b></> : <>Neste kurs fremkalles <b>snart</b></>}</p>
+    </div>
+    <ol class="prints" aria-label="Slik går et kurs">
+      {steps.map(({ name, photo, alt, at }, i) => (
+        <li>
+          <div class="print">
+            <div class="ph"><Image class="bw" src={photo} widths={[240, 400, 640]} sizes="(min-width: 900px) 18vw, 45vw" alt={alt} style={at && `object-position: ${at}`} /></div>
+            <p><small>0{i + 1}</small> {name}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+    <div class="bottom">
+      <p class="meta">Fast gruppe · Egen veileder · Gratis</p>
+      <div class="acts">
+        {kurs.open
+          ? <a class="btn" href={mail(`Påmelding: ${kurs.name}`)}>Meld deg på <span aria-hidden="true">→</span></a>
+          : <a class="btn" href={mail('Gi meg beskjed om neste kurs')}>Gi meg beskjed om neste kurs <span aria-hidden="true">→</span></a>}
+        <a class="lk" href="#studio">{kurs.open ? 'Eller kom på Åpent studio' : 'Kom på Åpent studio i mellomtiden'}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .kurs { --soft: #D9A99D; min-height: calc(100svh - var(--bar)); display: grid; align-content: center; padding-block: 64px 72px; border-top: 1px solid var(--line);
+    background: radial-gradient(130% 75% at 50% 100%, #5C120B, #2A0805 50%, var(--black)); color: #F6E7E1; }
+  .in { display: grid; gap: 22px; }
+  .head, .head > div { display: grid; gap: 14px; }
+  .lbl { color: var(--soft); }
+  .hl { margin-top: 6px; font-size: calc(11vw + .75rem); }
+  /* The intro as a film tagline; its second line in orange */
+  .tag { margin-top: -4px; font: 800 1.75rem/.95 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+  .tag em { display: block; font-style: normal; color: var(--orange); }
+  .dev { font: 800 1.25rem/1.15 var(--display); text-transform: uppercase; letter-spacing: .05em; }
+  .dev b { color: var(--orange); font-weight: 900; }
+
+  .prints { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; }
+  .prints li { position: relative; padding-top: 18px; }
+  /* The line: each print carries a piece of it, reaching across the gap; the peg sits on top */
+  .prints li::before { content: ""; position: absolute; top: 6px; inset-inline: -7px; height: 1px; background: var(--soft); opacity: .7; }
+  .prints li::after { content: ""; position: absolute; top: 0; left: 50%; width: 8px; height: 22px; margin-left: -4px; background: #C9B8A6; border-radius: 2px; box-shadow: 0 1px 0 rgb(0 0 0 / .4); }
+  .prints li:last-child { grid-column: 1 / -1; width: calc(50% - 7px); justify-self: center; }
+  .print { background: #EDE3DA; padding: 6px 6px 8px; box-shadow: 0 10px 18px -8px rgb(0 0 0 / .7); rotate: -1.6deg; }
+  li:nth-child(even) .print { rotate: 1.8deg; }
+  li:nth-child(3n) .print { rotate: -.6deg; }
+  .ph { position: relative; }
+  .ph :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+  .ph::after { content: ""; position: absolute; inset: 0; background: #B42A17; mix-blend-mode: multiply; opacity: .55; }   /* the safelight casts red over every print */
+  .print p { padding-top: 7px; color: #2A0805; font: 800 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .print small { font-size: inherit; color: #9A2A15; }
+
+  .bottom { display: grid; gap: 16px; border-top: 1px solid rgb(246 231 225 / .18); padding-top: 20px; }
+  .meta { font: 800 1.125rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+
+  @media (min-width: 900px) {
+    .kurs { padding-block: 88px 96px; }
+    .head { display: flex; align-items: end; justify-content: space-between; gap: 40px; }
+    .hl { font-size: min(5.6vw + 1rem, 7.5rem); }
+    .tag { font-size: 2.5rem; }
+    .dev { font-size: 1.75rem; text-align: right; }
+    .prints { grid-template-columns: repeat(5, 1fr); gap: 22px; margin-top: 20px; }
+    .prints li::before { inset-inline: -11px; }
+    .prints li:last-child { grid-column: auto; width: auto; }
+    .print { padding: 8px 8px 12px; }
+    .print p { font-size: 1.25rem; padding-top: 10px; }
+    .bottom { grid-template-columns: 1fr auto; align-items: center; }
+    .meta { font-size: 1.3125rem; }
+  }
+</style>
