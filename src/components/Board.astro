@@ -1,0 +1,16 @@
+---
+// Om oss: Styret. Plain text on purpose: this is information people look up, not a design moment. Names: src/data/om-oss.json.
+import om from '../data/om-oss.json';
+---
+<section class="wrap board" aria-labelledby="h-styret">
+  <h2 class="lbl" id="h-styret">Styret</h2>
+  <ul>
+    {om.board.map(({ role, name }) => <li>{role}: {name}</li>)}
+  </ul>
+</section>
+
+<style>
+  .board { border-top: 1px solid var(--line); padding-block: 40px 48px; }
+  .lbl { margin: 0 0 16px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+</style>
