@@ -1,5 +1,7 @@
 {
   "studio": { "days": [2, 4], "from": 14, "to": 18 },
-  "events": [],
+  "events": [
+    { "start": "2026-12-01", "title": "Julefest", "time": "16.30–18", "text": "Bli med på julefest hos FilmLab Ung! Vi pynter juletreet sammen, koser oss med mat og drikke, leker og deler ut små premier. Håper vi sees!" }
+  ],
   "closed": []
 }

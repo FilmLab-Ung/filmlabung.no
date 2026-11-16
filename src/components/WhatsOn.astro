@@ -36,7 +36,7 @@ import { DAYS, hours } from '../lib/aktiviteter';
     const li = blank.cloneNode(true) as HTMLElement, { wd, d, m } = label(x), set = (sel: string, text: string) => { li.querySelector(sel)!.textContent = text; };
     set('small', wd); set('b', d); set('i', m);
     li.querySelector('a')!.href = `/kalender/#d-${x.start}`;   // Kalender opens on that day's month and lights up its row
-    if (x.kind === 'event') { set('h3', x.title); set('p', x.text); }
+    if (x.kind === 'event') { set('h3', x.title); set('p', [x.time, x.text].filter(Boolean).join(' · ')); }
     return li;
   }));
 </script>
