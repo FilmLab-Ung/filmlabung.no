@@ -2,6 +2,8 @@
 // Footer on every page. Address, hours and contact come from src/data/site.json (stored once).
 import symbol from '../assets/symbol.svg';
 import site from '../data/site.json';
+import akt from '../data/aktiviteter.json';
+import { DAYS, hours } from '../lib/aktiviteter';
 ---
 <footer class="foot">
   <div class="wrap grid">
@@ -11,12 +13,11 @@ import site from '../data/site.json';
         <span class="word">FilmLab<span>Ung</span></span>
       </a>
     </div>
-    <!-- id="studio" is here only until Hjem has its Åpent studio section; then "Kom innom" lands there instead -->
-    <address id="studio">
+    <address>
       <span class="lbl">Besøk</span>
       <span>{site.place.name}</span>
       <span><a class="lk" href={site.place.map} target="_blank" rel="noopener">{site.place.address}</a></span>
-      <span>Åpent studio: {site.openStudio}</span>
+      <span>Åpent studio: {akt.studio.days.map(d => DAYS[d]).join(' og ')} {hours(akt)}</span>
     </address>
     <address>
       <span class="lbl">Kontakt</span>
