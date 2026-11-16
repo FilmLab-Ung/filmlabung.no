@@ -157,8 +157,23 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   /* The row you came for (a tapped square, or a ticket on Hjem) lights up */
   .days :global(> li:target) { background: #1C1611; box-shadow: -12px 0 0 #1C1611, 12px 0 0 #1C1611; }
   .days :global(> .empty) { display: block; color: var(--grey); }
-  .days :global(.pic) { display: block; width: min(100%, 220px); margin-top: 14px; cursor: zoom-in; }
+  /* An event with a picture is laid out like a cinema programme: the poster on the left, the title and hours beside it,
+     the text below (on wide screens: all of it beside a larger poster). In the code the title still comes first. */
+  .days :global(.pic) { display: block; grid-area: pic; cursor: zoom-in; }
   .days :global(.pic img) { width: 100%; }
+  .days :global(.it:has(.pic)) { display: grid; grid-template: "pic title" 1fr "pic when" 1fr "text text" "btn btn" / 104px 1fr; column-gap: 16px; justify-items: start; }
+  .days :global(.it:has(.pic) h3) { grid-area: title; align-self: end; hyphens: auto; overflow-wrap: anywhere; }   /* a long title breaks, it never pushes the row wider */
+  .days :global(.it:has(.pic) .when) { grid-area: when; align-self: start; }
+  .days :global(.it:has(.pic) p:not(.when)) { grid-area: text; margin-top: 14px; }
+  .days :global(.it:has(.pic) .btn) { grid-area: btn; }
+  /* Decided by the width of the list, not of the screen: beside the month grid the list can be narrow on a wide screen */
+  .days { container-type: inline-size; }
+  @container (min-width: 640px) {
+    .days :global(.it:has(.pic)) { grid-template: "pic title" "pic when" "pic text" "pic btn" 1fr / 200px 1fr; column-gap: 28px; }
+    .days :global(.it:has(.pic) :is(h3, .when, .btn)) { align-self: start; }
+    .days :global(.it:has(.pic) h3) { font-size: 2rem; }
+    .days :global(.it:has(.pic) p:not(.when)) { max-width: 34em; }
+  }
   .days :global(button) { padding: 0; background: none; border: 0; cursor: pointer; }
 
   /* An event's picture opened large: as big as the screen allows, on a darkened page */
