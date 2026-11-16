@@ -2,11 +2,13 @@
 // Om oss, top to bottom. Each section is its own file in src/components/; the texts and names are in src/data/om-oss.json.
 import Base from '../layouts/Base.astro';
 import Mission from '../components/Mission.astro';
+import Team from '../components/Team.astro';
 import om from '../data/om-oss.json';
 ---
 <Base title="Om oss" description="Hvem som står bak FilmLab Ung i Arendal: oppdraget vårt, de voksne du møter i studio, styret og de som støtter oss.">
   {om.approved === false && <div class="draft"><p class="wrap">Utkast: tekstene og portrettene på denne siden er ikke godkjent ennå.</p></div>}
   <Mission />
+  <Team />
 </Base>
 
 <style>
