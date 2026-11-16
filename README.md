@@ -36,6 +36,7 @@ Needs Node 22.23.4 or newer.
 | `src/pages/neste-kurs.astro` | The short form, "Gi meg beskjed om neste kurs". It opens the visitor's e-mail app; the site stores nothing |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
+| `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
 | `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
 | `wrangler.jsonc` | Cloudflare settings |
@@ -83,9 +84,8 @@ Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's
 
 ## On launch day
 
-The preview is hidden from search engines in two places. Remove both:
-
-1. the `X-Robots-Tag` rule in `public/_headers`
-2. the `robots` line in `src/layouts/Base.astro`
+1. In `astro.config.mjs`, change `site` to `https://filmlabung.no`. Link previews and each page's official address then use the real address, and the pages stop asking search engines to stay away.
+2. Remove the `X-Robots-Tag` rule in `public/_headers` (the other place the preview is hidden from search engines).
+3. Share a link to the site in Messenger, Snapchat and iMessage and look at the card. Facebook keeps old cards: its Sharing Debugger (developers.facebook.com/tools/debug) fetches a fresh one.
 
 Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>` and `approved: false`; neither should be left at launch.

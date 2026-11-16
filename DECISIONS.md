@@ -2,6 +2,16 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-16: Link previews, titles and descriptions
+
+| Decision | Why |
+|---|---|
+| Every page carries its official address (`canonical`) and the tags for a share card (Open Graph): title, description, address, one picture | A shared link is how most young people will first meet the site; without the tags a chat app shows a bare address or guesses |
+| One share picture for the whole site, the poster as a 1200 × 630 card (`public/delebilde.jpg`): photo, logo, headline, "Gratis · 13–20 år · Kulturkammeret, Arendal" | The picture is most of a card, and in some apps all of it, so it has to say who and what by itself. One picture is one thing to keep right |
+| The share picture is a plain file, made by hand | A picture built by code on every build would need the fonts and a drawing tool in the build, for something that changes perhaps once a year |
+| Hjem's title is "FilmLab Ung: lag film sammen med andre unge i Arendal", not the slogan | The title is what search results and share cards show. It should say what this is and where; the slogan is already in the picture |
+| The site's address is set in one place (`site` in `astro.config.mjs`), and until launch it is the test address | Share cards need whole addresses. Pointing them at the real domain before it has moved would make every card fetch the old site. The "stay away" line for search engines follows the same setting, so launch day is one change less to forget |
+
 ## 2026-11-16: Kalender
 
 | Decision | Why |
