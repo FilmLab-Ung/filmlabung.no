@@ -34,7 +34,7 @@ Needs Node 22.23.4 or newer.
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Gi meg beskjed om neste kurs". It opens the visitor's e-mail app; the site stores nothing |
-| `src/assets/` | Photos and the logo (team portraits in `team/`). The build makes several sizes in modern formats |
+| `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
 | `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
@@ -64,7 +64,7 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 
 Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's tickets and Kalender pick them up by themselves.
 
-- An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time` and `signup` are optional; `signup` puts a "Meld deg på" button in Kalender; until the sign-up form is built it opens an e-mail to us with the event's name as its subject.
+- An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time`, `signup`, `replacesStudio` and `image` are optional. `replacesStudio: true` leaves Åpent studio out on the event's days (the event is there in its place). `image` is the name of a picture in `src/assets/kalender/`, shown in the event's row in Kalender and opened large on a tap; give it an `alt` too (what the picture shows, in words, for those who cannot see it). `signup` puts a "Meld deg på" button in Kalender; until the sign-up form is built it opens an e-mail to us with the event's name as its subject.
 - Days Åpent studio is shut, in `closed`: `{ "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" }`. `why` is optional and shows as "Stengt: juleferie".
 - Public holidays need no entry: the site works them out and shows Åpent studio as shut.
 

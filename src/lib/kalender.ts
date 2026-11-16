@@ -1,7 +1,7 @@
 // One month of the Kalender page: which days go in the grid, which go in the list, and the HTML for both.
 // The same code runs twice: when the site is built (so the page arrives with a month already in it) and in the
 // visitor's browser (so "today" is the visitor's own today, and the arrows can change month).
-import { DAYS, DAYS_LONG, MONTHS, hours, day, key, within, closedWhy, type Activities, type Event } from './aktiviteter.ts';
+import { DAYS, DAYS_LONG, MONTHS, hours, day, key, within, closedWhy, studioDay, type Activities, type Event } from './aktiviteter.ts';
 
 const MONTHS_LONG = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const STUDIO = 'Åpent studio';
@@ -13,6 +13,10 @@ export interface Cell { n: number; state: 'past' | 'event' | 'studio' | 'off' | 
 export interface Row { key: string; entries: Entry[] }
 export interface Month { title: string; next: string; lead: number; cells: Cell[]; rows: Row[] }   // next: the name of the month after
 
+// What the rows link to, worked out when the site is built: where a sign-up goes, and each event picture (by file name)
+// in two sizes, with the small one's width and height.
+export interface Links { email: string; images: Record<string, { small: string; big: string; w: number; h: number }> }
+
 // m counts from 0 and may run past 11 ("this month + 3"): the year follows.
 export function month(data: Activities, y: number, m: number, now = new Date()): Month {
   const first = new Date(y, m, 1), today = key(now);
@@ -22,7 +26,7 @@ export function month(data: Activities, y: number, m: number, now = new Date()):
   const from = key(first) < today ? today : key(first), listedOn = (e: Event) => e.start < from ? from : e.start;
   const on = (d: Date): Entry[] => [
     ...data.events.filter(e => within(key(d), e)).map(e => ({ kind: 'event' as const, ...e })),
-    ...(data.studio.days.includes(d.getDay()) ? [{ kind: 'studio' as const, time: hours(data), off: closedWhy(data, d) }] : []),
+    ...(studioDay(data, d) ? [{ kind: 'studio' as const, time: hours(data), off: closedWhy(data, d) }] : []),
   ];
   const open = (x: Entry) => x.kind === 'event' || x.off === null;
 
@@ -53,29 +57,31 @@ function range({ start, end }: Event) {
   return `${s.getDate()}.${sm}–${e.getDate()}. ${MONTHS[e.getMonth()]}`;
 }
 
-function entry(x: Entry, email: string) {
+function entry(x: Entry, { email, images }: Links) {
   // Åpent studio rows stay short (the top of the page says what it is). A shut day stays in the list, struck through,
   // so nobody turns up to a locked door.
   if (x.kind === 'studio') return x.off === null
     ? `<div class="it"><h3>${STUDIO}</h3><p class="when">${x.time} · Ingen påmelding</p></div>`
     : `<div class="it off"><h3>${STUDIO}</h3><p class="when">${x.time}</p><p>Stengt${x.off && `: ${esc(x.off)}`}</p></div>`;
   const when = [x.end && x.end !== x.start && range(x), x.time && esc(x.time)].filter(Boolean).join(' · ');
-  return `<div class="it"><h3>${esc(x.title)}</h3>${when && `<p class="when">${when}</p>`}<p>${esc(x.text)}</p>`
+  // The event's picture, small; it is a link to the large one (the script in Calendar.astro opens that on top of the page)
+  const pic = x.image && images[x.image], img = pic ? `<a class="pic" href="${pic.big}"><img src="${pic.small}" width="${pic.w}" height="${pic.h}" alt="${esc(x.alt ?? '')}" loading="lazy" decoding="async"><span class="sr"> Vis større</span></a>` : '';
+  return `<div class="it"><h3>${esc(x.title)}</h3>${when && `<p class="when">${when}</p>`}<p>${esc(x.text)}</p>${img}`
     // Until the full sign-up form is built, "Meld deg på" opens an e-mail to us with the event's name as its subject (as in Kurs.astro)
     + `${x.signup ? `<a class="btn" href="mailto:${email}?subject=${encodeURIComponent(`Påmelding: ${x.title}`)}">Meld deg på <span aria-hidden="true">→</span></a>` : ''}</div>`;
 }
 
 // The HTML of a month: the heading, the grid's squares and the list's rows (the classes are styled in src/components/Calendar.astro).
-// email: where a sign-up goes. When the rest of this month is empty, the list offers the next month; that button stays hidden
-// until the script in Calendar.astro is there to make it work.
-export function html({ title, next, lead, cells, rows }: Month, email: string) {
+// When the rest of this month is empty, the list offers the next month; that button stays hidden until the script in
+// Calendar.astro is there to make it work.
+export function html({ title, next, lead, cells, rows }: Month, links: Links) {
   return {
     title,
     grid: ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'].map(d => `<li class="dow" aria-hidden="true">${d}</li>`).join('')
       + '<li aria-hidden="true"></li>'.repeat(lead)
       + cells.map(c => `<li class="c ${c.state}"${c.today ? ' aria-current="date"' : ''}>${c.to ? `<a href="#d-${c.to}" aria-label="${esc(c.label!)}">${c.n}</a>` : `<span>${c.n}</span>`}</li>`).join(''),
     list: rows.map(r => { const d = day(r.key);
-      return `<li id="d-${r.key}"><time datetime="${r.key}">${DAYS[d.getDay()]} <b>${d.getDate()}.</b> ${MONTHS[d.getMonth()]}</time><div>${r.entries.map(x => entry(x, email)).join('')}</div></li>`; }).join('')
+      return `<li id="d-${r.key}"><time datetime="${r.key}">${DAYS[d.getDay()]} <b>${d.getDate()}.</b> ${MONTHS[d.getMonth()]}</time><div>${r.entries.map(x => entry(x, links)).join('')}</div></li>`; }).join('')
       || `<li class="empty">Ikke mer i kalenderen denne måneden. <button type="button" class="more" hidden>Se ${next} →</button></li>`,
   };
 }

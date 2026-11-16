@@ -29,6 +29,11 @@ test('public holidays and closed periods are skipped', () => {
   assert.deepEqual(starts(xmas, new Date(2026, 11, 18, 9)), ['2027-01-05', '2027-01-07', '2027-01-12']);
 });
 
+test('an event can take the place of Åpent studio on its days', () => {
+  const fest = { start: '2026-12-01', title: 'Julefest', text: 'Fest.', replacesStudio: true };
+  assert.deepEqual(upcoming({ ...data, events: [fest] }, 3, new Date(2026, 10, 30, 9)).map(x => `${x.kind} ${x.start}`), ['event 2026-12-01', 'studio 2026-12-03', 'studio 2026-12-08']);
+});
+
 test('events come first, but never fill every ticket', () => {
   const ev = { start: '2027-02-22', end: '2027-02-26', title: 'Vinterferiekurs', text: 'Fem dager.' };
   const list = upcoming({ ...data, events: [ev, { ...ev, start: '2020-01-01', end: '2020-01-02' }] }, 3, new Date(2026, 10, 16, 12));

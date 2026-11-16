@@ -8,7 +8,7 @@ const data: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [
 const kurs = { start: '2027-02-22', end: '2027-02-26', title: 'Vinterferiekurs', text: 'Fem dager.', time: '10–15', signup: true };
 const mon = new Date(2026, 10, 16, 12);   // Monday 16 November 2026
 const cell = (m: ReturnType<typeof month>, n: number) => m.cells[n - 1];
-const page = (m: ReturnType<typeof month>) => html(m, 'post@example.no');
+const page = (m: ReturnType<typeof month>) => html(m, { email: 'post@example.no', images: { 'fest.jpg': { small: '/s.webp', big: '/b.webp', w: 480, h: 684 } } });
 
 test('a plain month: Tuesdays and Thursdays from today on', () => {
   const m = month(data, 2026, 10, mon);
@@ -51,6 +51,15 @@ test('an event over several days is listed once, and every one of its days links
   const wed = month({ ...data, events: [kurs] }, 2027, 1, new Date(2027, 1, 24, 9));
   assert.equal(wed.rows[0].key, '2027-02-24');
   assert.equal(wed.rows[0].entries[0].kind, 'event');
+});
+
+test('an event can take the place of Åpent studio, and show a picture', () => {
+  const fest = { start: '2026-12-01', title: 'Julefest', text: 'Fest.', time: '16.30–18', replacesStudio: true, image: 'fest.jpg', alt: 'Et juletre.' };
+  const m = month({ ...data, events: [fest] }, 2026, 11, mon);
+  assert.deepEqual(m.rows[0].entries.map(x => x.kind), ['event']);   // Tuesday 1 December: no Åpent studio row
+  assert.equal(cell(m, 1).label, 'tirsdag 1. desember: Julefest');
+  assert.equal(m.rows[1].key, '2026-12-03');
+  assert.match(page(m).list, /<p>Fest\.<\/p><a class="pic" href="\/b\.webp"><img src="\/s\.webp" width="480" height="684" alt="Et juletre\."/);
 });
 
 test('text typed by an editor cannot become HTML', () => {

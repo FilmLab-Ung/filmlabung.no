@@ -1,13 +1,15 @@
 // What is on, and when. The facts live in src/data/aktiviteter.json:
 //   studio: the weekdays Åpent studio is open (0 = Sunday … 6 = Saturday) and its hours
 //   events: special things, e.g. { "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp." }
-//           Optional: "time": "10–15" (the hours), "signup": true (Kalender shows a "Meld deg på" button).
+//           Optional: "time": "10–15" (the hours), "signup": true (Kalender shows a "Meld deg på" button),
+//           "replacesStudio": true (no Åpent studio on the event's days: the event is there in its place),
+//           "image": "julefest_2026.jpg" (a picture in src/assets/kalender/, shown in Kalender) with "alt" (what the picture shows, in words).
 //   closed: periods Åpent studio is shut, e.g. { "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" } ("why" is optional)
 // Norwegian public holidays are worked out here, so the site never shows "open" on those days even if nobody enters them.
 // Dates are plain calendar days ('YYYY-MM-DD'), read in the visitor's own time zone.
 
 export interface Span { start: string; end?: string }
-export interface Event extends Span { title: string; text: string; time?: string; signup?: boolean }
+export interface Event extends Span { title: string; text: string; time?: string; signup?: boolean; replacesStudio?: boolean; image?: string; alt?: string }
 export interface Closed extends Span { why?: string }
 export interface Activities { studio: { days: number[]; from: number; to: number }; events: Event[]; closed: Closed[] }
 export type Item = { kind: 'studio'; start: string } | ({ kind: 'event' } & Event);
@@ -40,6 +42,10 @@ export function holidays(y: number) {
   ]);
 }
 
+// Is Åpent studio on that weekday, with no event in its place? (Whether it is shut that day is a separate question: closedWhy.)
+export const studioDay = (data: Activities, d: Date) =>
+  data.studio.days.includes(d.getDay()) && !data.events.some(e => e.replacesStudio && within(key(d), e));
+
 // Why Åpent studio is shut on a day: the holiday's name, or the closed period's "why" ('' if none was written). null = not shut.
 export function closedWhy(data: Activities, d: Date) {
   const k = key(d), c = data.closed.find(c => within(k, c));
@@ -53,7 +59,7 @@ export function upcoming(data: Activities, n: number, now = new Date()): Item[] 
   const out: Item[] = data.events.filter(e => (e.end ?? e.start) >= today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, n - 1)
     .map(e => ({ kind: 'event', ...e }));
   for (let d = addDays(now, now.getHours() >= data.studio.to ? 1 : 0), i = 0; out.length < n && i < 366; d = addDays(d, 1), i++)
-    if (data.studio.days.includes(d.getDay()) && closedWhy(data, d) === null) out.push({ kind: 'studio', start: key(d) });
+    if (studioDay(data, d) && closedWhy(data, d) === null) out.push({ kind: 'studio', start: key(d) });
   return out;
 }
 

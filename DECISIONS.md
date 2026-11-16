@@ -17,6 +17,11 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | An event's "Meld deg på" button opens an e-mail to us with the event's name as its subject, until the sign-up form is built | Same as the Kurs section's button. Sending it to the Kurs section instead would land on "no course open" whenever `kurs.json` was not switched on too |
 | When the rest of the month is empty, the list says so and offers the next month ("Se desember →") | The last days of a month would otherwise be a dead end under the grid |
 | Titles and texts from the data file are escaped before they become HTML | An editor will type them; a stray `<` or `&` must show as itself |
+| An event can have a picture (a flyer). It sits in the event's own row and opens large on a tap; the date, hours and text are always there as text too | A flyer is a picture of words: too small to read on a phone, and silent to a screen reader and to search engines. As a picture beside the text it adds life without carrying the facts alone |
+| The small picture is an ordinary link to the large one; a script opens it on top of the page in the browser's own `dialog` | Works with scripts off. Escape, focus and tap-outside come from the browser |
+| Event pictures stay in colour | They are the organisers' own artwork for one occasion, often a frame of film; the black-and-white rule is for the site's own photos |
+| The build makes each event picture in two sizes and hands their addresses to the page (`data-links`) | The script draws the rows again in the browser and cannot make pictures; the build can |
+| An event can take the place of Åpent studio on its days (`replacesStudio`) | A "closed" entry would show Åpent studio struck through beside the party; here it is simply not that day's programme |
 | The calendar reaches twelve months ahead | Far enough to plan a school year, and the arrows have an end |
 
 ## 2026-11-16: Om oss
