@@ -1,0 +1,21 @@
+# Runs the automatic checks (README, "The automatic checks") on GitHub's machines every time code is pushed,
+# and marks the commit with a green tick or a red cross. The same checks run on the Mac before every upload (`npm run deploy`).
+name: Sjekk
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  sjekk:
+    runs-on: ubuntu-latest   # comes with Google Chrome, which the checks use
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
