@@ -1,22 +1,77 @@
 ---
-// Hjem's second screen: the intro film, silent, as a plain full-width block. Phones get the 720p file, wider screens the 1080p one.
-// The files are in public/video/. Without scripts the film shows its still picture with the browser's own play button.
+// Hjem's second screen: the intro film, silent, and the question "Har du en idé?" with the way in.
+// Phones get the 720p file, wider screens the 1080p one. The files are in public/video/.
+// Plain version (phones, visitors who ask for less motion, older browsers): the film as a full-width block, the question under it.
+// Wide screens: the film grows as it scrolls in, and the question rises over it (described at the styles, below).
+// Without scripts the film shows its still picture with the browser's own play button.
 import { getImage } from 'astro:assets';
 import still from '../assets/film/intro.jpg';
 import LoopControl from './LoopControl.astro';
+import kurs from '../data/kurs.json';
 
 const poster = await getImage({ src: still, width: 1280, format: 'webp' });
 ---
-<section class="topfilm" aria-label="Film fra FilmLab Ung" data-loop>
-  <video poster={poster.src} width="1920" height="1080" muted loop playsinline preload="none" controls>
-    <source src="/video/intro_1080.mp4" media="(min-width: 900px)" type="video/mp4">
-    <source src="/video/intro_720.mp4" type="video/mp4">
-  </video>
-  <LoopControl />
+<section class="topfilm" aria-label="Film fra FilmLab Ung">
+  <div class="screen">
+    <div class="frame" data-loop>
+      <video poster={poster.src} width="1920" height="1080" muted loop playsinline preload="none" controls>
+        <source src="/video/intro_1080.mp4" media="(min-width: 900px)" type="video/mp4">
+        <source src="/video/intro_720.mp4" type="video/mp4">
+      </video>
+      <LoopControl />
+    </div>
+    <div class="idea wrap">
+      <p class="hl"><span>Har du en</span> <span class="o">idé?</span></p>
+      {kurs.open
+        ? <a class="btn" href="#kurs">Meld deg på <span aria-hidden="true">→</span></a>
+        : <a class="btn" href="#studio">Kom innom <span aria-hidden="true">→</span></a>}
+    </div>
+  </div>
 </section>
 
 <style>
-  .topfilm { position: relative; border-top: 1px solid var(--line); background: #000; }
-  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: calc(100svh - var(--bar)); object-fit: cover; }
-  .topfilm :global(.toggle) { right: 12px; bottom: 12px; }
+  .topfilm { --scr: calc(100svh - var(--bar)); border-top: 1px solid var(--line); }
+  .frame { position: relative; background: #000; }
+  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: var(--scr); object-fit: cover; }
+  .frame :global(.toggle) { right: 12px; bottom: 12px; }
+  .idea { display: grid; gap: 20px; justify-items: start; padding-block: 36px 48px; }
+  .hl { font-size: calc(12vw + .75rem); }
+  @media (min-width: 900px) {
+    .idea { padding-block: 56px 72px; }
+    .hl { font-size: min(5vw + .75rem, 6.5rem); }
+    .btn { font-size: 1.125rem; padding: 1em 1.3em; }
+  }
+
+  /* Wide screens: the growing film. It follows only how far the visitor has scrolled; the browser does it from the rules below
+     (scroll-driven animations), there is no script, and the scrolling itself is never slowed or moved.
+     The section is a tall box with one screen pinned inside it.
+       1. While the section scrolls in from the bottom, the film grows from a small rounded frame to the full screen under the header.
+       2. There it stays. It darkens to half, and after a quarter screen the question rises over it and stops just below the middle (--rest).
+       3. The question's lines slide from the middle to the left edge, in line with the logo. Then film and text scroll away together.
+     --t1, --t2 and --t3 are how far into the pinned stretch each step ends. */
+  @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .topfilm { --w0: calc((min(100vw, 1280px) - var(--gl) - var(--gr)) * .4); --rest: calc(var(--scr) / 2 + 52px);
+        --t1: calc(var(--scr) * .25); --t2: calc(var(--t1) + var(--scr) - var(--rest)); --t3: calc(var(--t2) + var(--scr) * .385);
+        height: calc(var(--scr) + var(--t2) + var(--scr) * .55); border-top: 0; view-timeline: --grow; view-timeline-inset: var(--bar) 0px; }
+      .screen { position: sticky; top: var(--bar); height: var(--scr); display: grid; grid-template: 100% / 100%; justify-items: center; align-items: start; overflow: clip; }
+      .frame, .idea { grid-area: 1 / 1; }
+      .frame { width: 100%; height: 100%; overflow: hidden; }
+      .frame::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+      video { height: 100%; max-height: none; aspect-ratio: auto; }
+      .idea { z-index: 1; width: 100%; margin-top: var(--rest); padding-block: 0; container-type: inline-size; }
+      .hl span, .btn { width: fit-content; }
+
+      /* Each part keeps its first and last state outside its own stretch (fill-mode). Written out one by one: the build rewrites the short form to "none". */
+      .frame, .frame::after, .idea, .hl span, .btn { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --grow; }
+      .frame { animation-name: grow; animation-range: cover 0% contain 0%; }
+      .frame::after { animation-name: grow-dark; animation-range: contain 0% contain var(--t1); }
+      .idea { animation-name: idea-rise; animation-range: contain var(--t1) contain var(--t2); }
+      .hl span, .btn { animation-name: idea-left; animation-range: contain var(--t2) contain var(--t3); }
+    }
+  }
+  @keyframes grow { from { width: var(--w0); height: calc(var(--w0) * 2 / 3); border-radius: 28px; } }   /* a small frame, 3:2, 40% of the page's width */
+  @keyframes grow-dark { to { opacity: .5; } }
+  @keyframes idea-rise { from { translate: 0 calc(var(--scr) - var(--rest)); } }   /* from just below the screen, at the pace of the scrolling */
+  @keyframes idea-left { from { translate: calc(50cqw - 50%) 0; } }   /* from the middle: half the text block's width, minus half the line's own */
 </style>
