@@ -11,12 +11,15 @@
     "build": "astro build",
     "preview": "astro build && wrangler dev",
     "deploy": "astro build && wrangler deploy",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\"",
+    "check": "astro build && npm test && playwright test"
   },
   "dependencies": {
     "astro": "^7.4.12"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
     "wrangler": "^4.162.0"
   }
 }
