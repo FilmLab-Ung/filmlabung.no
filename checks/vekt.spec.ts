@@ -1,0 +1,53 @@
+// Weight: how much a phone has to download, and how big the film files may be. The limits are the numbers just below.
+// When a check fails, make the page or the file lighter before raising a limit.
+import { test, expect } from '@playwright/test';
+import { globSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { pages, dist } from './pages';
+
+const KB = 1000, MB = 1000 * KB;
+const limits = {
+  firstScreen: 300 * KB,   // a page on a phone before any scrolling, as sent over the network; films are not counted, none may be fetched yet
+  anyFile: 25 * MB,        // Cloudflare refuses bigger files
+};
+// Film files in public/video/, by the end of their names
+const films = {
+  '_loop_mobil.mp4': 0.6 * MB,   // the silent loop behind a film's text, phones
+  '_loop.mp4': 1 * MB,           // the same, wide screens
+  'intro_720.mp4': 2.5 * MB,     // the top film, phones. Today's size; aim for 1.5 MB when the new film is cut
+  'intro_1080.mp4': 7 * MB,      // the top film, wide screens. Today's size
+};
+
+// A phone the size of a Samsung Galaxy S23
+test.use({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+
+for (const path of pages) {
+  test(`${path} is light on a phone before scrolling`, async ({ page, baseURL }) => {
+    const requests: import('@playwright/test').Request[] = [];
+    page.on('requestfinished', request => requests.push(request));
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const fetched = await Promise.all(requests.map(async request => ({
+      url: request.url(), film: /^video\//.test((await request.response())?.headers()['content-type'] ?? ''), bytes: (await request.sizes()).responseBodySize,
+    })));
+
+    // Two rules of the house, checked while we are counting anyway
+    expect(fetched.filter(f => !f.url.startsWith(baseURL!)).map(f => f.url), 'fetched from other servers than our own').toEqual([]);
+    expect(fetched.filter(f => f.film).map(f => f.url), 'films fetched before the visitor has scrolled').toEqual([]);
+
+    const total = fetched.reduce((sum, f) => sum + f.bytes, 0);
+    console.log(`${path} ${Math.round(total / KB)} KB of ${limits.firstScreen / KB}`);
+    expect(total, `too heavy. Biggest files: ${fetched.sort((a, b) => b.bytes - a.bytes).slice(0, 5).map(f => `${f.url.split('/').pop()} ${Math.round(f.bytes / KB)} KB`).join(', ')}`)
+      .toBeLessThanOrEqual(limits.firstScreen);
+  });
+}
+
+test('no file is too big', () => {
+  const size = (file: string) => statSync(join(dist, file)).size;
+  const all = globSync('**/*', { cwd: dist, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(dist.length + 1));
+  const tooBig = all.flatMap(file => {
+    const limit = Math.min(limits.anyFile, ...Object.entries(films).filter(([end]) => file.endsWith(end)).map(([, max]) => max));
+    return size(file) > limit ? `${file}: ${(size(file) / MB).toFixed(2)} MB, limit ${limit / MB} MB` : [];
+  });
+  expect(tooBig).toEqual([]);
+  expect(all.length, 'the check found the files at all').toBeGreaterThan(100);
+});
