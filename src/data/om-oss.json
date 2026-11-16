@@ -1,0 +1,40 @@
+{
+  "approved": false,
+  "mission": "Vi gir unge i Arendal og Agder utstyr, veiledning og et sted å lage sin egen film. Helt gratis, uten forkunnskaper.",
+  "vision": "At FilmLab Ung blir et varig tilbud i Agder, der nye filmskapere vokser fram og får vise filmene sine på festival.",
+  "team": [
+    {
+      "name": "Rawad Ajameah",
+      "role": "Daglig leder · Journalist · Filmskaper",
+      "email": "",
+      "text": "Journalist og dokumentarfilmskaper, med master i film- og videoproduksjon fra NTNU. Rawad startet FilmLab Ung og er den du oftest møter i studio.",
+      "photo": "rawad.jpg",
+      "face": { "x": 0.466, "y": 0.4475, "d": 0.205 },
+      "lit": 0
+    },
+    {
+      "name": "Bilge Yaldiz",
+      "role": "Multimediedesign",
+      "email": "",
+      "text": "Jobber med design, foto og grafikk. Hjelper deg med alt fra plakaten til filmen din til tekstene som ruller til slutt.",
+      "photo": "bilge.jpg",
+      "face": { "x": 0.43, "y": 0.3665, "d": 0.167 },
+      "lit": 1
+    },
+    {
+      "name": "Eirik Arthur Hansen",
+      "role": "Filmskaper og veileder",
+      "email": "",
+      "text": "Veileder på kursene og i Åpent studio. Kan kamera, lys og klipp, og viser deg gjerne én gang til.",
+      "photo": "eirik.jpg",
+      "face": { "x": 0.445, "y": 0.584, "d": 0.25 },
+      "lit": 0
+    }
+  ],
+  "board": [
+    { "role": "Styreleder", "name": "Baard Torstensen" },
+    { "role": "Styremedlem", "name": "Amina Bitar" },
+    { "role": "Styremedlem og daglig leder", "name": "Rawad Ajameah" },
+    { "role": "Økonomiansvarlig", "name": "Bente Bergseth" }
+  ]
+}

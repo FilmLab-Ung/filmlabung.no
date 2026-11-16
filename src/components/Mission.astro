@@ -1,0 +1,66 @@
+---
+// Om oss, top: Oppdrag and Visjon as two orange cinema screens set into a dark wall. One photo runs through the whole band:
+// dark on the wall, washed in orange on the screens, with a haze of projector light from above.
+// How the photo lines up without a script: each screen holds its own copy of the photo, and every copy is laid out against
+// the band (.mv), not against its screen, so all three sit in exactly the same place. The screen only cuts its copy to shape.
+// For that to hold, nothing between .mv and .win may be given `position`, `transform` or `filter`.
+// The screens grow with their text; nothing is cut off.
+import { getImage } from 'astro:assets';
+import photo from '../assets/oppdrag_0382.jpg';
+import om from '../data/om-oss.json';
+
+// A texture behind text, darkened or washed in orange: it can be small and well compressed
+const img = await getImage({ src: photo, widths: [640, 960, 1440], quality: 50 });
+const pic = { src: img.src, srcset: img.srcSet.attribute, sizes: '(min-width: 900px) 100vw, 250vw', width: photo.width, height: photo.height, alt: '' };
+---
+<section class="mv" aria-labelledby="h-om">
+  <div class="bg"><img {...pic} fetchpriority="high"></div>
+  <div class="wrap">
+    <h1 class="sr" id="h-om">Om oss</h1>   {/* the page's main heading, for screen readers and search engines; not shown */}
+    <div class="cols">
+      {[['Oppdrag', om.mission], ['Visjon', om.vision]].map(([title, text]) => (
+        <div class="col">
+          <div class="scr">
+            <div class="win" aria-hidden="true"><img {...pic}></div>
+            <h2>{title}</h2>
+            <p>{text}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .mv { position: relative; isolation: isolate; padding-block: 64px; text-align: center; --tail: 64px; }
+  /* The photo's box: the band plus a tail that runs on behind the start of the team section */
+  .bg, .win { position: absolute; inset: 0 0 calc(var(--tail) * -1); z-index: -1; pointer-events: none; }
+  :is(.bg, .win) img { width: 100%; height: 100%; object-fit: cover; object-position: 57% 62%; }
+  /* The wall: the photo shows faintly through, and dims into the page at the bottom like house lights going down */
+  .bg { overflow: hidden; mask-image: linear-gradient(#000 50%, transparent); }
+  .bg img { filter: grayscale(1) contrast(1.1); }
+  .bg::after { content: ""; position: absolute; inset: 0; background: rgb(7 7 7 / .78); }
+  /* The projector haze: warm light from above, falling towards the screens */
+  .bg::before { content: ""; position: absolute; inset: 0; z-index: 1;
+    background: radial-gradient(ellipse 55% 120% at 50% -30%, rgb(255 228 185 / .32), rgb(255 228 185 / .08) 55%, transparent 75%); }
+
+  .cols { display: grid; gap: 28px; }
+  /* A screen: a thin black edge and a little orange light spilling onto the wall (.col); the picture cut to its shape (.scr) */
+  .col { display: grid; box-shadow: 0 0 0 2px rgb(3 3 3 / .7), 0 0 70px 14px rgb(255 110 30 / .2); }
+  .scr { clip-path: inset(0); display: grid; gap: 8px; justify-items: center; align-content: center; padding: 28px 22px; color: var(--black); }
+  .win img { filter: grayscale(1) brightness(1.3) contrast(.6); }
+  .win::after { content: ""; position: absolute; inset: 0; background: rgb(255 87 0 / .8); }
+  h2 { margin: 0; font: 800 2rem/1 var(--display); text-transform: uppercase; }
+  p { font: 600 1.25rem/1.45 var(--body); max-width: 32ch; text-wrap: balance; }
+
+  @media (min-width: 900px) {
+    .mv { padding-block: 96px; --tail: 112px; }
+    /* Each screen centred in its own half. At full width it is widescreen (600 × 251 = 2.39:1); it grows taller
+       if the text needs it, and both screens always end up the same height */
+    .cols { grid-template-columns: 1fr 1fr; gap: 48px; }
+    .col { width: min(100%, 600px); min-height: 251px; justify-self: center; }
+    .scr { padding: 24px 36px; }
+    h2 { font-size: 2.5rem; }
+    p { font-size: 1.5rem; }
+  }
+</style>
