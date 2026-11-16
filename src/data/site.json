@@ -1,0 +1,24 @@
+{
+  "name": "FilmLab Ung",
+  "description": "Lag film sammen med andre unge, med utstyr og folk som hjelper deg i gang. Gratis for deg mellom 13 og 20 år, på Kulturkammeret i Arendal.",
+  "menu": [
+    { "text": "Hjem", "href": "/" },
+    { "text": "Kurs", "href": "/#kurs" },
+    { "text": "Kalender", "href": "/kalender/" },
+    { "text": "Om oss", "href": "/om-oss/" }
+  ],
+  "place": {
+    "name": "Kulturkammeret",
+    "address": "Nedre Tyholmsvei 6, Arendal",
+    "map": "https://www.google.com/maps/search/?api=1&query=Kulturkammeret%2C+Nedre+Tyholmsvei+6%2C+Arendal"
+  },
+  "openStudio": "tir og tor 14–18",
+  "phone": { "text": "465 88 809", "href": "tel:+4746588809" },
+  "email": "post@filmlabung.no",
+  "social": [
+    { "text": "Instagram", "href": "https://www.instagram.com/filmlab_ung/" },
+    { "text": "YouTube", "href": "https://www.youtube.com/@FilmLabUng-21" },
+    { "text": "Facebook", "href": "https://www.facebook.com/profile.php?id=61551703671115" },
+    { "text": "TikTok", "href": "https://www.tiktok.com/@filmlab.ung" }
+  ]
+}

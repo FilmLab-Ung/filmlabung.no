@@ -1,0 +1,84 @@
+---
+// Header on every page: logo, menu, "Kom innom".
+// One menu list serves both sizes. Desktop: a row in the header. Phone: the browser's own pop-up panel
+// (the "popover" attribute), which opens from the three-line button, closes on Escape or a tap outside,
+// and works without any script.
+import symbol from '../assets/symbol.svg';
+import site from '../data/site.json';
+
+const here = Astro.url.pathname;
+---
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="FilmLab Ung, til forsiden">
+      <img src={symbol.src} alt="" width="56" height="55">
+      <span class="word">FilmLab<span>Ung</span></span>
+    </a>
+    <nav class="nav" id="meny" popover aria-label="Hovedmeny">
+      <ul>
+        {site.menu.map(({ text, href }) => (
+          <li><a href={href} aria-current={href === here ? 'page' : undefined}>{text}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <a class="btn" href="/#studio">Kom innom</a>
+    <button class="menu" type="button" popovertarget="meny" aria-label="Meny"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<script>
+  // The only script the menu needs: close the phone panel when a link in it is chosen
+  // (a link to a spot on the same page would otherwise leave it open), and when the screen becomes desktop-wide.
+  const nav = document.getElementById('meny')!;
+  const close = () => { if (nav.matches(':popover-open')) nav.hidePopover(); };
+  nav.addEventListener('click', e => { if ((e.target as Element).closest('a')) close(); });
+  matchMedia('(min-width: 900px)').addEventListener('change', close);
+</script>
+
+<style>
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--black); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+  .wrap { height: var(--bar); display: flex; align-items: center; gap: 12px; }
+  .logo { margin-right: auto; }
+  .btn { font-size: .875rem; padding: .7em .85em; }
+
+  /* Menu links: narrow capitals; the page you're on in orange */
+  .nav ul { list-style: none; margin: 0; padding: 0; }
+  .nav a { text-decoration: none; text-transform: uppercase; font-family: var(--display); }
+  .nav a[aria-current="page"] { color: var(--orange); }
+
+  /* Three-line button; becomes a cross while the panel is open */
+  .menu { width: 44px; height: 44px; margin-right: -10px; padding: 0; background: none; border: 0; display: grid; place-content: center; gap: 5px; cursor: pointer; }
+  .menu span { width: 24px; height: 2px; background: var(--white); transition: translate .2s, rotate .2s, opacity .2s; }
+  .bar:has(.nav:popover-open) .menu span:nth-child(1) { translate: 0 7px; rotate: 45deg; }
+  .bar:has(.nav:popover-open) .menu span:nth-child(2) { opacity: 0; }
+  .bar:has(.nav:popover-open) .menu span:nth-child(3) { translate: 0 -7px; rotate: -45deg; }
+
+  /* Phone: the menu is a full-screen panel under the header */
+  @media (max-width: 899px) {
+    .nav { position: fixed; inset: calc(var(--bar) + env(safe-area-inset-top, 0px) + 1px) 0 0; width: auto; height: auto; margin: 0; border: 0;
+      padding: 12px var(--gr) 40px var(--gl); background: var(--black); color: var(--white); overflow-y: auto; overscroll-behavior: contain; }
+    .nav:popover-open { opacity: 1; transition: opacity .15s; }
+    @starting-style { .nav:popover-open { opacity: 0; } }
+    .nav li { border-bottom: 1px solid var(--line); }
+    .nav a { display: block; padding: .28em 0 .2em; font-weight: 900; font-size: min(16vw, 5.5rem); line-height: 1; letter-spacing: .005em; }
+    :global(html:has(.nav:popover-open)) { overflow: hidden; }   /* the page behind stays still */
+  }
+
+  /* Desktop: the same list as a row in the header; the pop-up behaviour is switched off */
+  @media (min-width: 900px) {
+    .nav { display: block; position: static; width: auto; height: auto; margin: 0 8px 0 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+    .nav ul { display: flex; gap: 30px; }
+    .nav a { position: relative; display: block; font-weight: 600; font-size: .9375rem; line-height: 1; letter-spacing: .06em; }
+    /* Pointing at a link: orange viewfinder corners snap in around it */
+    .nav a::before { content: ""; position: absolute; inset: -9px -8px; opacity: 0; scale: 1.25; pointer-events: none;
+      --c: var(--orange); --l: 9px; --t: 2px;
+      background: linear-gradient(var(--c), var(--c)) 0 0 / var(--l) var(--t), linear-gradient(var(--c), var(--c)) 0 0 / var(--t) var(--l),
+        linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) var(--t), linear-gradient(var(--c), var(--c)) 100% 0 / var(--t) var(--l),
+        linear-gradient(var(--c), var(--c)) 0 100% / var(--l) var(--t), linear-gradient(var(--c), var(--c)) 0 100% / var(--t) var(--l),
+        linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) var(--t), linear-gradient(var(--c), var(--c)) 100% 100% / var(--t) var(--l);
+      background-repeat: no-repeat; transition: opacity .12s, scale .22s cubic-bezier(.3, 1.6, .5, 1); }
+    .nav a:hover::before { opacity: 1; scale: 1; }
+    .menu { display: none; }
+    .btn { font-size: 1rem; padding: .85em 1.1em; }
+  }
+</style>
