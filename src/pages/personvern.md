@@ -1,0 +1,51 @@
+---
+layout: ../layouts/Text.astro
+title: Personvern
+description: Hvilke opplysninger FilmLab Ung samler inn, hva vi bruker dem til, og hvordan du får dem slettet.
+updated: 2026-11-15
+approved: false
+---
+
+**Kort fortalt:** Vi samler inn så lite som mulig. Nettsiden bruker ingen informasjonskapsler (cookies) og sporer deg ikke.
+
+## Hvem har ansvaret?
+
+FilmLab Ung (org.nr. 934 832 434) har ansvaret for opplysningene vi får om deg.
+
+Nedre Tyholmsvei 6, 4836 Arendal<br>
+[post@filmlabung.no](mailto:post@filmlabung.no)
+
+## Hva samler vi inn, og hvorfor?
+
+**Når du ber om beskjed om neste kurs:** navn, e-postadresse og telefonnummer hvis du velger å oppgi det. Vi bruker dette bare til å si fra når et nytt kurs åpner. Vi gjør det fordi du har bedt oss om det (samtykke).
+
+**Når du sender oss en e-post:** det du selv skriver, og e-postadressen din. Vi bruker det til å svare deg.
+
+**Åpent studio:** Du trenger ikke melde deg på, og vi registrerer ikke at du kommer.
+
+Skjemaet på nettsiden lagrer ingenting. Det åpner e-postprogrammet ditt, og du sender meldingen selv.
+
+## Hvem ser opplysningene?
+
+Bare <mark>de som jobber i FilmLab Ung</mark>. Vi gir dem ikke videre og selger dem aldri. E-posten vår ligger hos Uniweb i Norge, og nettsiden hos Cloudflare. De behandler opplysninger bare på våre vegne.
+
+## Hvor lenge lagrer vi dem?
+
+Ba du om beskjed om neste kurs, sletter vi opplysningene dine når vi har sagt fra om kurset, og senest etter <mark>12 måneder</mark>. Vanlig e-post sletter vi når saken er ferdig.
+
+## Bilder og film
+
+Vi viser bilder og film av deltakere bare når vi har fått lov. Er du under 15 år, må en foresatt også si ja. Vil du at vi fjerner et bilde eller en film der du er med, si fra, så fjerner vi det.
+
+## Dine rettigheter
+
+Du kan når som helst:
+
+- få vite hva vi har lagret om deg
+- få rettet det som er feil
+- få slettet opplysningene dine
+- trekke tilbake et samtykke
+
+Send en e-post til [post@filmlabung.no](mailto:post@filmlabung.no). Vi svarer så fort vi kan, og senest innen 30 dager.
+
+Mener du at vi bruker opplysningene dine feil, kan du klage til Datatilsynet ([datatilsynet.no](https://www.datatilsynet.no)). Si gjerne fra til oss først, så prøver vi å ordne det.

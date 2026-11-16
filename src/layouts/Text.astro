@@ -1,0 +1,36 @@
+---
+// A page of plain text (Personvern, Tilgjengelighet). The text is a Markdown file in src/pages/ that names this layout at its top.
+// In the Markdown: `approved: false` shows the "not approved yet" note, and <mark>…</mark> marks something still waiting for an answer.
+import Base from './Base.astro';
+
+interface Props { frontmatter: { title: string; description?: string; updated?: string | Date; approved?: boolean } }
+const { title, description, updated, approved } = Astro.props.frontmatter;
+const day = updated && new Date(updated);
+---
+<Base title={title} description={description}>
+  <article class="wrap text">
+    <h1 class="hl">{title}</h1>
+    {approved === false && <p class="note">Utkast: teksten er ikke godkjent ennå. <mark>Gult</mark> venter på svar.</p>}
+    <div class="prose"><slot /></div>
+    {day && <p class="upd">Sist oppdatert <time datetime={day.toISOString().slice(0, 10)}>{day.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p>}
+  </article>
+</Base>
+
+<style>
+  .text { display: grid; gap: 28px; padding-block: 48px 80px; }
+  .text > * { max-width: 40rem; }   /* a comfortable line length for reading */
+  .hl { font-size: calc(9vw + .5rem); }
+  .note { padding: 12px 14px; border-left: 4px solid var(--orange); background: #161615; }
+  .upd { font-size: .875rem; color: var(--grey); }
+  /* The Markdown's own elements (they are made outside this file, hence :global) */
+  .prose { display: grid; gap: 16px; }
+  .prose :global(h2) { margin: 20px 0 0; font: 800 1.5rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+  .prose :global(ul) { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+  .prose :global(a) { font-weight: 600; text-decoration: underline 1px var(--quiet); text-underline-offset: 4px; }
+  .prose :global(a:is(:hover, :focus-visible)) { text-decoration-color: var(--orange); }
+  :is(.prose, .note) :global(mark) { padding: 0 .25em; background: #FFD84D; color: var(--black); }
+  @media (min-width: 900px) {
+    .text { padding-block: 80px 112px; }
+    .hl { font-size: 6rem; }
+  }
+</style>
