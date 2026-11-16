@@ -1,0 +1,78 @@
+// One month of the Kalender page: which days go in the grid, which go in the list, and the HTML for both.
+// The same code runs twice: when the site is built (so the page arrives with a month already in it) and in the
+// visitor's browser (so "today" is the visitor's own today, and the arrows can change month).
+import { DAYS, DAYS_LONG, MONTHS, hours, day, key, within, closedWhy, type Activities, type Event } from './aktiviteter.ts';
+
+const MONTHS_LONG = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
+const STUDIO = 'Åpent studio';
+
+// One thing on one day. Åpent studio carries its hours and, when it is shut that day, the reason ("off"; null = open).
+export type Entry = ({ kind: 'event' } & Event) | { kind: 'studio'; time: string; off: string | null };
+// A day in the grid. state: what the square looks like. to: the list row it links to (days with nothing on, and days gone by, link nowhere).
+export interface Cell { n: number; state: 'past' | 'event' | 'studio' | 'off' | ''; today: boolean; to?: string; label?: string }
+export interface Row { key: string; entries: Entry[] }
+export interface Month { title: string; lead: number; cells: Cell[]; rows: Row[] }
+
+// m counts from 0 and may run past 11 ("this month + 3"): the year follows.
+export function month(data: Activities, y: number, m: number, now = new Date()): Month {
+  const first = new Date(y, m, 1), today = key(now);
+  const days = Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => new Date(first.getFullYear(), first.getMonth(), i + 1));
+  // The list starts today (or on the 1st, in a coming month). Something over several days is listed once:
+  // on its first day, or on the first day in the list if it began before that.
+  const from = key(first) < today ? today : key(first), listedOn = (e: Event) => e.start < from ? from : e.start;
+  const on = (d: Date): Entry[] => [
+    ...data.events.filter(e => within(key(d), e)).map(e => ({ kind: 'event' as const, ...e })),
+    ...(data.studio.days.includes(d.getDay()) ? [{ kind: 'studio' as const, time: hours(data), off: closedWhy(data, d) }] : []),
+  ];
+  const open = (x: Entry) => x.kind === 'event' || x.off === null;
+
+  const cells = days.map((d): Cell => {
+    const k = key(d), all = on(d), n = d.getDate(), isToday = k === today;
+    if (k < today) return { n, state: 'past', today: false };
+    if (!all.length) return { n, state: '', today: isToday };
+    return {
+      n, today: isToday,
+      state: all.some(x => x.kind === 'event') ? 'event' : all.some(open) ? 'studio' : 'off',
+      // Åpent studio has a row of its own every day; a day that only belongs to a longer event links to that event's row
+      to: all.some(x => x.kind === 'studio') ? k : listedOn(all[0] as Event),
+      label: `${DAYS_LONG[d.getDay()]} ${n}. ${MONTHS_LONG[d.getMonth()]}: ${all.map(x => x.kind === 'event' ? x.title : open(x) ? STUDIO : `${STUDIO} er stengt`).join(', ')}`,
+    };
+  });
+  const rows = days.filter(d => key(d) >= today)
+    .map(d => ({ key: key(d), entries: on(d).filter(x => x.kind === 'studio' || listedOn(x) === key(d)) }))
+    .filter(r => r.entries.length);
+  return { title: `${MONTHS_LONG[first.getMonth()]} ${first.getFullYear()}`, lead: (first.getDay() + 6) % 7, cells, rows };
+}
+
+// Titles and texts are typed by an editor: make sure a stray < or & shows as itself and cannot become HTML.
+const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+
+// '22.–26. feb', or across two months '28. feb–3. mar'
+function range({ start, end }: Event) {
+  const s = day(start), e = day(end!), sm = s.getMonth() === e.getMonth() ? '' : ` ${MONTHS[s.getMonth()]}`;
+  return `${s.getDate()}.${sm}–${e.getDate()}. ${MONTHS[e.getMonth()]}`;
+}
+
+function entry(x: Entry) {
+  // Åpent studio rows stay short (the top of the page says what it is). A shut day stays in the list, struck through,
+  // so nobody turns up to a locked door.
+  if (x.kind === 'studio') return x.off === null
+    ? `<div class="it"><h3>${STUDIO}</h3><p class="when">${x.time} · Ingen påmelding</p></div>`
+    : `<div class="it off"><h3>${STUDIO}</h3><p class="when">${x.time}</p><p>Stengt${x.off && `: ${esc(x.off)}`}</p></div>`;
+  const when = [x.end && x.end !== x.start && range(x), x.time && esc(x.time)].filter(Boolean).join(' · ');
+  return `<div class="it"><h3>${esc(x.title)}</h3>${when && `<p class="when">${when}</p>`}<p>${esc(x.text)}</p>`
+    + `${x.signup ? '<a class="btn" href="/#kurs">Meld deg på <span aria-hidden="true">→</span></a>' : ''}</div>`;
+}
+
+// The HTML of a month: the heading, the grid's squares and the list's rows (the classes are styled in src/components/Calendar.astro).
+export function html({ title, lead, cells, rows }: Month) {
+  return {
+    title,
+    grid: ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'].map(d => `<li class="dow" aria-hidden="true">${d}</li>`).join('')
+      + '<li aria-hidden="true"></li>'.repeat(lead)
+      + cells.map(c => `<li class="c ${c.state}"${c.today ? ' aria-current="date"' : ''}>${c.to ? `<a href="#d-${c.to}" aria-label="${esc(c.label!)}">${c.n}</a>` : `<span>${c.n}</span>`}</li>`).join(''),
+    list: rows.map(r => { const d = day(r.key);
+      return `<li id="d-${r.key}"><time datetime="${r.key}">${DAYS[d.getDay()]} <b>${d.getDate()}.</b> ${MONTHS[d.getMonth()]}</time><div>${r.entries.map(entry).join('')}</div></li>`; }).join('')
+      || '<li class="empty">Ikke mer i kalenderen denne måneden.</li>',
+  };
+}

@@ -1,0 +1,64 @@
+// Run with: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { month, html } from './kalender.ts';
+import type { Activities } from './aktiviteter.ts';
+
+const data: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [], closed: [] };
+const kurs = { start: '2027-02-22', end: '2027-02-26', title: 'Vinterferiekurs', text: 'Fem dager.', time: '10–15', signup: true };
+const mon = new Date(2026, 10, 16, 12);   // Monday 16 November 2026
+const cell = (m: ReturnType<typeof month>, n: number) => m.cells[n - 1];
+
+test('a plain month: Tuesdays and Thursdays from today on', () => {
+  const m = month(data, 2026, 10, mon);
+  assert.equal(m.title, 'november 2026');
+  assert.equal(m.lead, 6);   // 1 November 2026 is a Sunday: six empty squares before it
+  assert.equal(m.cells.length, 30);
+  assert.deepEqual(m.rows.map(r => r.key), ['2026-11-17', '2026-11-19', '2026-11-24', '2026-11-26']);
+  assert.equal(cell(m, 12).state, 'past');   // a Thursday gone by: no link
+  assert.equal(cell(m, 12).to, undefined);
+  assert.equal(cell(m, 16).today, true);
+  assert.deepEqual(cell(m, 17), { n: 17, today: false, state: 'studio', to: '2026-11-17', label: 'tirsdag 17. november: Åpent studio' });
+  assert.equal(cell(m, 18).state, '');
+});
+
+test('the month number may run past December', () => {
+  assert.equal(month(data, 2026, 12, mon).title, 'januar 2027');
+  assert.equal(month(data, 2026, 12, mon).rows[0].key, '2027-01-05');   // Friday 1 January is not a studio day
+});
+
+test('shut days stay in the list, with the reason', () => {
+  const m = month({ ...data, closed: [{ start: '2026-12-21', end: '2027-01-03', why: 'juleferie' }] }, 2026, 11, mon);
+  assert.equal(cell(m, 22).state, 'off');
+  assert.equal(cell(m, 22).label, 'tirsdag 22. desember: Åpent studio er stengt');
+  assert.deepEqual(m.rows.find(r => r.key === '2026-12-22')!.entries, [{ kind: 'studio', time: '14–18', off: 'juleferie' }]);
+  assert.match(html(m).list, /<div class="it off"><h3>Åpent studio<\/h3><p class="when">14–18<\/p><p>Stengt: juleferie<\/p>/);
+  // A public holiday needs no entry: Maundy Thursday 2027
+  const easter = month(data, 2027, 2, mon).rows.find(r => r.key === '2027-03-25')!.entries[0];
+  assert.deepEqual(easter, { kind: 'studio', time: '14–18', off: 'skjærtorsdag' });
+});
+
+test('an event over several days is listed once, and every one of its days links to that row', () => {
+  const m = month({ ...data, events: [kurs] }, 2027, 1, mon);
+  assert.deepEqual(m.rows.filter(r => r.entries.some(x => x.kind === 'event')).map(r => r.key), ['2027-02-22']);
+  assert.equal(cell(m, 22).state, 'event');
+  assert.equal(cell(m, 24).to, '2027-02-22');   // Wednesday: only the course is on
+  assert.equal(cell(m, 23).to, '2027-02-23');   // Tuesday: Åpent studio has its own row that day
+  assert.equal(cell(m, 23).label, 'tirsdag 23. februar: Vinterferiekurs, Åpent studio');
+  assert.match(html(m).list, /<h3>Vinterferiekurs<\/h3><p class="when">22\.–26\. feb · 10–15<\/p><p>Fem dager\.<\/p><a class="btn" href="\/#kurs">/);
+  // Half-way through the course, it is listed on today
+  const wed = month({ ...data, events: [kurs] }, 2027, 1, new Date(2027, 1, 24, 9));
+  assert.equal(wed.rows[0].key, '2027-02-24');
+  assert.equal(wed.rows[0].entries[0].kind, 'event');
+});
+
+test('text typed by an editor cannot become HTML', () => {
+  const m = month({ ...data, events: [{ start: '2026-11-18', title: 'Film & <pizza>', text: 'Kl. "18"' }] }, 2026, 10, mon);
+  const h = html(m);
+  assert.match(h.list, /<h3>Film &#38; &#60;pizza&#62;<\/h3><p>Kl\. &#34;18&#34;<\/p>/);   // one day, no hours: no "when" line
+  assert.match(h.grid, /aria-label="onsdag 18\. november: Film &#38; &#60;pizza&#62;"/);
+});
+
+test('the last days of a month with nothing left say so', () => {
+  assert.match(html(month(data, 2026, 10, new Date(2026, 10, 27, 9))).list, /Ikke mer i kalenderen/);
+});
