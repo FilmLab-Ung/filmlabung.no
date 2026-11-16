@@ -1,0 +1,113 @@
+---
+// Kalender: everything that happens, month by month. Åpent studio's days, special events, and the days the studio is shut.
+// A month grid for the overview, and under it (beside it on wide screens) the same month as a list. The list does the real
+// work on phones: a grid square is too small to hold words.
+// The month is worked out in src/lib/kalender.ts, from the facts in src/data/aktiviteter.json. The page arrives with the month
+// the site was built in; the script then shows the visitor's own month and today, and switches on the arrows.
+import akt from '../data/aktiviteter.json';
+import { DAYS_LONG, hours } from '../lib/aktiviteter';
+import { month, html } from '../lib/kalender';
+
+const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built));
+---
+<section class="wrap kal">
+  <h1 class="hl">Kalender</h1>
+  <p class="intro"><b><a class="lk" href="/#studio">Åpent studio</a> hver {akt.studio.days.map(d => DAYS_LONG[d]).join(' og ')} {hours(akt)}.</b> Bare kom innom, ingen påmelding. Når vi har kurs eller andre aktiviteter, står de også her.</p>
+  <div class="layout">
+    <div class="side">
+      <div class="mnav">
+        <button type="button" class="prev" aria-label="Forrige måned" aria-disabled="true">←</button>
+        <h2 id="h-month" aria-live="polite">{m.title}</h2>
+        <button type="button" class="next" aria-label="Neste måned" aria-disabled="true">→</button>
+      </div>
+      <ol class="grid" aria-labelledby="h-month" set:html={m.grid} />
+      <p class="legend"><span><i class="k-st"></i>Åpent studio</span><span><i class="k-ev"></i>Kurs og arrangementer</span><span><i class="k-off"></i>Stengt</span></p>
+    </div>
+    <ol class="days" aria-label="Dag for dag" set:html={m.list} />
+  </div>
+</section>
+
+<script>
+  import akt from '../data/aktiviteter.json';
+  import { month, html } from '../lib/kalender';
+
+  const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;
+  const head = $('h2'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next');
+  const now = new Date(), LAST = 12;   // this month and the twelve after it
+  // Open on the month of a linked day (/kalender/#d-2027-02-22, from a ticket on Hjem), otherwise on this month
+  const linked = location.hash.match(/^#d-(\d{4})-(\d\d)-\d\d$/);
+  let ahead = linked ? Math.min(LAST, Math.max(0, (+linked[1] - now.getFullYear()) * 12 + +linked[2] - 1 - now.getMonth())) : 0;
+
+  const show = () => {
+    const m = html(month(akt, now.getFullYear(), now.getMonth() + ahead, now));
+    head.textContent = m.title; grid.innerHTML = m.grid; list.innerHTML = m.list;
+    // "Dimmed" rather than switched off: a button that is switched off while the keyboard is on it drops the keyboard's place
+    prev.setAttribute('aria-disabled', String(ahead === 0)); next.setAttribute('aria-disabled', String(ahead === LAST));
+  };
+  const step = (n: number) => { if (ahead + n >= 0 && ahead + n <= LAST) { ahead += n; show(); } };
+  prev.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  show();
+  // The linked day's row did not exist when the browser first looked for it: ask it to go there again
+  if (linked) location.replace(location.hash);
+</script>
+
+<style>
+  .kal { --dim: #7A7A76; padding-block: 40px 72px; }   /* --dim: days gone by, and the struck-through text of shut days */
+  .hl { font-size: 3.5rem; }
+  .intro { margin: 14px 0 32px; max-width: 34em; color: var(--grey); }
+  .intro b { color: var(--white); font-weight: 600; }
+  .layout { display: grid; gap: 36px; }
+
+  /* Month heading with an arrow on each side */
+  .mnav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  h2 { margin: 0; font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
+  .mnav button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 1px solid var(--quiet); color: var(--white); font-size: 1.25rem; cursor: pointer; }
+  .mnav button:not([aria-disabled="true"]):hover { border-color: var(--orange); color: var(--orange); }
+  .mnav button[aria-disabled="true"] { opacity: .3; cursor: default; }
+
+  /* The grid. Åpent studio: orange outline. Something special: solid orange. Shut: struck through. Only days with something
+     on them are links. The squares and rows are made in src/lib/kalender.ts, outside this file, hence :global. */
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .grid :global(.dow) { padding-bottom: 6px; text-align: center; font: 600 .75rem/1 var(--display); text-transform: uppercase; letter-spacing: .12em; color: var(--grey); }
+  .grid :global(.c) { aspect-ratio: 1; font: 800 1.125rem/1 var(--display); }
+  .grid :global(.c > *) { width: 100%; height: 100%; display: grid; place-items: center; text-decoration: none; }
+  .grid :global(.studio > a) { border: 2px solid var(--orange); }
+  .grid :global(.event > a) { background: var(--orange); color: var(--black); }
+  .grid :global(.past) { color: var(--dim); }
+  .grid :global(.off > a) { color: var(--grey); text-decoration: line-through; }
+  .grid :global([aria-current] > *) { box-shadow: inset 0 -3px 0 var(--white); }   /* today: a white bar along the bottom */
+  .grid :global(a:hover) { background: rgb(255 87 0 / .18); }
+  .grid :global(.event > a:hover) { background: #FF6A1F; }
+  .grid :global(.event > a:focus-visible) { outline-color: var(--white); }   /* an orange outline on an orange square would not show */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; font-size: .875rem; color: var(--grey); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { width: 14px; height: 14px; }
+  .k-st { border: 2px solid var(--orange); }
+  .k-ev { background: var(--orange); }
+  .k-off { border: 1px solid var(--dim); background: linear-gradient(to top right, transparent 46%, var(--grey) 50%, transparent 54%); }
+
+  /* The same month as a list: the date on the left, what is on beside it */
+  .days { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .days :global(> li) { display: grid; grid-template-columns: 72px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
+  .days :global(time) { font: 800 1rem/1 var(--display); text-transform: uppercase; color: var(--orange); }
+  .days :global(time b) { display: block; margin-block: 2px; font-size: 2rem; font-weight: 900; }
+  .days :global(.it + .it) { margin-top: 14px; }
+  .days :global(h3) { margin: 0; font: 800 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  .days :global(p) { color: var(--grey); font-size: .9375rem; }
+  .days :global(.when) { margin-top: 4px; color: var(--white); font-weight: 600; }
+  .days :global(.btn) { margin-top: 12px; }
+  .days :global(.off :is(h3, .when)) { color: var(--dim); text-decoration: line-through; }
+  /* The row you came for (a tapped square, or a ticket on Hjem) lights up */
+  .days :global(> li:target) { background: #1C1611; box-shadow: -12px 0 0 #1C1611, 12px 0 0 #1C1611; }
+  .days :global(> .empty) { display: block; color: var(--grey); }
+
+  @media (min-width: 900px) {
+    .kal { padding-block: 64px 112px; }
+    .hl { font-size: 5.5rem; }
+    .intro { font-size: 1.1875rem; margin-bottom: 48px; }
+    .layout { grid-template-columns: minmax(360px, 440px) 1fr; gap: 64px; align-items: start; }
+    .side { position: sticky; top: calc(var(--bar) + 24px); }   /* the grid stays in view while the list scrolls */
+    .days :global(> li) { grid-template-columns: 96px 1fr; }
+  }
+</style>
