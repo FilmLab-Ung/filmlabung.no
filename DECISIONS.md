@@ -2,6 +2,21 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-16: the effects on top of the plain page
+
+| Decision | Why |
+|---|---|
+| The scroll effects (growing film, title sequence) are written as CSS scroll-driven animations, with no script | The browser ties them to the scroll position itself, so they cannot lag behind or shake, and there is no measuring code to maintain. In all three browser families since October 2026 |
+| Every effect sits inside "motion is welcome" and "the browser knows how" checks; outside them the plain page stays | Visitors who ask for less motion, and older browsers, get a page that is complete without the effects |
+| The film in the letters of LABEN: a black card with white letters, blended onto the film underneath (`mix-blend-mode: multiply`) | One copy of the heading in the page, which is also the real heading for screen readers |
+| Kurs lies on top of the title card and lifts off it | The title sequence starts from a card that is already in place, in the same red light |
+| Stacked films are pinned by the browser (`position: sticky`); a small script pauses a covered film and handles films taller than the screen | The visitor's own scrolling sets the pace; no snapping and no slowed scrolling |
+| Keyboard focus on a film's button scrolls that film to the front | A pinned film can be hidden under the next one; focus must never land on something invisible |
+| The growing film is for wide screens only; phones get the film as a plain block with "Har du en idé?" under it | The film file is widescreen: filling an upright phone screen would show only its middle third |
+| Text links glow, and also keep the orange outline for the keyboard | The glow alone is too faint to mark where the keyboard is |
+| The Iris uses the browser's own page transitions: the black screen travels to the new page as a picture | Nothing has to be stored in the visitor's browser to tell the new page that an Iris is under way |
+| Animation settings are written out one by one (`animation-timing-function`, `animation-fill-mode`) | The build rewrites `animation: linear both` (no name) to `animation: none` and the settings are lost |
+
 ## 2026-11-16: Hjem as a plain page
 
 | Decision | Why |
@@ -18,7 +33,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | Opening-hour boxes have a thin quiet outline, like the fact labels | Only buttons are solid orange (the one rule) |
 | Text links on Kurs's red are light, not orange | Orange on the red glow is 4.3:1, under the 4.5:1 readability limit |
 | Big headings are sized by screen width plus a fixed part (`calc(15vw + .75rem)`) | Text sized by screen width alone does not grow when a visitor zooms the page |
-| Hjem has no scroll effects yet: the film is a plain block, the films follow one after another | Build order: a plain page that works everywhere first, effects on top |
+| Hjem was first built without scroll effects | Build order: a plain page that works everywhere first, effects on top (see above) |
 
 ## 2026-11-16: first build
 
@@ -48,7 +63,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 
 ## Limits we hold ourselves to
 
-- Hjem on a phone, before scrolling, not counting film: at most 300 kB. Today: about 137 kB.
+- Hjem on a phone, before scrolling, not counting film: at most 300 kB. Today: about 235 kB before compression on a sharp (3x) phone screen, less as Cloudflare sends it.
 - Every page works with the keyboard alone and shows a clear focus outline.
 - Motion is switched off for visitors who ask their device to reduce it.
 - No film file is downloaded before the visitor scrolls to it. Silent loops: at most 0.6 MB on phones, 1 MB on wide screens.

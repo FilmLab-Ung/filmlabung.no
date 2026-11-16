@@ -36,6 +36,20 @@ Needs Node 22.23.4 or newer.
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
 | `wrangler.jsonc` | Cloudflare settings |
 
+## The effects
+
+Each one is added on top of a page that works without it, and is switched off for visitors who ask their device for less motion.
+
+| Effect | Where | How |
+|---|---|---|
+| Glow on text links | `src/styles/global.css` | CSS |
+| Growing top film and "Har du en idé?" (wide screens) | `src/components/TopFilm.astro` | CSS scroll-driven animations |
+| "Ut av laben" title sequence | `src/components/Films.astro` (and the curtain in `Kurs.astro`) | CSS scroll-driven animations |
+| Films sliding over each other | `src/components/Films.astro` | CSS `position: sticky`, plus a small script |
+| Iris and fade between pages | `src/styles/global.css` ("Changing page"), script in `src/layouts/Base.astro` | The browser's page transitions |
+
+To see a page without the effects: switch on "Reduce motion" in the computer's or phone's accessibility settings.
+
 ## Adding a film
 
 1. Pick a short name without spaces, e.g. `min_film`.
