@@ -33,7 +33,8 @@ const poster = await getImage({ src: still, width: 1280, format: 'webp' });
   .topfilm { --scr: calc(100svh - var(--bar)); border-top: 1px solid var(--line); }
   .frame { position: relative; background: #000; }
   video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: var(--scr); object-fit: cover; }
-  .frame :global(.toggle) { right: 12px; bottom: 12px; }
+  .frame :global(.toggle) { right: 12px; top: 12px; min-width: 36px; height: 36px; padding: 0 10px; }
+  .frame :global(.toggle svg) { width: 14px; height: 14px; }
   .idea { display: grid; gap: 20px; justify-items: start; padding-block: 36px 48px; }
   .hl { font-size: calc(12vw + .75rem); }
   @media (min-width: 900px) {
