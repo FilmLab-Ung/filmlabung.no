@@ -19,8 +19,9 @@ const steps = [
   { name: 'Klipp', photo: klipp, alt: 'Tre jenter ved klippemaskinene i studio.', at: '16% 50%' },
   { name: 'Premiere', photo: premiere, alt: 'Deltakere viser filmen sin på lerretet for resten av gruppa.', at: '38% 50%' },
 ];
-// Until the sign-up form is built, both buttons open an e-mail to us with the subject filled in.
-const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
+// No course open: the button leads to the short form (src/pages/neste-kurs.astro).
+// Course open: until the full sign-up form is built, the button opens an e-mail to us with the subject filled in.
+const signUp = `mailto:${site.email}?subject=${encodeURIComponent(`Påmelding: ${kurs.name}`)}`;
 ---
 <section class="kurs" id="kurs" aria-labelledby="h-kurs">
   <div class="wrap in">
@@ -46,8 +47,8 @@ const mail = (subject: string) => `mailto:${site.email}?subject=${encodeURICompo
       <p class="meta">Fast gruppe · Egen veileder · Gratis</p>
       <div class="acts">
         {kurs.open
-          ? <a class="btn" href={mail(`Påmelding: ${kurs.name}`)}>Meld deg på <span aria-hidden="true">→</span></a>
-          : <a class="btn" href={mail('Gi meg beskjed om neste kurs')}>Gi meg beskjed om neste kurs <span aria-hidden="true">→</span></a>}
+          ? <a class="btn" href={signUp}>Meld deg på <span aria-hidden="true">→</span></a>
+          : <a class="btn" href="/neste-kurs/">Gi meg beskjed om neste kurs <span aria-hidden="true">→</span></a>}
         <a class="lk" href="#studio">{kurs.open ? 'Eller kom på Åpent studio' : 'Kom på Åpent studio i mellomtiden'}</a>
       </div>
     </div>
