@@ -1,0 +1,57 @@
+---
+// "Støttet av": the supporters' logos in a band just above the footer (Hjem only). Files in src/assets/stotte/.
+// w and h are the size on screen, set so every logo covers about the same area. The order alternates white and coloured logos.
+// look: how a file without a version for dark backgrounds is shown here
+//   white = all white;  grey = greys flipped (dark text turns light);  flip = a JPG on a white background, turned dark-on-black and blended in.
+// These are stopgaps: replace each with the supporter's own logo for dark backgrounds when we have it, and drop its "look".
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+const files = import.meta.glob<ImageMetadata>('../assets/stotte/*', { eager: true, import: 'default' });
+const logos = [
+  { name: 'Kulturkammeret', file: 'kulturkammeret.png', w: 30, h: 48 },
+  { name: 'Arendal kommune', file: 'arendal_kommune.png', w: 88, h: 45 },
+  { name: 'Arendal Media', file: 'arendal_media.png', w: 58, h: 48 },
+  { name: 'Kulturdirektoratet', file: 'kulturdirektoratet.png', w: 177, h: 23 },
+  { name: 'Agder fylkeskommune', file: 'agder_fylkeskommune.png', w: 114, h: 35 },
+  { name: 'Kulturtanken', file: 'kulturtanken.png', w: 78, h: 48 },
+  { name: 'Gjensidigestiftelsen', file: 'gjensidigestiftelsen.svg', w: 185, h: 22, look: 'white' },
+  { name: 'UKM', file: 'ukm.svg', w: 62, h: 44 },
+  { name: 'Sparebankstiftelsen Sparebanken Sør', file: 'sparebankstiftelsen_sor.png', w: 61, h: 48 },
+  { name: 'Sparebankstiftelsen SR-Bank', file: 'sparebankstiftelsen_sr.svg', w: 169, h: 24, look: 'white' },
+  { name: 'Sparebanken Norge', file: 'sparebanken_norge.svg', w: 139, h: 29 },
+  { name: 'IMDi', file: 'imdi.png', w: 98, h: 41 },
+  { name: 'SpareBank 1 Sør-Norge', file: 'sparebank1_sor_norge.png', w: 132, h: 30, look: 'grey' },
+  { name: 'Bufdir', file: 'bufdir.png', w: 53, h: 48 },
+  { name: 'Sørnorsk filmsenter', file: 'sornorsk_filmsenter.jpg', w: 51, h: 48, look: 'flip' },
+  { name: 'Agder Sparebank', file: 'agder_sparebank.svg', w: 109, h: 36 },
+];
+---
+<section class="band" aria-labelledby="h-stotte">
+  <div class="wrap">
+    <h2 class="lbl" id="h-stotte">Støttet av</h2>
+    <ul>
+      {logos.map(({ name, file, w, h, look }) => {
+        const src = files[`../assets/stotte/${file}`];
+        return (
+          <li>
+            {file.endsWith('.svg')
+              ? <img class={look} src={src.src} alt={name} width={w} height={h} loading="lazy">
+              : <Image class={look} src={src} alt={name} width={w} height={h} densities={[1, 2, 3]} />}
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .band { border-top: 1px solid var(--line); background: #070707; padding-block: 40px 48px; }
+  .lbl { margin: 0 0 20px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 24px 28px; }
+  img { opacity: .9; }
+  .white { filter: brightness(0) invert(1); }
+  .grey { filter: grayscale(1) invert(1) brightness(1.1); }
+  .flip { filter: invert(1) hue-rotate(180deg) brightness(1.55); mix-blend-mode: screen; }
+  @media (min-width: 900px) { ul { gap: 28px 44px; } }
+</style>
