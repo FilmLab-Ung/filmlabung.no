@@ -2,6 +2,7 @@
 // The pause/play button for a silent film that plays by itself, and the script that runs such films.
 // Use: put data-loop on a box that holds one <video muted loop playsinline preload="none"> and this button.
 // The film plays only while its box is on screen, so nothing is downloaded until a visitor scrolls to it.
+// The page can hold it back by putting data-full or data-covered on the box and sending it a "loopcheck" event (see Films.astro).
 // Visitors who ask their device to reduce motion get the still picture and can start the film themselves.
 // Without the script the button stays hidden and the still picture is what shows.
 ---
@@ -15,7 +16,7 @@
   for (const box of document.querySelectorAll<HTMLElement>('[data-loop]')) {
     const film = box.querySelector('video')!, btn = box.querySelector<HTMLButtonElement>('.toggle')!;
     let wanted = !still, seen = false;   // wanted: the visitor hasn't paused it; seen: its box is on screen
-    const run = () => { if (wanted && seen && !box.hasAttribute('data-full')) film.play().catch(() => {}); else film.pause(); };
+    const run = () => { if (wanted && seen && !box.matches('[data-full], [data-covered]')) film.play().catch(() => {}); else film.pause(); };
     const show = () => {
       box.toggleAttribute('data-playing', !film.paused);
       if (!film.paused) box.setAttribute('data-started', '');
@@ -24,7 +25,7 @@
     film.controls = false; btn.hidden = false; show();
     film.addEventListener('playing', show); film.addEventListener('pause', show);
     btn.addEventListener('click', () => { wanted = film.paused; run(); });
-    box.addEventListener('fullchange', run);   // sent by the film player when a whole film starts or closes in this box
+    box.addEventListener('loopcheck', run);
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: .35 }).observe(box);
   }
 </script>

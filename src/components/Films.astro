@@ -4,6 +4,7 @@
 // (slug_loop.mp4 for wide screens, slug_loop_mobil.mp4 for phones); in src/assets/film/ a still picture (slug.jpg).
 // A film shows its still; the loop plays behind the text while the film is on screen (see LoopControl.astro).
 // "Se hele filmen" plays the whole film with sound in the same place. Without scripts it opens the film file instead.
+// The films are stacked: each stays put under the header while the next slides up over it (not for visitors who ask for less motion).
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import LoopControl from './LoopControl.astro';
@@ -40,12 +41,15 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
 </section>
 
 <script>
+  const strips = [...document.querySelectorAll<HTMLElement>('.strip')];
+  const check = (box: HTMLElement) => box.dispatchEvent(new Event('loopcheck'));   // tells the film's silent loop to look again (LoopControl.astro)
+
   // "Se hele filmen": the whole film, with sound and the browser's own controls, takes over the film's screen. "Lukk" brings the text back.
   // The film pauses if the visitor scrolls away from it.
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.watch')) {
-    const box = link.closest<HTMLElement>('.strip')!, close = box.querySelector<HTMLButtonElement>('.close')!;
+  for (const box of strips) {
+    const link = box.querySelector<HTMLAnchorElement>('.watch')!, close = box.querySelector<HTMLButtonElement>('.close')!;
     let film: HTMLVideoElement | undefined;
-    const set = (on: boolean) => { box.toggleAttribute('data-full', on); close.hidden = !on; box.dispatchEvent(new Event('fullchange')); };
+    const set = (on: boolean) => { box.toggleAttribute('data-full', on); close.hidden = !on; check(box); };
     link.addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // "open in a new tab" still works
       e.preventDefault();
@@ -56,6 +60,32 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
     close.addEventListener('click', () => { film?.remove(); set(false); link.focus(); });
     new IntersectionObserver(([e]) => { if (!e.isIntersecting) film?.pause(); }).observe(box);
   }
+
+  // The films are stacked (see the styles): each stays put under the header while the next slides up over it. Three things follow.
+  // 1. A covered film must not keep playing underneath. It counts as covered once the next film has reached the top fifth of the screen.
+  const cover = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const under = strips[strips.indexOf(e.target as HTMLElement) - 1];
+      under.toggleAttribute('data-covered', e.isIntersecting); check(under);
+      if (e.isIntersecting) under.querySelector<HTMLVideoElement>('.full')?.pause();
+    }
+  }, { rootMargin: '0px 0px -80% 0px' });
+  strips.slice(1).forEach(s => cover.observe(s));
+
+  // 2. A film taller than the screen (long text on a small phone) is pinned that much higher, so its lower part, with the text, stays in view.
+  const over = (s: HTMLElement) => Math.max(0, s.offsetHeight - parseFloat(getComputedStyle(s).minHeight));
+  const tall = new ResizeObserver(entries => { for (const { target } of entries) (target as HTMLElement).style.setProperty('--over', over(target as HTMLElement) + 'px'); });
+  strips.forEach(s => tall.observe(s));
+
+  // 3. The keyboard can reach a film's buttons while the film is hidden under another. Bring that film to the front: scroll to its own
+  //    place in the page (a pinned film reports where it is pinned, so its place is worked out by adding up the films above it).
+  const first = document.querySelector<HTMLElement>('.films .title')!;
+  document.getElementById('filmer')!.addEventListener('focusin', e => {
+    const at = e.target as HTMLElement, i = strips.indexOf(at.closest<HTMLElement>('.strip')!);
+    if (i < 0 || !at.matches(':focus-visible')) return;
+    const top = strips.slice(0, i).reduce((y, s) => y + s.offsetHeight, first.getBoundingClientRect().bottom + scrollY);
+    scrollTo({ top: top + over(strips[i]) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) });
+  });
 </script>
 
 <style>
@@ -88,6 +118,12 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
   /* Watching the whole film: it fits inside the screen, everything else steps aside */
   .strip :global(.full) { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; background: #000; }
   [data-full] :is(.txt, .loop), [data-full] :global(.toggle), [data-full]::after { display: none; }
+
+  /* Stacked: the browser pins each film under the header (sticky), so the visitor's own scrolling sets the pace.
+     A soft shadow on the top edge keeps a film apart from the one it slides over. --over: see the script. */
+  @media (prefers-reduced-motion: no-preference) {
+    .strip { position: sticky; top: calc(var(--bar) - var(--over, 0px)); border-top: 0; box-shadow: 0 -14px 32px rgb(0 0 0 / .65); }
+  }
 
   @media (min-width: 900px) {
     .title { --big: min(17vw + 1.5rem, 17rem); padding-block: 120px 104px; }
