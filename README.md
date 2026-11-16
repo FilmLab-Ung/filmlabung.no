@@ -27,7 +27,7 @@ Needs Node 22.23.4 or newer.
 | `src/data/filmer.json` | The films shown on Hjem |
 | `src/data/om-oss.json` | Om oss: mission, vision, the team and the board |
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
-| `src/lib/kalender.ts` | One month of the Kalender page: what goes in the grid and in the list. Tested in `kalender.test.ts` |
+| `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
@@ -62,7 +62,7 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 
 ## Adding an event or a closed period
 
-Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's tickets and Kalender pick them up by themselves.
+Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's tickets and Kalender pick them up by themselves; an event also shows at the top of Kalender from the day it is entered until it is over, however far ahead it is.
 
 - An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time`, `signup`, `replacesStudio` and `image` are optional. `replacesStudio: true` leaves Åpent studio out on the event's days (the event is there in its place). `image` is the name of a picture in `src/assets/kalender/`, shown in the event's row in Kalender and opened large on a tap; give it an `alt` too (what the picture shows, in words, for those who cannot see it). `signup` puts a "Meld deg på" button in Kalender; until the sign-up form is built it opens an e-mail to us with the event's name as its subject.
 - Days Åpent studio is shut, in `closed`: `{ "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" }`. `why` is optional and shows as "Stengt: juleferie".
