@@ -33,7 +33,7 @@ const pic = { src: img.src, srcset: img.srcSet.attribute, sizes: '(min-width: 90
 
 <style>
   /* Phones: kept compact, so the start of the team shows on the first screen (wide screens: see the end) */
-  .mv { position: relative; isolation: isolate; padding-block: 32px 40px; text-align: center; --tail: 64px; }
+  .mv { position: relative; isolation: isolate; padding-block: 20px 24px; text-align: center; --tail: 64px; }
   /* The photo's box: the band plus a tail that runs on behind the start of the team section */
   .bg, .win { position: absolute; inset: 0 0 calc(var(--tail) * -1); z-index: -1; pointer-events: none; }
   :is(.bg, .win) img { width: 100%; height: 100%; object-fit: cover; object-position: 57% 62%; }
@@ -45,10 +45,10 @@ const pic = { src: img.src, srcset: img.srcSet.attribute, sizes: '(min-width: 90
   .bg::before { content: ""; position: absolute; inset: 0; z-index: 1;
     background: radial-gradient(ellipse 55% 120% at 50% -30%, rgb(255 228 185 / .32), rgb(255 228 185 / .08) 55%, transparent 75%); }
 
-  .cols { display: grid; gap: 16px; }
+  .cols { display: grid; gap: 12px; }
   /* A screen: a thin black edge and a little orange light spilling onto the wall (.col); the picture cut to its shape (.scr) */
   .col { display: grid; box-shadow: 0 0 0 2px rgb(3 3 3 / .7), 0 0 70px 14px rgb(255 110 30 / .2); }
-  .scr { clip-path: inset(0); display: grid; gap: 8px; justify-items: center; align-content: center; padding: 18px 20px; color: var(--black); }
+  .scr { clip-path: inset(0); display: grid; gap: 8px; justify-items: center; align-content: center; padding: 14px 18px; color: var(--black); }
   .win img { filter: grayscale(1) brightness(1.3) contrast(.6); }
   .win::after { content: ""; position: absolute; inset: 0; background: rgb(255 87 0 / .8); }
   h2 { margin: 0; font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
