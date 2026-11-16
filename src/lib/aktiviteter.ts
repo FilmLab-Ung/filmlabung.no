@@ -52,12 +52,16 @@ export function closedWhy(data: Activities, d: Date) {
   return holidays(d.getFullYear()).get(k) ?? (c ? c.why ?? '' : null);
 }
 
+// The special events still to come (or still going on), soonest first
+export function coming(data: Activities, now = new Date()) {
+  const today = key(now);
+  return data.events.filter(e => (e.end ?? e.start) >= today).sort((a, b) => a.start.localeCompare(b.start));
+}
+
 // The next n things from "now": special events first (rarer, and they matter more), then the coming Åpent studio days.
 // After closing time, today's Åpent studio is over.
 export function upcoming(data: Activities, n: number, now = new Date()): Item[] {
-  const today = key(now);
-  const out: Item[] = data.events.filter(e => (e.end ?? e.start) >= today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, n - 1)
-    .map(e => ({ kind: 'event', ...e }));
+  const out: Item[] = coming(data, now).slice(0, n - 1).map(e => ({ kind: 'event', ...e }));
   for (let d = addDays(now, now.getHours() >= data.studio.to ? 1 : 0), i = 0; out.length < n && i < 366; d = addDays(d, 1), i++)
     if (studioDay(data, d) && closedWhy(data, d) === null) out.push({ kind: 'studio', start: key(d) });
   return out;

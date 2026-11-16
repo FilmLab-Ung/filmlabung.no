@@ -1,7 +1,8 @@
-// One month of the Kalender page: which days go in the grid, which go in the list, and the HTML for both.
+// The Kalender page. One month: which days go in the grid, which go in the list, and the HTML for both.
+// And above the month, the courses and events still to come, whatever month they are in.
 // The same code runs twice: when the site is built (so the page arrives with a month already in it) and in the
 // visitor's browser (so "today" is the visitor's own today, and the arrows can change month).
-import { DAYS, DAYS_LONG, MONTHS, hours, day, key, within, closedWhy, studioDay, type Activities, type Event } from './aktiviteter.ts';
+import { DAYS, DAYS_LONG, MONTHS, hours, day, key, within, closedWhy, studioDay, coming, type Activities, type Event } from './aktiviteter.ts';
 
 const MONTHS_LONG = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const STUDIO = 'Åpent studio';
@@ -69,6 +70,16 @@ function entry(x: Entry, { email, images }: Links) {
   return `<div class="it"><h3>${esc(x.title)}</h3>${when && `<p class="when">${when}</p>`}<p>${esc(x.text)}</p>${img}`
     // Until the full sign-up form is built, "Meld deg på" opens an e-mail to us with the event's name as its subject (as in Kurs.astro)
     + `${x.signup ? `<a class="btn" href="mailto:${email}?subject=${encodeURIComponent(`Påmelding: ${x.title}`)}">Meld deg på <span aria-hidden="true">→</span></a>` : ''}</div>`;
+}
+
+// The courses and events still to come, whatever the month: the rows above the month ('' when there are none), so that
+// a course in March can be seen in November. Each row links to the event's row in its own month. The page as built
+// leaves the links out (live = false): until the script in Calendar.astro runs, only one month's rows are there to go to.
+export function soon(data: Activities, now = new Date(), live = true) {
+  const today = key(now);
+  return coming(data, now).map(e => { const d = day(e.start);
+    const date = e.end && e.end !== e.start ? range(e) : `${DAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+    return `<li><a${live ? ` href="#d-${e.start < today ? today : e.start}"` : ''}><span><time datetime="${e.start}">${date}</time>${e.time ? ` · ${esc(e.time)}` : ''}</span><b>${esc(e.title)}</b></a></li>`; }).join('');
 }
 
 // The HTML of a month: the heading, the grid's squares and the list's rows (the classes are styled in src/components/Calendar.astro).

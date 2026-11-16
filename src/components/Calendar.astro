@@ -2,12 +2,13 @@
 // Kalender: everything that happens, month by month. Åpent studio's days, special events, and the days the studio is shut.
 // A month grid for the overview, and under it (beside it on wide screens) the same month as a list. The list does the real
 // work on phones: a grid square is too small to hold words.
+// Above the month: the courses and events still to come, whatever month they are in, so nobody has to leaf forward to find them.
 // The month is worked out in src/lib/kalender.ts, from the facts in src/data/aktiviteter.json. The page arrives with the month
 // the site was built in; the script then shows the visitor's own month and today, and switches on the arrows.
 import akt from '../data/aktiviteter.json';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
 import { getImage } from 'astro:assets';
-import { month, html, type Links } from '../lib/kalender';
+import { month, html, soon, type Links } from '../lib/kalender';
 import type { Activities } from '../lib/aktiviteter';
 import site from '../data/site.json';
 
@@ -19,11 +20,15 @@ for (const { image } of (akt as Activities).events) if (image) {
   const src = files[`../assets/kalender/${image}`], small = await getImage({ src, width: 480 }), big = await getImage({ src, width: Math.min(src.width, 1200) });
   links.images[image] = { small: small.src, big: big.src, w: small.attributes.width, h: small.attributes.height };
 }
-const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built), links);
+const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built), links), ahead = soon(akt, built, false);
 ---
 <section class="wrap kal">
   <h1 class="hl">Kalender</h1>
   <p class="intro"><b><a class="lk" href="/#studio">Åpent studio</a> hver {akt.studio.days.map(d => DAYS_LONG[d]).join(' og ')} {hours(akt)}.</b> Bare kom innom, ingen påmelding. Når vi har kurs eller andre aktiviteter, står de også her.</p>
+  <div class="soon" hidden={!ahead}>
+    <h2 class="lbl" id="h-soon">Kurs og arrangementer</h2>
+    <ol aria-labelledby="h-soon" set:html={ahead} />
+  </div>
   <div class="layout">
     <div class="side">
       <div class="mnav">
@@ -45,15 +50,17 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
 
 <script>
   import akt from '../data/aktiviteter.json';
-  import { month, html } from '../lib/kalender';
+  import { month, html, soon } from '../lib/kalender';
 
   const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;
-  const head = $('h2'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next'), big = $('.big') as HTMLDialogElement;
+  const head = $('#h-month'), coming = $('.soon'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next'), big = $('.big') as HTMLDialogElement;
   const links = JSON.parse(list.dataset.links!);
   const now = new Date(), LAST = 12;   // this month and the twelve after it
+  // How many months from now a linked day is (#d-2027-02-22); null when the link names no day
+  const monthsTo = (hash: string) => { const l = hash.match(/^#d-(\d{4})-(\d\d)-\d\d$/); return l && Math.min(LAST, Math.max(0, (+l[1] - now.getFullYear()) * 12 + +l[2] - 1 - now.getMonth())); };
   // Open on the month of a linked day (/kalender/#d-2027-02-22, from a ticket on Hjem), otherwise on this month
-  const linked = location.hash.match(/^#d-(\d{4})-(\d\d)-\d\d$/);
-  let ahead = linked ? Math.min(LAST, Math.max(0, (+linked[1] - now.getFullYear()) * 12 + +linked[2] - 1 - now.getMonth())) : 0;
+  const linked = monthsTo(location.hash);
+  let ahead = linked ?? 0;
 
   const show = () => {
     const m = html(month(akt, now.getFullYear(), now.getMonth() + ahead, now), links);
@@ -76,9 +83,16 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
       big.showModal();
     }
   });
+  // The events still to come, on the visitor's own date and now with links: turn to the event's month, then go to its row
+  const rows = soon(akt, now);
+  coming.querySelector('ol')!.innerHTML = rows; coming.hidden = !rows;
+  coming.addEventListener('click', e => {
+    const a = (e.target as Element).closest('a');
+    if (a) { e.preventDefault(); ahead = monthsTo(a.hash)!; show(); location.replace(a.hash); }
+  });
   show();
   // The linked day's row did not exist when the browser first looked for it: ask it to go there again
-  if (linked) location.replace(location.hash);
+  if (linked !== null) location.replace(location.hash);
 </script>
 
 <style>
@@ -88,9 +102,22 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   .intro b { color: var(--white); font-weight: 600; }
   .layout { display: grid; gap: 36px; }
 
+  /* Above the month: the courses and events still to come. A row leads to that day; side by side when there is room.
+     The rows are made in src/lib/kalender.ts, outside this file, hence :global. */
+  .soon { margin-bottom: 36px; }
+  .soon h2 { margin: 0 0 12px; }
+  .soon ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 32px; }
+  .soon :global(li) { margin-bottom: -1px; border-block: 1px solid var(--line); }
+  .soon :global(a) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 16px; padding: 14px 0; text-decoration: none; }
+  .soon :global(span) { font-size: .9375rem; font-weight: 600; }
+  .soon :global(time) { font: 800 1rem/1 var(--display); text-transform: uppercase; color: var(--orange); }
+  .soon :global(b) { grid-column: 1; font: 800 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  .soon :global(a[href]::after) { content: "→"; grid-area: 1 / 2 / span 2; color: var(--orange); font-size: 1.25rem; transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
+  .soon :global(a[href]:hover::after) { translate: 4px 0; }
+
   /* Month heading with an arrow on each side */
   .mnav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-  h2 { margin: 0; font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
+  .mnav h2 { margin: 0; font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
   .mnav button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 1px solid var(--quiet); color: var(--white); font-size: 1.25rem; cursor: pointer; }
   .mnav button:not([aria-disabled="true"]):hover { border-color: var(--orange); color: var(--orange); }
   .mnav button[aria-disabled="true"] { opacity: .3; cursor: default; }
@@ -144,6 +171,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
     .kal { padding-block: 64px 112px; }
     .hl { font-size: 5.5rem; }
     .intro { font-size: 1.1875rem; margin-bottom: 48px; }
+    .soon { margin-bottom: 56px; }
     .layout { grid-template-columns: minmax(360px, 440px) 1fr; gap: 64px; align-items: start; }
     .side { position: sticky; top: calc(var(--bar) + 24px); }   /* the grid stays in view while the list scrolls */
     .days :global(> li) { grid-template-columns: 96px 1fr; }

@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { month, html } from './kalender.ts';
+import { month, html, soon } from './kalender.ts';
 import type { Activities } from './aktiviteter.ts';
 
 const data: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [], closed: [] };
@@ -72,4 +72,15 @@ test('text typed by an editor cannot become HTML', () => {
 test('the last days of a month with nothing left say so, and offer the next month', () => {
   assert.match(page(month(data, 2026, 10, new Date(2026, 10, 27, 9))).list, /Ikke mer i kalenderen denne måneden\. <button[^>]*>Se desember →/);
   assert.equal(month(data, 2026, 11, mon).next, 'januar');
+});
+
+test('the events still to come are listed whatever the month, soonest first, each with a link to its own row', () => {
+  const fest = { start: '2026-12-01', title: 'Julefest', text: 'Fest.', time: '16.30–18' }, gone = { start: '2026-11-10', title: 'Forbi', text: '' };
+  const all = { ...data, events: [kurs, gone, fest] };
+  assert.equal(soon(all, mon),
+    '<li><a href="#d-2026-12-01"><span><time datetime="2026-12-01">tir 1. des</time> · 16.30–18</span><b>Julefest</b></a></li>'
+    + '<li><a href="#d-2027-02-22"><span><time datetime="2027-02-22">22.–26. feb</time> · 10–15</span><b>Vinterferiekurs</b></a></li>');
+  assert.doesNotMatch(soon(all, mon, false), /href/);   // the page as built: no links, the rows of other months are not there yet
+  assert.match(soon(all, new Date(2027, 1, 24, 9)), /^<li><a href="#d-2027-02-24">/);   // half-way through the course: its row is on today
+  assert.equal(soon(data, mon), '');
 });
