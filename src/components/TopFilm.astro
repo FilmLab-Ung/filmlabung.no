@@ -1,0 +1,22 @@
+---
+// Hjem's second screen: the intro film, silent, as a plain full-width block. Phones get the 720p file, wider screens the 1080p one.
+// The files are in public/video/. Without scripts the film shows its still picture with the browser's own play button.
+import { getImage } from 'astro:assets';
+import still from '../assets/film/intro.jpg';
+import LoopControl from './LoopControl.astro';
+
+const poster = await getImage({ src: still, width: 1280, format: 'webp' });
+---
+<section class="topfilm" aria-label="Film fra FilmLab Ung" data-loop>
+  <video poster={poster.src} width="1920" height="1080" muted loop playsinline preload="none" controls>
+    <source src="/video/intro_1080.mp4" media="(min-width: 900px)" type="video/mp4">
+    <source src="/video/intro_720.mp4" type="video/mp4">
+  </video>
+  <LoopControl />
+</section>
+
+<style>
+  .topfilm { position: relative; border-top: 1px solid var(--line); background: #000; }
+  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: calc(100svh - var(--bar)); object-fit: cover; }
+  .topfilm :global(.toggle) { right: 12px; bottom: 12px; }
+</style>

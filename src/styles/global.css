@@ -52,6 +52,18 @@ p { margin: 0; text-wrap: pretty; }
 .lk { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--quiet); transition: text-decoration-color .2s; }
 .lk:hover { text-decoration-color: var(--orange); }
 
+/* Arrow links that lead on ("Se kalenderen →") */
+.more { font-weight: 600; color: var(--orange); text-decoration: none; }
+.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Photos are black and white; only moving film is in colour */
+.bw { filter: grayscale(1) contrast(1.14); }
+
+/* Small square controls on top of film (pause, play, close) */
+.ctl { position: absolute; z-index: 2; min-width: 44px; height: 44px; padding: 0 13px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: rgb(11 11 11 / .7); border: 1px solid var(--quiet); color: var(--white); font-size: .875rem; cursor: pointer; }
+.ctl svg { width: 16px; height: 16px; fill: currentColor; }
+
 /* Buttons. The one rule: solid orange with a cut corner means "press me", and nothing else on the site looks like that.
    The orange shape is drawn behind the text (::before) so the cut corner doesn't also cut the keyboard outline.
    Hover: the orange brightens, a streak of light sweeps across once and the arrow nudges right. Pressed: a touch darker and smaller. */

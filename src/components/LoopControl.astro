@@ -1,0 +1,34 @@
+---
+// The pause/play button for a silent film that plays by itself, and the script that runs such films.
+// Use: put data-loop on a box that holds one <video muted loop playsinline preload="none"> and this button.
+// The film plays only while its box is on screen, so nothing is downloaded until a visitor scrolls to it.
+// Visitors who ask their device to reduce motion get the still picture and can start the film themselves.
+// Without the script the button stays hidden and the still picture is what shows.
+---
+<button class="ctl toggle" type="button" hidden>
+  <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+  <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>
+</button>
+
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const box of document.querySelectorAll<HTMLElement>('[data-loop]')) {
+    const film = box.querySelector('video')!, btn = box.querySelector<HTMLButtonElement>('.toggle')!;
+    let wanted = !still, seen = false;   // wanted: the visitor hasn't paused it; seen: its box is on screen
+    const run = () => { if (wanted && seen && !box.hasAttribute('data-full')) film.play().catch(() => {}); else film.pause(); };
+    const show = () => {
+      box.toggleAttribute('data-playing', !film.paused);
+      if (!film.paused) box.setAttribute('data-started', '');
+      btn.setAttribute('aria-label', film.paused ? 'Spill av filmen' : 'Sett filmen på pause');
+    };
+    film.controls = false; btn.hidden = false; show();
+    film.addEventListener('playing', show); film.addEventListener('pause', show);
+    btn.addEventListener('click', () => { wanted = film.paused; run(); });
+    box.addEventListener('fullchange', run);   // sent by the film player when a whole film starts or closes in this box
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: .35 }).observe(box);
+  }
+</script>
+
+<style>
+  :global([data-playing]) > .toggle .play, :global([data-loop]:not([data-playing])) > .toggle .pause { display: none; }
+</style>
