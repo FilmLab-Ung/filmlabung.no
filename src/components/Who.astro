@@ -1,0 +1,35 @@
+---
+// "Hvem du møter her": one photo of an adult helping, edge to edge, with one reassuring line and the way on to Om oss.
+import { Picture } from 'astro:assets';
+import photo from '../assets/hvem_0631.jpg';
+---
+<section class="who" aria-labelledby="h-who">
+  <Picture src={photo} formats={['avif', 'webp']} widths={[640, 960, 1440]} sizes="(min-width: 900px) 100vw, 250vw"
+    alt="En veileder viser ei jente hvordan videokameraet virker." />
+  <div class="wrap in">
+    <h2 id="h-who">Hvem du møter her</h2>
+    <p class="line">Det er alltid en voksen her som <em>hjelper deg.</em></p>
+    <a class="more" href="/om-oss/">Om oss →</a>
+  </div>
+</section>
+
+<style>
+  .who { position: relative; isolation: isolate; min-height: 78svh; display: grid; align-items: end; border-top: 1px solid var(--line); }
+  .who :global(picture) { display: contents; }
+  .who :global(img) { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 62% 30%; }
+  /* Darkened where the text sits: from the bottom on phones, from the left on wide screens */
+  .who::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(11 11 11 / .95) 12%, rgb(11 11 11 / .75) 42%, rgb(11 11 11 / .1) 72%); }
+  .in { width: 100%; display: grid; justify-items: start; gap: 16px; padding-block: 48px 56px; }
+  h2 { margin: 0; font: 800 1.25rem/1 var(--display); text-transform: uppercase; letter-spacing: .12em; padding-bottom: 10px; border-bottom: 3px solid var(--orange); }
+  .line { font: 900 2.5rem/.95 var(--display); text-transform: uppercase; max-width: 14ch; }
+  .line em { font-style: normal; color: var(--orange); }
+
+  @media (min-width: 900px) {
+    .who { min-height: 86svh; }
+    .who :global(img) { object-position: 50% 30%; }
+    .who::before { background: linear-gradient(to right, rgb(11 11 11 / .92) 15%, rgb(11 11 11 / .7) 38%, rgb(11 11 11 / 0) 62%), linear-gradient(to top, rgb(11 11 11 / .7), transparent 45%); }
+    .in { padding-block: 72px 88px; }
+    h2 { font-size: 1.75rem; }
+    .line { font-size: 5rem; max-width: 12ch; }
+  }
+</style>
