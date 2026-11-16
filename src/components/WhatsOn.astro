@@ -1,0 +1,67 @@
+---
+// "Hva skjer": the next three things as cinema tickets. Never empty: when nothing special is on, the coming Åpent studio days fill them.
+// The page itself (made once, at build time) cannot know today's date, so it carries what is always true: one ticket per weekday
+// Åpent studio is open. The script then swaps in the next three dated things on the visitor's own clock. If the script fails,
+// the weekly tickets stay. Facts in src/data/aktiviteter.json; the date logic in src/lib/aktiviteter.ts.
+import akt from '../data/aktiviteter.json';
+import { DAYS, hours } from '../lib/aktiviteter';
+---
+<section class="cal" aria-labelledby="h-cal">
+  <div class="wrap">
+    <h2 class="hl" id="h-cal">Hva skjer</h2>
+    <ul class="tickets">
+      {akt.studio.days.map(d => (
+        <li>
+          <a class="tix" href="/kalender/">
+            <span class="stub"><small>hver</small> <b>{DAYS[d]}</b> <i></i></span>
+            <div class="tb">
+              <h3>Åpent studio</h3>
+              <p>{hours(akt)} · Ingen påmelding</p>
+              <span class="go">Se i kalenderen →</span>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a class="more all" href="/kalender/">Se hele kalenderen →</a>
+  </div>
+</section>
+
+<script>
+  import akt from '../data/aktiviteter.json';
+  import { upcoming, label } from '../lib/aktiviteter';
+
+  const list = document.querySelector('.tickets')!, blank = list.firstElementChild!;
+  list.replaceChildren(...upcoming(akt, 3).map(x => {
+    const li = blank.cloneNode(true) as HTMLElement, { wd, d, m } = label(x), set = (sel: string, text: string) => { li.querySelector(sel)!.textContent = text; };
+    set('small', wd); set('b', d); set('i', m);
+    if (x.kind === 'event') { set('h3', x.title); set('p', x.text); }
+    return li;
+  }));
+</script>
+
+<style>
+  .cal { border-top: 1px solid var(--line); padding-block: 48px 64px; }
+  .hl { margin-bottom: 20px; font-size: 2.25rem; line-height: 1; }
+  .tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .tickets li { display: grid; }   /* tickets in a row share one height */
+  /* A ticket: orange stub, cream body, a notch punched top and bottom where they meet. The whole ticket is a link. */
+  .tix { --s: 92px; display: grid; grid-template-columns: var(--s) 1fr; min-height: 140px; color: var(--black); text-decoration: none;
+    background: linear-gradient(90deg, var(--orange) var(--s), #F4F1EA 0);
+    mask: radial-gradient(circle 10px at var(--s) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 10px at var(--s) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+  .tix:is(:hover, :focus-visible) { background: linear-gradient(90deg, #FF6A1F var(--s), #FFF 0); }
+  .tix:focus-visible { outline-offset: -6px; outline-color: var(--black); }   /* inside the ticket: the mask would cut an outline drawn around it */
+  .stub { display: grid; place-content: center; gap: 4px; text-align: center; font: 800 1.125rem/1 var(--display); text-transform: uppercase; border-right: 2px dashed rgb(11 11 11 / .3); }
+  .stub small { font-size: .875rem; letter-spacing: .08em; }
+  .stub b { font-size: 1.75rem; font-weight: 900; }
+  .stub i { font-style: normal; }
+  .tb { display: grid; align-content: center; gap: 6px; padding: 16px 20px; }
+  h3 { margin: 0; font: 900 1.75rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  .tb p { font-size: .9375rem; color: #4A4A47; }
+  .go { font-weight: 700; font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; }
+  .all { display: inline-block; margin-top: 20px; }
+
+  @media (min-width: 900px) {
+    .tickets { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
