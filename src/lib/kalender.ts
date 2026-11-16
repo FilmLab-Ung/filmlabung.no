@@ -11,7 +11,7 @@ export type Entry = ({ kind: 'event' } & Event) | { kind: 'studio'; time: string
 // A day in the grid. state: what the square looks like. to: the list row it links to (days with nothing on, and days gone by, link nowhere).
 export interface Cell { n: number; state: 'past' | 'event' | 'studio' | 'off' | ''; today: boolean; to?: string; label?: string }
 export interface Row { key: string; entries: Entry[] }
-export interface Month { title: string; lead: number; cells: Cell[]; rows: Row[] }
+export interface Month { title: string; next: string; lead: number; cells: Cell[]; rows: Row[] }   // next: the name of the month after
 
 // m counts from 0 and may run past 11 ("this month + 3"): the year follows.
 export function month(data: Activities, y: number, m: number, now = new Date()): Month {
@@ -41,7 +41,7 @@ export function month(data: Activities, y: number, m: number, now = new Date()):
   const rows = days.filter(d => key(d) >= today)
     .map(d => ({ key: key(d), entries: on(d).filter(x => x.kind === 'studio' || listedOn(x) === key(d)) }))
     .filter(r => r.entries.length);
-  return { title: `${MONTHS_LONG[first.getMonth()]} ${first.getFullYear()}`, lead: (first.getDay() + 6) % 7, cells, rows };
+  return { title: `${MONTHS_LONG[first.getMonth()]} ${first.getFullYear()}`, next: MONTHS_LONG[(first.getMonth() + 1) % 12], lead: (first.getDay() + 6) % 7, cells, rows };
 }
 
 // Titles and texts are typed by an editor: make sure a stray < or & shows as itself and cannot become HTML.
@@ -53,7 +53,7 @@ function range({ start, end }: Event) {
   return `${s.getDate()}.${sm}–${e.getDate()}. ${MONTHS[e.getMonth()]}`;
 }
 
-function entry(x: Entry) {
+function entry(x: Entry, email: string) {
   // Åpent studio rows stay short (the top of the page says what it is). A shut day stays in the list, struck through,
   // so nobody turns up to a locked door.
   if (x.kind === 'studio') return x.off === null
@@ -61,18 +61,21 @@ function entry(x: Entry) {
     : `<div class="it off"><h3>${STUDIO}</h3><p class="when">${x.time}</p><p>Stengt${x.off && `: ${esc(x.off)}`}</p></div>`;
   const when = [x.end && x.end !== x.start && range(x), x.time && esc(x.time)].filter(Boolean).join(' · ');
   return `<div class="it"><h3>${esc(x.title)}</h3>${when && `<p class="when">${when}</p>`}<p>${esc(x.text)}</p>`
-    + `${x.signup ? '<a class="btn" href="/#kurs">Meld deg på <span aria-hidden="true">→</span></a>' : ''}</div>`;
+    // Until the full sign-up form is built, "Meld deg på" opens an e-mail to us with the event's name as its subject (as in Kurs.astro)
+    + `${x.signup ? `<a class="btn" href="mailto:${email}?subject=${encodeURIComponent(`Påmelding: ${x.title}`)}">Meld deg på <span aria-hidden="true">→</span></a>` : ''}</div>`;
 }
 
 // The HTML of a month: the heading, the grid's squares and the list's rows (the classes are styled in src/components/Calendar.astro).
-export function html({ title, lead, cells, rows }: Month) {
+// email: where a sign-up goes. When the rest of this month is empty, the list offers the next month; that button stays hidden
+// until the script in Calendar.astro is there to make it work.
+export function html({ title, next, lead, cells, rows }: Month, email: string) {
   return {
     title,
     grid: ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'].map(d => `<li class="dow" aria-hidden="true">${d}</li>`).join('')
       + '<li aria-hidden="true"></li>'.repeat(lead)
       + cells.map(c => `<li class="c ${c.state}"${c.today ? ' aria-current="date"' : ''}>${c.to ? `<a href="#d-${c.to}" aria-label="${esc(c.label!)}">${c.n}</a>` : `<span>${c.n}</span>`}</li>`).join(''),
     list: rows.map(r => { const d = day(r.key);
-      return `<li id="d-${r.key}"><time datetime="${r.key}">${DAYS[d.getDay()]} <b>${d.getDate()}.</b> ${MONTHS[d.getMonth()]}</time><div>${r.entries.map(entry).join('')}</div></li>`; }).join('')
-      || '<li class="empty">Ikke mer i kalenderen denne måneden.</li>',
+      return `<li id="d-${r.key}"><time datetime="${r.key}">${DAYS[d.getDay()]} <b>${d.getDate()}.</b> ${MONTHS[d.getMonth()]}</time><div>${r.entries.map(x => entry(x, email)).join('')}</div></li>`; }).join('')
+      || `<li class="empty">Ikke mer i kalenderen denne måneden. <button type="button" class="more" hidden>Se ${next} →</button></li>`,
   };
 }

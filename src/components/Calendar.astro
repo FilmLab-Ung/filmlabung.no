@@ -7,8 +7,9 @@
 import akt from '../data/aktiviteter.json';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
 import { month, html } from '../lib/kalender';
+import site from '../data/site.json';
 
-const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built));
+const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built), site.email);
 ---
 <section class="wrap kal">
   <h1 class="hl">Kalender</h1>
@@ -29,6 +30,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
 
 <script>
   import akt from '../data/aktiviteter.json';
+  import { email } from '../data/site.json';
   import { month, html } from '../lib/kalender';
 
   const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;
@@ -39,14 +41,17 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   let ahead = linked ? Math.min(LAST, Math.max(0, (+linked[1] - now.getFullYear()) * 12 + +linked[2] - 1 - now.getMonth())) : 0;
 
   const show = () => {
-    const m = html(month(akt, now.getFullYear(), now.getMonth() + ahead, now));
+    const m = html(month(akt, now.getFullYear(), now.getMonth() + ahead, now), email);
     head.textContent = m.title; grid.innerHTML = m.grid; list.innerHTML = m.list;
+    if (ahead < LAST) list.querySelector('button')?.removeAttribute('hidden');   // "Se desember →", when the rest of this month is empty
     // "Dimmed" rather than switched off: a button that is switched off while the keyboard is on it drops the keyboard's place
     prev.setAttribute('aria-disabled', String(ahead === 0)); next.setAttribute('aria-disabled', String(ahead === LAST));
   };
   const step = (n: number) => { if (ahead + n >= 0 && ahead + n <= LAST) { ahead += n; show(); } };
   prev.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
+  // "Se desember →" is gone once December shows: hand the keyboard's place to the right arrow, without scrolling up to it
+  list.addEventListener('click', e => { if ((e.target as Element).closest('button')) { step(1); next.focus({ preventScroll: true }); } });
   show();
   // The linked day's row did not exist when the browser first looked for it: ask it to go there again
   if (linked) location.replace(location.hash);
@@ -101,6 +106,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   /* The row you came for (a tapped square, or a ticket on Hjem) lights up */
   .days :global(> li:target) { background: #1C1611; box-shadow: -12px 0 0 #1C1611, 12px 0 0 #1C1611; }
   .days :global(> .empty) { display: block; color: var(--grey); }
+  .days :global(button) { margin-left: .4em; padding: 0; background: none; border: 0; cursor: pointer; }
 
   @media (min-width: 900px) {
     .kal { padding-block: 64px 112px; }

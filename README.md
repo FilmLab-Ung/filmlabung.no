@@ -64,7 +64,7 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 
 Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's tickets and Kalender pick them up by themselves.
 
-- An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time` and `signup` are optional; `signup` puts a "Meld deg på" button in Kalender, leading to the Kurs section on Hjem.
+- An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time` and `signup` are optional; `signup` puts a "Meld deg på" button in Kalender; until the sign-up form is built it opens an e-mail to us with the event's name as its subject.
 - Days Åpent studio is shut, in `closed`: `{ "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" }`. `why` is optional and shows as "Stengt: juleferie".
 - Public holidays need no entry: the site works them out and shows Åpent studio as shut.
 

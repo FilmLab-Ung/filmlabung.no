@@ -8,6 +8,7 @@ const data: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [
 const kurs = { start: '2027-02-22', end: '2027-02-26', title: 'Vinterferiekurs', text: 'Fem dager.', time: '10–15', signup: true };
 const mon = new Date(2026, 10, 16, 12);   // Monday 16 November 2026
 const cell = (m: ReturnType<typeof month>, n: number) => m.cells[n - 1];
+const page = (m: ReturnType<typeof month>) => html(m, 'post@example.no');
 
 test('a plain month: Tuesdays and Thursdays from today on', () => {
   const m = month(data, 2026, 10, mon);
@@ -32,7 +33,7 @@ test('shut days stay in the list, with the reason', () => {
   assert.equal(cell(m, 22).state, 'off');
   assert.equal(cell(m, 22).label, 'tirsdag 22. desember: Åpent studio er stengt');
   assert.deepEqual(m.rows.find(r => r.key === '2026-12-22')!.entries, [{ kind: 'studio', time: '14–18', off: 'juleferie' }]);
-  assert.match(html(m).list, /<div class="it off"><h3>Åpent studio<\/h3><p class="when">14–18<\/p><p>Stengt: juleferie<\/p>/);
+  assert.match(page(m).list, /<div class="it off"><h3>Åpent studio<\/h3><p class="when">14–18<\/p><p>Stengt: juleferie<\/p>/);
   // A public holiday needs no entry: Maundy Thursday 2027
   const easter = month(data, 2027, 2, mon).rows.find(r => r.key === '2027-03-25')!.entries[0];
   assert.deepEqual(easter, { kind: 'studio', time: '14–18', off: 'skjærtorsdag' });
@@ -45,7 +46,7 @@ test('an event over several days is listed once, and every one of its days links
   assert.equal(cell(m, 24).to, '2027-02-22');   // Wednesday: only the course is on
   assert.equal(cell(m, 23).to, '2027-02-23');   // Tuesday: Åpent studio has its own row that day
   assert.equal(cell(m, 23).label, 'tirsdag 23. februar: Vinterferiekurs, Åpent studio');
-  assert.match(html(m).list, /<h3>Vinterferiekurs<\/h3><p class="when">22\.–26\. feb · 10–15<\/p><p>Fem dager\.<\/p><a class="btn" href="\/#kurs">/);
+  assert.match(page(m).list, /<h3>Vinterferiekurs<\/h3><p class="when">22\.–26\. feb · 10–15<\/p><p>Fem dager\.<\/p><a class="btn" href="mailto:post@example\.no\?subject=P%C3%A5melding%3A%20Vinterferiekurs">/);
   // Half-way through the course, it is listed on today
   const wed = month({ ...data, events: [kurs] }, 2027, 1, new Date(2027, 1, 24, 9));
   assert.equal(wed.rows[0].key, '2027-02-24');
@@ -54,11 +55,12 @@ test('an event over several days is listed once, and every one of its days links
 
 test('text typed by an editor cannot become HTML', () => {
   const m = month({ ...data, events: [{ start: '2026-11-18', title: 'Film & <pizza>', text: 'Kl. "18"' }] }, 2026, 10, mon);
-  const h = html(m);
+  const h = page(m);
   assert.match(h.list, /<h3>Film &#38; &#60;pizza&#62;<\/h3><p>Kl\. &#34;18&#34;<\/p>/);   // one day, no hours: no "when" line
   assert.match(h.grid, /aria-label="onsdag 18\. november: Film &#38; &#60;pizza&#62;"/);
 });
 
-test('the last days of a month with nothing left say so', () => {
-  assert.match(html(month(data, 2026, 10, new Date(2026, 10, 27, 9))).list, /Ikke mer i kalenderen/);
+test('the last days of a month with nothing left say so, and offer the next month', () => {
+  assert.match(page(month(data, 2026, 10, new Date(2026, 10, 27, 9))).list, /Ikke mer i kalenderen denne måneden\. <button[^>]*>Se desember →/);
+  assert.equal(month(data, 2026, 11, mon).next, 'januar');
 });

@@ -14,7 +14,8 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | Days gone by and struck-through text are a lighter grey than in the mockup | The mockup's grey was 2.9:1 against the black; this one is 4.6:1, over the 4.5:1 readability limit |
 | At the first and last month an arrow is dimmed, not switched off | A button that is switched off while the keyboard is on it drops the keyboard's place on the page |
 | Each ticket on Hjem links to its own day (`/kalender/#d-2027-02-22`) | Kalender opens on that month with the row lit up, also for a course months away |
-| An event's "Meld deg på" button leads to the Kurs section on Hjem | One place decides how sign-up works today (`src/data/kurs.json`) |
+| An event's "Meld deg på" button opens an e-mail to us with the event's name as its subject, until the sign-up form is built | Same as the Kurs section's button. Sending it to the Kurs section instead would land on "no course open" whenever `kurs.json` was not switched on too |
+| When the rest of the month is empty, the list says so and offers the next month ("Se desember →") | The last days of a month would otherwise be a dead end under the grid |
 | Titles and texts from the data file are escaped before they become HTML | An editor will type them; a stray `<` or `&` must show as itself |
 | The calendar reaches twelve months ahead | Far enough to plan a school year, and the arrows have an end |
 
