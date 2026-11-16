@@ -2,6 +2,21 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-16: Om oss
+
+| Decision | Why |
+|---|---|
+| The page's texts, the team and the board are in `src/data/om-oss.json` | One place to change them; an editing tool can be added on top later |
+| `approved: false` in that file shows a yellow "Utkast" strip at the top of the page | Mission, vision and the texts about each person are drafts; nobody looking at the preview should take them as final |
+| The photo behind Oppdrag and Visjon is lined up by the browser, with no script | Each orange screen holds a copy of the photo laid out against the whole band, and only cuts it to its own shape (`clip-path`). The mockup measured and moved the copies with a script every time the window changed size |
+| The orange screens grow with their text, and stay the same height as each other | The mockup's fixed shape silently cut off anything longer than about 115 characters |
+| The film-strip frames are worked out when the site is built | The mockup drew the team with a script after the page loaded; now it is ordinary HTML |
+| No quotes beside the team | The mockup's quotes were stand-ins nobody had said. The page is laid out to work without them |
+| No private e-mail addresses. Each person has an `email` field that shows when filled in | Addresses on the domain are not made yet; published private addresses get collected for spam |
+| One name field per person; on wide screens the last word (the surname) goes on its own line | Gives the same line breaks as the mockup without a setting per person |
+| Styret is a plain list of roles and names | Information people look up, not a design moment |
+| The supporters band is the same component as on Hjem, with its own heading and a closing line | The list of logos is stored once |
+
 ## 2026-11-16: the short form, Personvern and Tilgjengelighet
 
 | Decision | Why |

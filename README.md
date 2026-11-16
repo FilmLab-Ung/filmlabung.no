@@ -25,6 +25,7 @@ Needs Node 22.23.4 or newer.
 | `src/data/aktiviteter.json` | Åpent studio's days and hours, special events, closed periods |
 | `src/data/kurs.json` | Whether a course is open for sign-up, its name and date |
 | `src/data/filmer.json` | The films shown on Hjem |
+| `src/data/om-oss.json` | Om oss: mission, vision, the team and the board |
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
@@ -32,7 +33,7 @@ Needs Node 22.23.4 or newer.
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Gi meg beskjed om neste kurs". It opens the visitor's e-mail app; the site stores nothing |
-| `src/assets/` | Photos and the logo. The build makes several sizes in modern formats |
+| `src/assets/` | Photos and the logo (team portraits in `team/`). The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
 | `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
@@ -58,6 +59,12 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 2. Put four files in place: `public/video/min_film.mp4` (the whole film, under 25 MB), `public/video/min_film_loop.mp4` and `min_film_loop_mobil.mp4` (a few silent seconds, 720p and 540p, under 1 MB and 0.6 MB), and `src/assets/film/min_film.jpg` (a still picture).
 3. Add the film to `src/data/filmer.json` with that name as its `slug`. `director` is optional.
 
+## Adding a person to the team
+
+1. Put a portrait in `src/assets/team/` (face to the camera, at least 800 px wide).
+2. Add the person to `team` in `src/data/om-oss.json`. `email` can be left empty; it shows on the page when filled in.
+3. Measure the face, so the film-strip frames land on it. `face.x` and `face.y`: the point midway between the eyes and the chin, as shares of the photo's width and height (0.5 = the middle). `face.d`: the distance from eyes to chin, as a share of the height. `lit`: which framing the bright middle frame uses (0 wide, 1 medium, 2 close-up).
+
 ## Rules of the house
 
 - Phone first. Every page must work without JavaScript; scripts only add to it.
@@ -72,4 +79,4 @@ The preview is hidden from search engines in two places. Remove both:
 1. the `X-Robots-Tag` rule in `public/_headers`
 2. the `robots` line in `src/layouts/Base.astro`
 
-Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>` and `approved: false`; neither should be left at launch.
+Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>`, and `src/pages/` and `src/data/` for `approved: false`; neither should be left at launch. (On Om oss, `approved: false` shows a yellow "Utkast" strip at the top.)
