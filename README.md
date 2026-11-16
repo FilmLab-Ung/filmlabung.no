@@ -14,8 +14,9 @@ Needs Node 22.23.4 or newer.
 | `npm run dev` | Work on the site locally, at `localhost:4321` |
 | `npm run build` | Build the finished site into `dist/` |
 | `npm run preview` | Build, then serve `dist/` the way Cloudflare will |
-| `npm run deploy` | Build and upload to Cloudflare (needs `npx wrangler login` once) |
-| `npm test` | Check the date logic (which days Åpent studio is open, what a calendar month shows) |
+| `npm run check` | Build, then run every automatic check (below). About 10 seconds |
+| `npm run deploy` | Run every check, then upload to Cloudflare. Nothing is uploaded if a check fails (needs `npx wrangler login` once) |
+| `npm test` | Only the date logic (which days Åpent studio is open, what a calendar month shows) |
 
 ## Where things live
 
@@ -38,6 +39,8 @@ Needs Node 22.23.4 or newer.
 | `public/` | Files copied as they are (`_headers`, the icon) |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
 | `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
+| `checks/` | The automatic checks: links, accessibility, weight. Settings in `playwright.config.ts` |
+| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
 | `wrangler.jsonc` | Cloudflare settings |
 
@@ -54,6 +57,20 @@ Each one is added on top of a page that works without it, and is switched off fo
 | Iris and fade between pages | `src/styles/global.css` ("Changing page"), script in `src/layouts/Base.astro` | The browser's page transitions |
 
 To see a page without the effects: switch on "Reduce motion" in the computer's or phone's accessibility settings.
+
+## The automatic checks
+
+`npm run check` builds the site and tests the built pages in Chrome (the one installed on the machine), served the way Cloudflare serves them. `npm run deploy` runs it first, and GitHub runs it at every push. A new page is checked without being added anywhere.
+
+| Check | File | Fails when |
+|---|---|---|
+| The pages build | (the build itself) | A page, a picture or a data file has an error |
+| The date logic | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong |
+| Links | `checks/lenker.spec.ts` | A link, picture or film on our own site leads nowhere, or a link to a spot on a page (`/#kurs`) finds no such spot. Links to other sites are not followed |
+| Accessibility | `checks/tilgjengelighet.spec.ts` | The axe scan finds a barrier (WCAG 2.2 AA) on any page, at phone or desktop size, or with the phone menu open |
+| Weight | `checks/vekt.spec.ts` | A page makes a phone download more than 300 kB before scrolling, fetches a film before scrolling, or fetches anything from another company's server; or a film file is over its limit |
+
+When one fails, the last lines say which page and what. Fix the page. The limits are the numbers at the top of `checks/vekt.spec.ts`; the one accepted accessibility finding is written down, with its reason, in `checks/tilgjengelighet.spec.ts`. The scan finds only the barriers a program can see: the keyboard and a screen reader still have to be tried by hand.
 
 ## Adding a film
 

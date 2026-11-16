@@ -2,6 +2,22 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-17: the automatic checks
+
+| Decision | Why |
+|---|---|
+| One command, `npm run check`: the build, the date tests, then links, accessibility and weight on the built pages | One small set that is quick enough (about 10 seconds) to run every time, so it is run every time |
+| `npm run deploy` runs the checks first and uploads nothing if one fails | The upload is done by hand; this is what makes "every change is tested before it goes live" true |
+| GitHub runs the same checks at every push (`.github/workflows/sjekk.yml`) | A second machine catches what only works on one Mac, and the green tick shows anyone reading the code that it is tested |
+| The checks drive the Chrome already on the machine (Playwright, with axe for the accessibility scan) | A real browser is the only way to know what a phone downloads and what a page looks like after its scripts have run. Using the installed Chrome saves downloading a second browser on every machine |
+| The built site is served by Cloudflare's own tool (`wrangler dev`) while it is checked | The pages are answered as on the real site: same compression, same "not found" page |
+| Links to a spot on a page are followed in the browser; links to other sites are not followed at all | A day in a later month of Kalender only exists once the page's script has turned to it. Other sites turn robots away for reasons that are not ours, and a check that cries wolf gets ignored |
+| Weight is counted as sent over the network to a phone the size of a Galaxy S23, before scrolling | That is what a visitor on mobile data pays for the first screen |
+| The weight check also fails if anything is fetched from another company's server, or a film before scrolling | Two rules of the house, free to check while counting |
+| The top film's limit is today's size (2.5 MB phones, 7 MB wide screens) | It stops the film getting heavier by accident. The new film should aim for 1.5 MB on phones |
+| One accessibility finding is accepted in writing: the logo reads "FilmLabUng", its name for screen readers is "FilmLab Ung, til forsiden" | The scan compares letter by letter. A person reads the logo as the two words the name starts with, so voice control works |
+| The "not found" page no longer states an official address (`canonical`, `og:url`) | It shows at any wrong address and has none of its own. Found by the link check on its first run |
+
 ## 2026-11-16: Link previews, titles and descriptions
 
 | Decision | Why |
@@ -126,7 +142,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 
 ## Limits we hold ourselves to
 
-- Hjem on a phone, before scrolling, not counting film: at most 300 kB. Today: about 235 kB before compression on a sharp (3x) phone screen, less as Cloudflare sends it.
+- Every page on a phone, before scrolling, not counting film: at most 300 kB as sent. Today (2026-11-17): Hjem 165 kB, Om oss 276 kB, the other pages 65–86 kB. Held by `npm run check`.
 - Every page works with the keyboard alone and shows a clear focus outline.
 - Motion is switched off for visitors who ask their device to reduce it.
 - No film file is downloaded before the visitor scrolls to it. Silent loops: at most 0.6 MB on phones, 1 MB on wide screens.
