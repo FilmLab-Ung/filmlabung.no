@@ -36,7 +36,8 @@ const here = Astro.url.pathname;
 </script>
 
 <style>
-  .bar { position: sticky; top: 0; z-index: 5; background: var(--black); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--black); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px);
+    view-transition-name: bar; }   /* stays still while the page under it changes (see "Changing page" in global.css) */
   .wrap { height: var(--bar); display: flex; align-items: center; gap: 12px; }
   .logo { margin-right: auto; }
   .btn { font-size: .875rem; padding: .7em .85em; }
