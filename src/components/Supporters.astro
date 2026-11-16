@@ -1,11 +1,15 @@
 ---
-// "Støttet av": the supporters' logos in a band just above the footer (Hjem only). Files in src/assets/stotte/.
+// The supporters' logos in a band just above the footer: "Støttet av" on Hjem, and on Om oss under its own heading
+// with a line of text below the logos (whatever the page puts between the component's tags). Files in src/assets/stotte/.
 // w and h are the size on screen, set so every logo covers about the same area. The order alternates white and coloured logos.
 // look: how a file without a version for dark backgrounds is shown here
 //   white = all white;  grey = greys flipped (dark text turns light);  flip = a JPG on a white background, turned dark-on-black and blended in.
 // These are stopgaps: replace each with the supporter's own logo for dark backgrounds when we have it, and drop its "look".
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+
+interface Props { title?: string }
+const { title = 'Støttet av' } = Astro.props;
 
 const files = import.meta.glob<ImageMetadata>('../assets/stotte/*', { eager: true, import: 'default' });
 const logos = [
@@ -29,7 +33,7 @@ const logos = [
 ---
 <section class="band" aria-labelledby="h-stotte">
   <div class="wrap">
-    <h2 class="lbl" id="h-stotte">Støttet av</h2>
+    <h2 class="lbl" id="h-stotte">{title}</h2>
     <ul>
       {logos.map(({ name, file, w, h, look }) => {
         const src = files[`../assets/stotte/${file}`];
@@ -42,6 +46,7 @@ const logos = [
         );
       })}
     </ul>
+    {Astro.slots.has('default') && <p class="more-text"><slot /></p>}
   </div>
 </section>
 
@@ -50,6 +55,7 @@ const logos = [
   .lbl { margin: 0 0 20px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 24px 28px; }
   img { opacity: .9; }
+  .more-text { margin-top: 28px; color: var(--grey); font-size: .9375rem; }
   .white { filter: brightness(0) invert(1); }
   .grey { filter: grayscale(1) invert(1) brightness(1.1); }
   .flip { filter: invert(1) hue-rotate(180deg) brightness(1.55); mix-blend-mode: screen; }
