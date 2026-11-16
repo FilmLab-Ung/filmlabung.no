@@ -1,13 +1,15 @@
 // What is on, and when. The facts live in src/data/aktiviteter.json:
 //   studio: the weekdays Åpent studio is open (0 = Sunday … 6 = Saturday) and its hours
 //   events: special things, e.g. { "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp." }
-//   closed: periods Åpent studio is shut, e.g. { "start": "2026-12-21", "end": "2027-01-03" }
+//           Optional: "time": "10–15" (the hours), "signup": true (Kalender shows a "Meld deg på" button).
+//   closed: periods Åpent studio is shut, e.g. { "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" } ("why" is optional)
 // Norwegian public holidays are worked out here, so the site never shows "open" on those days even if nobody enters them.
 // Dates are plain calendar days ('YYYY-MM-DD'), read in the visitor's own time zone.
 
 export interface Span { start: string; end?: string }
-export interface Event extends Span { title: string; text: string }
-export interface Activities { studio: { days: number[]; from: number; to: number }; events: Event[]; closed: Span[] }
+export interface Event extends Span { title: string; text: string; time?: string; signup?: boolean }
+export interface Closed extends Span { why?: string }
+export interface Activities { studio: { days: number[]; from: number; to: number }; events: Event[]; closed: Closed[] }
 export type Item = { kind: 'studio'; start: string } | ({ kind: 'event' } & Event);
 
 export const DAYS = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
@@ -16,10 +18,10 @@ export const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', '
 
 export const hours = ({ studio }: Activities) => `${studio.from}–${studio.to}`;
 
-const day = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const within = (k: string, x: Span) => k >= x.start && k <= (x.end ?? x.start);
+export const day = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+export const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+export const within = (k: string, x: Span) => k >= x.start && k <= (x.end ?? x.start);
 
 // Easter Sunday (the standard church-calendar sum); the movable holidays are counted from it.
 function easter(y: number) {
@@ -27,14 +29,22 @@ function easter(y: number) {
   const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
   return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
-// Norway's public holidays in one year: five fixed dates, and seven counted from Easter Sunday
-// (Maundy Thursday −3, Good Friday −2, Easter Sunday, Easter Monday +1, Ascension Day +39, Whit Sunday +49, Whit Monday +50).
+// Norway's public holidays in one year, date → name: seven counted from Easter Sunday, then five fixed dates
+// (the fixed ones last, so when two fall on the same day the calendar says "17. mai").
 export function holidays(y: number) {
-  const e = easter(y);
-  return new Set([`${y}-01-01`, `${y}-05-01`, `${y}-05-17`, `${y}-12-25`, `${y}-12-26`, ...[-3, -2, 0, 1, 39, 49, 50].map(n => key(addDays(e, n)))]);
+  const e = easter(y), at = (n: number) => key(addDays(e, n));
+  return new Map([
+    [at(-3), 'skjærtorsdag'], [at(-2), 'langfredag'], [at(0), 'første påskedag'], [at(1), 'andre påskedag'],
+    [at(39), 'Kristi himmelfartsdag'], [at(49), 'første pinsedag'], [at(50), 'andre pinsedag'],
+    [`${y}-01-01`, 'første nyttårsdag'], [`${y}-05-01`, '1. mai'], [`${y}-05-17`, '17. mai'], [`${y}-12-25`, 'første juledag'], [`${y}-12-26`, 'andre juledag'],
+  ]);
 }
 
-export const isClosed = (data: Activities, d: Date) => holidays(d.getFullYear()).has(key(d)) || data.closed.some(c => within(key(d), c));
+// Why Åpent studio is shut on a day: the holiday's name, or the closed period's "why" ('' if none was written). null = not shut.
+export function closedWhy(data: Activities, d: Date) {
+  const k = key(d), c = data.closed.find(c => within(k, c));
+  return holidays(d.getFullYear()).get(k) ?? (c ? c.why ?? '' : null);
+}
 
 // The next n things from "now": special events first (rarer, and they matter more), then the coming Åpent studio days.
 // After closing time, today's Åpent studio is over.
@@ -43,7 +53,7 @@ export function upcoming(data: Activities, n: number, now = new Date()): Item[] 
   const out: Item[] = data.events.filter(e => (e.end ?? e.start) >= today).sort((a, b) => a.start.localeCompare(b.start)).slice(0, n - 1)
     .map(e => ({ kind: 'event', ...e }));
   for (let d = addDays(now, now.getHours() >= data.studio.to ? 1 : 0), i = 0; out.length < n && i < 366; d = addDays(d, 1), i++)
-    if (data.studio.days.includes(d.getDay()) && !isClosed(data, d)) out.push({ kind: 'studio', start: key(d) });
+    if (data.studio.days.includes(d.getDay()) && closedWhy(data, d) === null) out.push({ kind: 'studio', start: key(d) });
   return out;
 }
 
