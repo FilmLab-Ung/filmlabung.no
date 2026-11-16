@@ -6,10 +6,8 @@ import Team from '../components/Team.astro';
 import Board from '../components/Board.astro';
 import Supporters from '../components/Supporters.astro';
 import site from '../data/site.json';
-import om from '../data/om-oss.json';
 ---
 <Base title="Om oss" description="Hvem som står bak FilmLab Ung i Arendal: oppdraget vårt, de voksne du møter i studio, styret og de som støtter oss.">
-  {om.approved === false && <div class="draft"><p class="wrap">Utkast: tekstene og portrettene på denne siden er ikke godkjent ennå.</p></div>}
   <Mission />
   <Team />
   <Board />
@@ -17,7 +15,3 @@ import om from '../data/om-oss.json';
     Vil du støtte FilmLab Ung eller samarbeide med oss? Ta kontakt på <a class="lk" href={`mailto:${site.email}`}>{site.email}</a>.
   </Supporters>
 </Base>
-
-<style>
-  .draft { padding-block: 10px; background: #FFD84D; color: var(--black); font-size: .875rem; font-weight: 600; }
-</style>

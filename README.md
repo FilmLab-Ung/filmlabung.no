@@ -79,4 +79,4 @@ The preview is hidden from search engines in two places. Remove both:
 1. the `X-Robots-Tag` rule in `public/_headers`
 2. the `robots` line in `src/layouts/Base.astro`
 
-Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>`, and `src/pages/` and `src/data/` for `approved: false`; neither should be left at launch. (On Om oss, `approved: false` shows a yellow "Utkast" strip at the top.)
+Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>` and `approved: false`; neither should be left at launch.

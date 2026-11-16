@@ -7,7 +7,6 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | Decision | Why |
 |---|---|
 | The page's texts, the team and the board are in `src/data/om-oss.json` | One place to change them; an editing tool can be added on top later |
-| `approved: false` in that file shows a yellow "Utkast" strip at the top of the page | Mission, vision and the texts about each person are drafts; nobody looking at the preview should take them as final |
 | The photo behind Oppdrag and Visjon is lined up by the browser, with no script | Each orange screen holds a copy of the photo laid out against the whole band, and only cuts it to its own shape (`clip-path`). The mockup measured and moved the copies with a script every time the window changed size |
 | The orange screens grow with their text, and stay the same height as each other | The mockup's fixed shape silently cut off anything longer than about 115 characters |
 | The film-strip frames are worked out when the site is built | The mockup drew the team with a script after the page loaded; now it is ordinary HTML |
