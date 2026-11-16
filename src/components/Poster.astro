@@ -1,0 +1,87 @@
+---
+// Hjem's first screen: the poster. Photo on the orange block, the headline, one line, the button; the facts follow.
+// Phone: photo, headline, line and button share exactly one screen; the photo takes whatever height is left over.
+import { Picture } from 'astro:assets';
+import photo from '../assets/plakat_0521.jpg';
+import site from '../data/site.json';
+---
+<section class="poster wrap">
+  <div class="fold">
+    <div class="frame">
+      <Picture class="photo" src={photo} formats={['avif', 'webp']} widths={[400, 640, 800, 1080, 1440]}
+        sizes="(min-width: 1280px) 520px, (min-width: 900px) 40vw, 100vw" loading="eager" fetchpriority="high"
+        alt="Ei jente med hodetelefoner holder et videokamera og smiler mot fotografen." />
+    </div>
+    <div class="t">
+      <h1 class="hl"><span>Din idé.</span> <span>Din historie.</span> <span class="o">Din film.</span></h1>
+      <p class="lead"><span>Lag film sammen med andre unge,</span> <span>med utstyr og folk som hjelper deg i gang.</span></p>
+      <a class="btn" href="/#studio">Kom innom <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+  <ul class="facts">
+    <li>Gratis</li>
+    <li>13–20 år</li>
+    <li>Ingen erfaring trengs</li>
+    <li>Lån utstyr</li>
+    <li class="place">
+      <a href={site.place.map} target="_blank" rel="noopener" aria-label={`${site.place.name}, Arendal. Åpne i kart`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+        {site.place.name}, Arendal
+      </a>
+    </li>
+  </ul>
+</section>
+
+<style>
+  /* The photo sits on an orange block that sticks out below and to the right, one corner cut */
+  .frame { position: relative; margin: 0 18px 18px 0; }
+  .frame::before { content: ""; position: absolute; inset: 18px -18px -18px 18px; background: var(--orange); clip-path: polygon(0 0, 100% 0, 100% 100%, 16% 100%, 0 80%); }
+  .frame :global(picture) { display: contents; }
+  .photo { position: relative; width: 100%; object-fit: cover; filter: grayscale(1) contrast(1.14); }
+
+  .t { display: grid; gap: 20px; justify-items: start; }
+  .hl { font-size: min(14vw, 5.4rem); }
+  .hl span { white-space: nowrap; }
+  .lead { font-size: 1.125rem; line-height: 1.45; max-width: 34ch; }
+  .lead span { display: inline-block; }   /* break at the comma first */
+  .btn { margin-top: 4px; }
+
+  /* Facts: quiet outlined labels (not buttons). "Gratis" is the one in orange; the place is a white band that opens the map. */
+  .facts { list-style: none; margin: 0; padding: 0; gap: 8px; }
+  .facts li { font: 800 1.125rem/1 var(--display); text-transform: uppercase; letter-spacing: .04em; padding: 7px 9px 6px; border: 1px solid var(--quiet); white-space: nowrap; text-align: center; }
+  .facts li:first-child { color: var(--orange); }
+  .facts .place { padding: 0; background: var(--white); border-color: var(--white); color: var(--black); }
+  .place a { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 9px 6px; text-decoration: none; }
+  .place a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .place svg { width: .95em; height: .95em; fill: currentColor; flex: none; margin-top: -2px; }
+
+  @media (max-width: 899px) {
+    .fold { display: grid; grid-template-rows: minmax(11rem, 1fr) auto; gap: 24px; padding-block: 20px 28px;
+      min-height: calc(100svh - var(--bar) - env(safe-area-inset-top, 0px) - 1px); }
+    .photo { position: absolute; inset: 0; height: 100%; object-position: 66% 38%; }
+    /* Two labels per row, each row sized on its own so a short label isn't stretched by a long one; the place gets its own row */
+    .facts { display: flex; flex-wrap: wrap; row-gap: 0; max-width: 24rem; padding-bottom: 48px; }
+    .facts li { flex: 1 1 auto; margin-top: 8px; }
+    .facts li:nth-child(-n+2) { order: 1; }
+    .facts::before { content: ""; flex-basis: 100%; order: 2; }   /* an empty full-width item: forces the row break after the first two */
+    .facts li:nth-child(n+3) { order: 3; }
+    .facts .place { flex-basis: 100%; }
+  }
+
+  @media (min-width: 900px) {
+    /* Photo left, text right, together one screen; tightens on short screens so nothing falls below it */
+    .poster { --pad: clamp(32px, 7svh, 80px); display: grid; grid-template-columns: 5fr 6fr; column-gap: 72px; padding-block: var(--pad);
+      min-height: calc(100svh - var(--bar) - 1px); }
+    .fold { display: contents; }
+    .frame { grid-row: 1 / span 2; align-self: center; }
+    .photo { aspect-ratio: 4 / 5; max-height: calc(100svh - var(--bar) - 2 * var(--pad) - 18px); object-position: 68% 50%; }
+    .t { align-self: end; gap: 24px; }
+    .hl { font-size: min(6.6vw, 7.5rem); }
+    .lead { font-size: 1.3125rem; max-width: none; }
+    .btn { font-size: 1.125rem; padding: 1em 1.3em; }
+    .facts { align-self: start; justify-self: start; display: inline-grid; grid-template-columns: repeat(4, auto); margin-top: 28px; }
+    .facts li { font-size: 1.3125rem; padding: 8px 11px 7px; }
+    .facts .place { grid-column: 1 / -1; padding: 0; }
+    .place a { padding: 8px 11px 7px; }
+  }
+</style>
