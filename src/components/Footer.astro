@@ -53,15 +53,15 @@ const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube:
   .grid { display: grid; gap: 32px; }
   address { font-style: normal; display: grid; gap: 4px; align-content: start; }
   .lbl { margin-bottom: 8px; }
-  .brand { display: grid; justify-items: center; width: fit-content; align-content: start; gap: 24px; }   /* the logos sit centred under the logo */
+  .brand { display: grid; width: fit-content; align-content: start; gap: 24px; }   /* the row of rings spans exactly the logo's width */
   /* The footer logo is desktop-sized on phones too: wider than the row of rings, so it keeps to the left edge with the rest */
   .brand .logo { gap: 10px; }
   .brand .logo img { width: 56px; }
   .brand .word { font-size: 2.25rem; }
-  .social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .ring { display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid; border-radius: 50%; color: var(--white); transition: color .15s; }
-  .ring:hover { color: var(--orange); }
-  .ring :global(svg) { width: 21px; height: 21px; fill: currentColor; }
+  .social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .ring { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--quiet); border-radius: 50%; color: var(--white); transition: color .15s, border-color .15s; }
+  .ring:hover { color: var(--orange); border-color: var(--orange); }
+  .ring :global(svg) { width: 19px; height: 19px; fill: currentColor; }
   .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; border-top: 1px solid var(--line); padding-top: 14px; font-size: .8125rem; color: var(--grey); }
   .legal > * { padding-block: 6px; }   /* room for a finger */
   @media (min-width: 900px) { .grid { grid-template-columns: 1.1fr 1fr 1fr; column-gap: 40px; } }
