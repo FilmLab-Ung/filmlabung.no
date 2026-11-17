@@ -1,9 +1,16 @@
 {
-  // Cloudflare Workers, static files only (no server code). Set up after Astro's own Cloudflare guide.
+  // Cloudflare Workers: the static files in dist/, plus worker.ts for the one thing that is not static (the whole films,
+  // kept in R2 storage because they are bigger than Cloudflare allows for static files). Set up after Astro's own Cloudflare guide.
   "name": "filmlabung",
   "compatibility_date": "2026-11-16",
+  "main": "worker.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/film/*"]
+  },
+  "r2_buckets": [
+    { "binding": "FILMER", "bucket_name": "filmlabung-filmer" }
+  ]
 }
