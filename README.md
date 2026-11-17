@@ -15,19 +15,24 @@ Needs Node 22.23.4 or newer.
 | `npm run build` | Build the finished site into `dist/` |
 | `npm run preview` | Build, then serve `dist/` the way Cloudflare will |
 | `npm run check` | Build, then run every automatic check (below). About 10 seconds |
-| `npm run deploy` | Run every check, then upload to Cloudflare. Nothing is uploaded if a check fails (needs `npx wrangler login` once) |
+| `npm run deploy` | Run every check, then upload to Cloudflare. Nothing is uploaded if a check fails (needs `npx wrangler login` once). GitHub does the same by itself at every push to `main`, once it has been given the keys ("The editing tool") |
 | `npm test` | Only the date logic (which days Åpent studio is open, what a calendar month shows) |
 
 ## Where things live
 
 | Path | What |
 |---|---|
+| `src/data/` | The content files: everything an editor may change. Each has a form in the editing tool (below) |
 | `src/data/site.json` | Address, contact, menu. Stored once, used everywhere |
 | `src/data/aktiviteter.json` | Åpent studio's days and hours, special events, closed periods |
 | `src/data/kurs.json` | Whether a course is open for sign-up, its name and date |
+| `src/data/hjem.json` | The photos on Hjem: the poster, Åpent studio, the five course steps, Hvem du møter her |
 | `src/data/filmer.json` | The films shown on Hjem |
-| `src/data/om-oss.json` | Om oss: mission, vision, the team and the board |
+| `src/data/om-oss.json` | Om oss: mission, vision and the photo behind them, the team and the board |
+| `.pages.yml` | The editing tool's settings: which content files it may change, and the form for each |
+| `src/lib/bilder.ts` | Finds a photo named in a content file, and turns its focus point into a crop |
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
+| `src/lib/innhold.ts` | Reads `aktiviteter.json` once and tidies it for the rest of the code |
 | `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
@@ -35,12 +40,12 @@ Needs Node 22.23.4 or newer.
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Gi meg beskjed om neste kurs". It opens the visitor's e-mail app; the site stores nothing |
-| `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The build makes several sizes in modern formats |
+| `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
 | `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
 | `checks/` | The automatic checks: links, accessibility, weight. Settings in `playwright.config.ts` |
-| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push |
+| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
 | `wrangler.jsonc` | Cloudflare settings |
 
@@ -72,6 +77,38 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 
 When one fails, the last lines say which page and what. Fix the page. The limits are the numbers at the top of `checks/vekt.spec.ts`; the one accepted accessibility finding is written down, with its reason, in `checks/tilgjengelighet.spec.ts`. The scan finds only the barriers a program can see: the keyboard and a screen reader still have to be tried by hand.
 
+## The editing tool
+
+Editors change the content in [Pages CMS](https://app.pagescms.org), a free service that shows each content file in `src/data/` as a form. Nothing of it runs on the site. Its settings are in `.pages.yml`.
+
+What happens when an editor saves:
+
+1. Pages CMS writes the content file and commits it to `main` on GitHub ("Update src/data/kurs.json (via Pages CMS)").
+2. GitHub runs the automatic checks.
+3. If they pass, GitHub uploads the site to Cloudflare, a couple of minutes after the save. If one fails, nothing is uploaded and the site stays as it was: look for the red cross next to the commit on github.com.
+
+The forms cover: Åpent studio's days and hours, events and closed days, the course state, the photos on Hjem, the films' texts, Om oss, contact and address. Left out on purpose: the menu, the headlines and texts on Hjem, the supporters' logos, the film files, Personvern and Tilgjengelighet.
+
+Setting it up (once):
+
+1. Sign in at app.pagescms.org with a GitHub account that owns the repository, and install its GitHub App on this repository only.
+2. Invite each editor by e-mail (the repository's "Collaborators" page in Pages CMS). An editor needs no GitHub account.
+3. Give GitHub the keys to upload. In Cloudflare: My Profile → API Tokens → Create Token → the template "Edit Cloudflare Workers". On GitHub: the repository's Settings → Secrets and variables → Actions → New repository secret, twice: `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID` (shown by `npx wrangler whoami`). From then on every push to `main` that passes the checks is published, also a push from a Mac.
+
+When changing `.pages.yml` or a content file, keep these in step:
+
+- A form writes only the fields listed for it. In a list (events, team, films) a field that is not listed is lost on the next save. Outside lists, what a form does not mention is kept (`merge` is on).
+- Pages CMS leaves out whatever is empty: an event without an end date has no `end`, a file without events has no `events`. The code must cope with a missing value; for what is on, `tidy()` in `src/lib/aktiviteter.ts` does.
+- A new field needs three things: the field in `.pages.yml`, the value in the content file, and the code that shows it.
+
+## Swapping a photo
+
+In the editing tool: open the form, choose or upload the new photo (JPG, PNG or WebP), write what it shows, and say where the people are. By hand: put the file in `src/assets/` and change the photo's entry in the content file.
+
+`focus` is the point of the photo that must stay in view, in percent from the left edge (`x`) and from the top (`y`): `{ "x": 50, "y": 50 }` is the middle. A photo is cropped differently on a phone and on a wide screen, and the focus point is in the picture on both. Check a new photo at phone and desktop size.
+
+A photo that is named but not there stops the build, so nothing is published until the name is right.
+
 ## Adding a film
 
 1. Pick a short name without spaces, e.g. `min_film`.
@@ -82,15 +119,17 @@ When one fails, the last lines say which page and what. Fix the page. The limits
 
 Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's tickets and Kalender pick them up by themselves; an event also shows at the top of Kalender from the day it is entered until it is over, however far ahead it is.
 
-- An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time`, `signup`, `replacesStudio` and `image` are optional. `replacesStudio: true` leaves Åpent studio out on the event's days (the event is there in its place). `image` is the name of a picture in `src/assets/kalender/`, shown in the event's row in Kalender and opened large on a tap; give it an `alt` too (what the picture shows, in words, for those who cannot see it). `signup` puts a "Meld deg på" button in Kalender; until the sign-up form is built it opens an e-mail to us with the event's name as its subject.
+- An event, in `events`: `{ "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp.", "time": "10–15", "signup": true }`. Leave out `end` for a single day. `time`, `signup`, `replacesStudio` and `image` are optional. `replacesStudio: true` leaves Åpent studio out on the event's days (the event is there in its place). `image` is a picture, by its place in the project (`/src/assets/kalender/julefest_2026.jpg`), shown in the event's row in Kalender and opened large on a tap; give it an `alt` too (what the picture shows, in words, for those who cannot see it). `signup` puts a "Meld deg på" button in Kalender; until the sign-up form is built it opens an e-mail to us with the event's name as its subject.
 - Days Åpent studio is shut, in `closed`: `{ "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" }`. `why` is optional and shows as "Stengt: juleferie".
 - Public holidays need no entry: the site works them out and shows Åpent studio as shut.
 
 ## Adding a person to the team
 
 1. Put a portrait in `src/assets/team/` (face to the camera, at least 800 px wide).
-2. Add the person to `team` in `src/data/om-oss.json`. `email` can be left empty; it shows on the page when filled in.
-3. Measure the face, so the film-strip frames land on it. `face.x` and `face.y`: the point midway between the eyes and the chin, as shares of the photo's width and height (0.5 = the middle). `face.d`: the distance from eyes to chin, as a share of the height. `lit`: which framing the bright middle frame uses (0 wide, 1 medium, 2 close-up).
+2. Add the person to `team` in `src/data/om-oss.json`, with the portrait as `photo` (`/src/assets/team/navn.jpg`). `email` can be left out; it shows on the page when filled in.
+3. Measure the face, so the film-strip frames land on it. `face.x` and `face.y`: the point midway between the eyes and the chin, in percent of the photo's width and height (50 = the middle). `face.d`: the distance from eyes to chin, in percent of the height. `lit`: which framing the bright middle frame uses (`wide`, `medium` or `close`).
+
+All three steps can also be done in the editing tool (Om oss → Teamet).
 
 ## Rules of the house
 

@@ -2,6 +2,24 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-17: the editing tool
+
+| Decision | Why |
+|---|---|
+| Pages CMS, the hosted one at app.pagescms.org | Free, saves straight into this repository and needs no server of ours. Editors are invited by e-mail and need no GitHub account. Sveltia CMS needs a GitHub account per editor; Decap CMS is barely maintained |
+| Every photo is named in a content file, by its place in the project (`/src/assets/...`) | That is what the tool writes, and the build can look the file up directly. A name with no file stops the build |
+| One focus point per photo, in percent, used as the crop position on every screen size | A swapped photo keeps its people in view without anyone writing CSS. It replaced a hand-set crop per screen size; phones show exactly what they showed before |
+| The team's face measurements are in percent too | One scale for every "where in the photo" number an editor meets |
+| Opening days are stored by name (`"tirsdag"`) | Readable in the file, and what the form's list of weekdays stores |
+| The phone number is stored once; its link is worked out from it | A form with two fields for one number invites them to disagree |
+| What is on is read through one tidying step (`tidy()`, `src/lib/innhold.ts`) | The tool leaves out whatever is empty, also a whole empty list. One place puts it back, so no page has to check |
+| The content files are stored in the layout the tool writes | A save then shows only what the editor changed |
+| `merge` is on | What a form does not show (the menu, the site's name) survives a save |
+| Not in the forms: the menu, Hjem's headlines and texts, the supporters' logos, Personvern and Tilgjengelighet | The menu is structure; the headlines are set word by word in the design; each logo is sized by hand; the two text pages wait for approval |
+| A film's texts can be edited, but a new film is added by whoever looks after the code | A film is 15–25 MB and needs two silent loops cut from it; that is not a job for a form |
+| GitHub uploads the site when the checks pass on `main` | An editor has no Mac to upload from. The same gate as `npm run deploy`: a change that breaks a check never goes live |
+| The Cloudflare token is handed to the upload step only | The steps before it run other people's code (the tools the site is built with) |
+
 ## 2026-11-17: the automatic checks
 
 | Decision | Why |
