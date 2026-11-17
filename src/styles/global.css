@@ -93,7 +93,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* Changing page.
    Links in the text: a 0.2 s fade, the header kept still. These are the browser's own page transitions, switched on by the first rule.
-   Leaving through the header (logo, menu, Kom innom): the Iris. On the page being left, a circle closes around the link and the logo
+   Leaving through the header (logo, menu, Bli med): the Iris. On the page being left, a circle closes around the link and the logo
    shows on black (the script in Base.astro). The browser carries that black screen over to the new page as a picture, and here a
    hole opens in it from the middle, with a thin orange rim. Nothing is stored in the visitor's browser to make this work.
    Browsers without page transitions, and visitors who ask for less motion, change page the ordinary way. */

@@ -2,6 +2,18 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-17: after the first phone check
+
+| Decision | Why |
+|---|---|
+| The header button reads "Bli med" and leads to the short form, always | The form is the way in for anyone curious: a question, "tell me about the next course", or just hello. Before, there was only one link to it while no course was open. "Kom innom" stays on the poster and the top film |
+| "Bli med", not "Meld deg på" | The form says it is not a sign-up; "Meld deg på" would promise a commitment that puts off the unsure |
+| The short form is headed "Vil du bli med?" and opens with the Åpent studio line | It now covers questions and interest too; whoever only wants to drop by learns that before the form |
+| The short form has an optional message box, last, at most 500 characters | Somewhere easy to ask; some e-mail apps cut long text passed to them from a link |
+| The phone's back button closes a whole film instead of leaving Hjem | Opening a film adds one step to the browser's history; "Lukk" takes it back out |
+| Social links are logos in thin rings, centred under the footer logo (like NFFTY) | Read faster than names and fit on one line; drawings in the page, so nothing loads from the platforms |
+| The footer logo is desktop-sized on phones too | It is then wider than the row of rings, so it keeps to the left edge with the rest of the footer |
+
 ## 2026-11-17: film quality
 
 The films looked blocky and soft. Measured: the web copies had 10–25 times less data per second than the originals (the whole films 1–2.4 Mbit/s at 1080p, where 5–8 is usual), and on an upright phone the 960×540 loop was cut to its middle and blown up about four times.
@@ -101,7 +113,7 @@ The films looked blocky and soft. Measured: the web copies had 10–25 times les
 
 | Decision | Why |
 |---|---|
-| The short form ("Gi meg beskjed om neste kurs") asks for name, e-mail and an optional phone number, nothing else | It is not a sign-up; collect only what is needed to say when a course opens |
+| The short form ("Gi meg beskjed om neste kurs") asks for name, e-mail and an optional phone number, nothing else (2026-11-17: an optional message added) | It is not a sign-up; collect only what is needed to say when a course opens |
 | Send opens the visitor's own e-mail app with the message written; the site stores and sends nothing | No server code, no database of young people's details to protect, and it matches how people get in touch today |
 | After Send the page shows the finished message with a "copy" button | A phone with no e-mail app set up fails silently; the visitor can paste the text into any e-mail service |
 | The form is an ordinary HTML form addressed to a `mailto:` link; the script only improves it | With scripts off, the browser still checks the fields and puts them in an e-mail |

@@ -1,5 +1,6 @@
 ---
-// "Gi meg beskjed om neste kurs": the short form (name, e-mail, optional phone, optional message). It is not a sign-up.
+// "Vil du bli med?": the short form (name, e-mail, optional phone, optional message). It is not a sign-up. It is the way in
+// for anyone curious ("Bli med" in the header): be told when the next course opens, ask something, or just say hello.
 // The site stores and sends nothing: Send opens the visitor's own e-mail app with the message written, addressed to us.
 // Without the script this is still a working form: the browser checks the fields and puts them in an e-mail itself
 // (the form's address is a mailto link). The script adds error messages in Norwegian, a tidier message, and a safety net
@@ -13,13 +14,13 @@ const fields = [
   { id: 'tlf', label: 'Telefonnummer', name: 'Telefon', type: 'tel', autocomplete: 'tel', optional: true },
 ];
 ---
-<Base title="Gi meg beskjed om neste kurs" description="Fyll ut navn og e-postadresse, så sier FilmLab Ung fra når neste filmkurs åpner. Det er ikke en påmelding.">
+<Base title="Bli med i FilmLab Ung" description="Få beskjed når neste filmkurs åpner, spør om noe eller bare si hei. Gratis for unge 13–20 år i Arendal. Det er ikke en påmelding.">
   <section class="wrap page">
     <p class="studio">Åpent studio trenger du ikke melde deg på. <a class="more" href="/#studio">Bare kom innom <span aria-hidden="true">→</span></a></p>
     <div class="top">
-      <p class="lbl">Neste kurs</p>
-      <h1 class="hl"><span>Gi meg beskjed om</span> <span class="o">neste kurs</span></h1>
-      <p>Fyll ut, så sier vi fra når neste kurs åpner. Det er ikke en påmelding, og du kan be oss slette deg når som helst.</p>
+      <p class="lbl">Bli med</p>
+      <h1 class="hl"><span>Vil du</span> <span class="o">bli med?</span></h1>
+      <p>Skriv navnet og e-postadressen din, så sier vi fra når neste kurs åpner. Lurer du på noe, eller vil du bare si hei? Skriv det nederst i skjemaet. Det er ikke en påmelding, og du kan be oss slette deg når som helst.</p>
       <p class="how">Når du trykker Send, åpner e-postappen din seg med meldingen ferdig skrevet, og du sender den selv. Ingenting lagres på nettsiden.</p>
     </div>
 

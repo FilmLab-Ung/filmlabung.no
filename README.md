@@ -39,7 +39,7 @@ Needs Node 22.23.4 or newer.
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
-| `src/pages/neste-kurs.astro` | The short form, "Gi meg beskjed om neste kurs". It opens the visitor's e-mail app; the site stores nothing |
+| `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It opens the visitor's e-mail app; the site stores nothing |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
