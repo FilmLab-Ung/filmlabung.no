@@ -8,11 +8,11 @@ The films looked blocky and soft. Measured: the web copies had 10–25 times les
 
 | Decision | Why |
 |---|---|
-| Every film file is made again from the originals, by quality (`-crf`) with a cap for the busiest scenes, not squeezed to a fixed size | A calm, dark film stays small by itself (Et fordømt liv: 38 MB), a busy one gets what it needs (Fiskebolle: 104 MB). Measured against the originals (SSIM, 1 = identical) Fiskebolle went from 0.927 to 0.982 |
-| The whole films are kept in Cloudflare's file storage (R2) and handed out by a few lines of code (`worker.ts`), at `/film/…` | At this quality they are 26–104 MB, and Cloudflare refuses static files over 25 MB. R2 is on the same account, free up to 10 GB, with no charge for watching. Same address as the site, so nothing changes at launch. YouTube or Vimeo would bring adverts, tracking and a cookie notice |
-| The whole films are no longer in the repository | Large film files make every copy of the repository heavy; they are uploaded to R2 once |
+| Every film file is made again from the originals: the loops and the top film by quality (`-crf`) with a cap for the busiest scenes; the whole films sized to land just under Cloudflare's 25 MB | Measured against the originals (SSIM, 1 = identical): UKM reklame 0.964 → 0.976, Et fordømt liv 0.991 (it was already fine), both as good as when made without a size limit |
+| The whole Fiskebolle stays the copy from 2026-11-15 | 2½ busy minutes do not fit in 25 MB at a better quality: squeezed to fit it measures 0.958, the same as today's copy (the mockup had 0.977 at 52 MB, made without a size limit 0.986 at 104 MB) |
+| Not done (yet): keeping the whole films in Cloudflare's file storage (R2) | Built and tested on 2026-11-17 (the commit "Serve the whole films from R2 storage", then taken out again): no 25 MB limit, free at our size, no charge for watching. Switching R2 on needs a payment card on the account, and that has to be the organisation's, not a volunteer's. Bring it back for Fiskebolle once a card is in place. The other way, Fiskebolle alone as a YouTube film that loads only on a click, breaks "nothing from YouTube" |
 | The loops for screens held upright are cut upright (720×1280) from the original | The phone gets the part of the picture it shows, at full sharpness, instead of a middle strip blown up four times. Chosen by the screen's shape (`orientation: portrait`), not its width, so a phone on its side or a narrow window gets the wide loop |
-| Limits raised: loops 2.5 MB upright, 5 MB wide; top film 5 MB phones, 15 MB wide | The old ones (0.6 / 1 / 2.5 / 7 MB) were what kept the films blocky. None of it loads before the visitor scrolls to it; a phone that scrolls through all three films now downloads about 4.5 MB more than before |
+| Limits raised: loops 2.5 MB upright, 5 MB wide; top film 5 MB phones, 15 MB wide | The old ones (0.6 / 1 / 2.5 / 7 MB) were what kept the films blocky. None of it loads before the visitor scrolls to it; a phone that scrolls past all three films downloads 4.6 MB of loops instead of 1.3 |
 
 ## 2026-11-17: the editing tool
 

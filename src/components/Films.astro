@@ -1,9 +1,9 @@
 ---
 // The films made here: a title card, then one full screen per film. The films are listed in src/data/filmer.json.
 // The title card and the first film play a title sequence as the visitor scrolls (described at the styles, below).
-// Each film has four files named after its "slug": the whole film (slug.mp4, in R2 storage, served at /film/ by worker.ts),
-// two short silent loops in public/video/ (slug_loop.mp4, wide 1920×1080; slug_loop_mobil.mp4, an upright 720×1280 cut
-// for screens held upright) and a still picture in src/assets/film/ (slug.jpg). README, "Adding a film", says how they are made.
+// Each film has four files named after its "slug": in public/video/ the whole film (slug.mp4) and two short silent loops
+// (slug_loop.mp4, wide 1920×1080; slug_loop_mobil.mp4, an upright 720×1280 cut for screens held upright); in src/assets/film/
+// a still picture (slug.jpg). README, "Adding a film", says how they are made.
 // A film shows its still; the loop plays behind the text while the film is on screen (see LoopControl.astro).
 // "Se hele filmen" plays the whole film with sound in the same place. Without scripts it opens the film file instead.
 // The films are stacked: each stays put under the header while the next slides up over it (not for visitors who ask for less motion).
@@ -28,7 +28,7 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
           <h3 id={`h-${slug}`}>{title}</h3>
           <p class="credit">{kind} · {year}{director && ` · Regi: ${director}`}</p>
           <p class="desc">{text}</p>
-          <a class="btn watch" href={`/film/${slug}.mp4`}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></a>
+          <a class="btn watch" href={`/video/${slug}.mp4`}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></a>
         </div>
         <LoopControl />
         <button class="ctl close" type="button" hidden>

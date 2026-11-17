@@ -1,7 +1,6 @@
 // Links: every link, picture, film and file a page points to on our own site exists in the built site,
 // and a link to a spot on a page ("/#kurs") finds that spot. Links to other sites (Instagram, the map …) are
 // not followed: they fail for reasons that are not ours, and would make this check cry wolf.
-// Nor are the whole films (/film/…): they are kept in R2 storage, not in the built site (worker.ts). README, "Adding a film".
 import { test, expect } from '@playwright/test';
 import site from '../astro.config.mjs';
 import { pages, isBuilt } from './pages';
@@ -19,7 +18,7 @@ test('every link on our own site leads somewhere', async ({ page, baseURL }) => 
       .filter(Boolean) as string[]);
     for (const address of found) {
       const to = new URL(address, page.url());
-      if (ours.includes(to.origin) && !to.pathname.startsWith('/film/') && !links.has(to.pathname + to.hash)) links.set(to.pathname + to.hash, from);
+      if (ours.includes(to.origin) && !links.has(to.pathname + to.hash)) links.set(to.pathname + to.hash, from);
     }
   }
 

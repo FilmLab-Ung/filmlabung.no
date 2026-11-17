@@ -11,7 +11,7 @@ const limits = {
   anyFile: 25 * MB,        // Cloudflare refuses bigger files
 };
 // Film files in public/video/, by the end of their names. Set 2026-11-17 a little above the files made then (README, "Adding a film"):
-// the earlier limits (0.6 / 1 / 2.5 / 7 MB) kept the films visibly blocky. The whole films are in R2 storage, not here.
+// the earlier limits (0.6 / 1 / 2.5 / 7 MB) kept the films visibly blocky. The whole films are held by anyFile, just below 25 MB.
 const films = {
   '_loop_mobil.mp4': 2.5 * MB,   // the silent loop behind a film's text, screens held upright (today 0.4–2.1 MB)
   '_loop.mp4': 5 * MB,           // the same, wide screens (today 0.9–4.3 MB)
