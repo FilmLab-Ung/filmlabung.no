@@ -1,8 +1,8 @@
 ---
-// Footer on every page. Address, hours and contact come from src/data/site.json (stored once).
+// Footer on every page. Address and contact come from src/data/site.json, the hours from src/data/aktiviteter.json (stored once).
 import symbol from '../assets/symbol.svg';
 import site from '../data/site.json';
-import akt from '../data/aktiviteter.json';
+import { akt } from '../lib/innhold';
 import { DAYS, hours } from '../lib/aktiviteter';
 ---
 <footer class="foot">
@@ -21,7 +21,7 @@ import { DAYS, hours } from '../lib/aktiviteter';
     </address>
     <address>
       <span class="lbl">Kontakt</span>
-      <span><a class="lk" href={site.phone.href}>{site.phone.text}</a></span>
+      <span><a class="lk" href={`tel:+47${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></span>
       <span><a class="lk" href={`mailto:${site.email}`}>{site.email}</a></span>
       <ul class="social">
         {site.social.map(({ text, href }) => <li><a class="lk" href={href} target="_blank" rel="noopener">{text}</a></li>)}

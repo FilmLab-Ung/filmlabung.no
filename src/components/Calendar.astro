@@ -5,18 +5,17 @@
 // Above the month: the courses and events still to come, whatever month they are in, so nobody has to leaf forward to find them.
 // The month is worked out in src/lib/kalender.ts, from the facts in src/data/aktiviteter.json. The page arrives with the month
 // the site was built in; the script then shows the visitor's own month and today, and switches on the arrows.
-import akt from '../data/aktiviteter.json';
+import { akt } from '../lib/innhold';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
 import { getImage } from 'astro:assets';
 import { month, html, soon, type Links } from '../lib/kalender';
 import { file } from '../lib/bilder';
-import type { Activities } from '../lib/aktiviteter';
 import site from '../data/site.json';
 
 // Event pictures: a small one for the list and a large one to open, both made here, when the site is built.
 // Their addresses travel to the script in the page (data-links), which draws the same rows again.
 const links: Links = { email: site.email, images: {} };
-for (const { image } of (akt as Activities).events) if (image) {
+for (const { image } of akt.events) if (image) {
   const src = file(image), small = await getImage({ src, width: 480 }), big = await getImage({ src, width: Math.min(src.width, 1200) });
   links.images[image] = { small: small.src, big: big.src, w: small.attributes.width, h: small.attributes.height };
 }
@@ -49,7 +48,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
 </section>
 
 <script>
-  import akt from '../data/aktiviteter.json';
+  import { akt } from '../lib/innhold';
   import { month, html, soon } from '../lib/kalender';
 
   const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;

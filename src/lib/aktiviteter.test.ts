@@ -1,10 +1,14 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { holidays, upcoming, label, type Activities } from './aktiviteter.ts';
+import { holidays, upcoming, label, tidy, type Activities } from './aktiviteter.ts';
 
 const data: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [], closed: [] };
 const starts = (d: Activities, now: Date, n = 3) => upcoming(d, n, now).map(x => x.start);
+
+test('the content file as the editing tool saves it: weekdays by name in any order, empty lists left out', () => {
+  assert.deepEqual(tidy({ studio: { days: ['torsdag', 'tirsdag'], from: 14, to: 18 } }), data);
+});
 
 test('public holidays: fixed dates and the ones counted from Easter', () => {
   const h = holidays(2027);   // Easter Sunday 2027 is 28 March

@@ -12,7 +12,7 @@
     "address": "Nedre Tyholmsvei 6, Arendal",
     "map": "https://www.google.com/maps/search/?api=1&query=Kulturkammeret%2C+Nedre+Tyholmsvei+6%2C+Arendal"
   },
-  "phone": { "text": "465 88 809", "href": "tel:+4746588809" },
+  "phone": "465 88 809",
   "email": "post@filmlabung.no",
   "social": [
     { "text": "Instagram", "href": "https://www.instagram.com/filmlab_ung/" },

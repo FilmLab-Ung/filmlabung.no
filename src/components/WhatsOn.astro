@@ -3,7 +3,7 @@
 // The page itself (made once, at build time) cannot know today's date, so it carries what is always true: one ticket per weekday
 // Åpent studio is open. The script then swaps in the next three dated things on the visitor's own clock. If the script fails,
 // the weekly tickets stay. Facts in src/data/aktiviteter.json; the date logic in src/lib/aktiviteter.ts.
-import akt from '../data/aktiviteter.json';
+import { akt } from '../lib/innhold';
 import { DAYS, hours } from '../lib/aktiviteter';
 ---
 <section class="cal" aria-labelledby="h-cal">
@@ -28,7 +28,7 @@ import { DAYS, hours } from '../lib/aktiviteter';
 </section>
 
 <script>
-  import akt from '../data/aktiviteter.json';
+  import { akt } from '../lib/innhold';
   import { upcoming, label } from '../lib/aktiviteter';
 
   const list = document.querySelector('.tickets')!, blank = list.firstElementChild!;

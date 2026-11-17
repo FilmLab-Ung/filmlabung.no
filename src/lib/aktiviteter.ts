@@ -1,5 +1,5 @@
 // What is on, and when. The facts live in src/data/aktiviteter.json:
-//   studio: the weekdays Åpent studio is open (0 = Sunday … 6 = Saturday) and its hours
+//   studio: the weekdays Åpent studio is open (by name: "tirsdag") and its hours
 //   events: special things, e.g. { "start": "2027-02-22", "end": "2027-02-26", "title": "Vinterferiekurs", "text": "Fem dager med manus, opptak og klipp." }
 //           Optional: "time": "10–15" (the hours), "signup": true (Kalender shows a "Meld deg på" button),
 //           "replacesStudio": true (no Åpent studio on the event's days: the event is there in its place),
@@ -17,6 +17,13 @@ export type Item = { kind: 'studio'; start: string } | ({ kind: 'event' } & Even
 export const DAYS = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
 export const DAYS_LONG = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
 export const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+
+// The content file as it is stored. The editing tool (.pages.yml) leaves out whatever is empty: a file with no events
+// has no "events" at all. tidy() gives the rest of the code what it counts on: weekdays as numbers (0 = Sunday … 6 = Saturday,
+// as JavaScript counts them), in the order of the week, and lists that are always there.
+export interface Stored { studio: { days: string[]; from: number; to: number }; events?: Event[]; closed?: Closed[] }
+export const tidy = ({ studio, events = [], closed = [] }: Stored): Activities =>
+  ({ studio: { ...studio, days: studio.days.map(d => DAYS_LONG.indexOf(d)).filter(d => d >= 0).sort() }, events, closed });
 
 export const hours = ({ studio }: Activities) => `${studio.from}–${studio.to}`;
 
