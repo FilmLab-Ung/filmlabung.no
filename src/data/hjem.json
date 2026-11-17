@@ -2,47 +2,71 @@
   "poster": {
     "image": "/src/assets/plakat_0521.jpg",
     "alt": "Ei jente med hodetelefoner holder et videokamera og smiler mot fotografen.",
-    "focus": { "x": 66, "y": 38 }
+    "focus": {
+      "x": 66,
+      "y": 38
+    }
   },
   "studio": {
     "image": "/src/assets/studio_action.jpg",
-    "focus": { "x": 22, "y": 30 }
+    "focus": {
+      "x": 22,
+      "y": 30
+    }
   },
   "steps": [
     {
       "name": "Idé",
       "image": "/src/assets/kurs/1_ide_0650.jpg",
       "alt": "Fire ungdommer og en voksen med kamera i gangen ved studioet.",
-      "focus": { "x": 50, "y": 50 }
+      "focus": {
+        "x": 50,
+        "y": 50
+      }
     },
     {
       "name": "Manus",
       "image": "/src/assets/kurs/2_manus_0536.jpg",
       "alt": "Ei jente gir et manus til ei annen jente.",
-      "focus": { "x": 62, "y": 50 }
+      "focus": {
+        "x": 62,
+        "y": 50
+      }
     },
     {
       "name": "Opptak",
       "image": "/src/assets/kurs/3_opptak_0432.jpg",
       "alt": "En gutt holder opp en filmklapper.",
-      "focus": { "x": 50, "y": 50 }
+      "focus": {
+        "x": 50,
+        "y": 50
+      }
     },
     {
       "name": "Klipp",
       "image": "/src/assets/kurs/4_klipp_0677.jpg",
       "alt": "Tre jenter ved klippemaskinene i studio.",
-      "focus": { "x": 16, "y": 50 }
+      "focus": {
+        "x": 16,
+        "y": 50
+      }
     },
     {
       "name": "Premiere",
       "image": "/src/assets/kurs/5_premiere_studio.jpg",
       "alt": "Deltakere viser filmen sin på lerretet for resten av gruppa.",
-      "focus": { "x": 38, "y": 50 }
+      "focus": {
+        "x": 38,
+        "y": 50
+      }
     }
   ],
   "who": {
     "image": "/src/assets/hvem_0631.jpg",
     "alt": "En veileder viser ei jente hvordan videokameraet virker.",
-    "focus": { "x": 85, "y": 30 }
+    "focus": {
+      "x": 85,
+      "y": 30
+    }
   }
 }

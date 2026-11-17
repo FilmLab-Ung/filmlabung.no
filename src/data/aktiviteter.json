@@ -1,9 +1,22 @@
 {
-  "studio": { "days": ["tirsdag", "torsdag"], "from": 14, "to": 18 },
+  "studio": {
+    "days": [
+      "tirsdag",
+      "torsdag"
+    ],
+    "from": 14,
+    "to": 18
+  },
   "events": [
-    { "start": "2026-12-01", "title": "Julefest", "time": "16.30–18", "replacesStudio": true,
+    {
+      "start": "2026-12-01",
+      "title": "Julefest",
+      "time": "16.30–18",
+      "replacesStudio": true,
       "text": "Bli med på julefest hos FilmLab Ung! Vi pynter juletreet sammen, koser oss med mat og drikke, leker og deler ut små premier. Håper vi sees!",
-      "image": "/src/assets/kalender/julefest_2026.jpg", "alt": "Plakat: Julefest, tirsdag 1. desember kl. 16.30–18, FilmLab Ung, Kulturkammeret. En ungdom i rød nissedrakt holder opp en filmklapper med «Julefest 01.12.2026», foran et juletre med lys og gullstjerne." }
+      "image": "/src/assets/kalender/julefest_2026.jpg",
+      "alt": "Plakat: Julefest, tirsdag 1. desember kl. 16.30–18, FilmLab Ung, Kulturkammeret. En ungdom i rød nissedrakt holder opp en filmklapper med «Julefest 01.12.2026», foran et juletre med lys og gullstjerne."
+    }
   ],
   "closed": []
 }

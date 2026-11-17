@@ -1,7 +1,13 @@
 {
   "mission": "Vi gir unge i Arendal og Agder utstyr, veiledning og et sted å lage sin egen film. Helt gratis, uten forkunnskaper.",
   "vision": "At FilmLab Ung blir et varig tilbud i Agder, der nye filmskapere vokser fram og får vise filmene sine på festival.",
-  "photo": { "image": "/src/assets/oppdrag_0382.jpg", "focus": { "x": 57, "y": 62 } },
+  "photo": {
+    "image": "/src/assets/oppdrag_0382.jpg",
+    "focus": {
+      "x": 57,
+      "y": 62
+    }
+  },
   "team": [
     {
       "name": "Rawad Ajameah",
@@ -9,7 +15,11 @@
       "email": "",
       "text": "Journalist og dokumentarfilmskaper, med master i film- og videoproduksjon fra NTNU. Rawad startet FilmLab Ung og er den du oftest møter i studio.",
       "photo": "/src/assets/team/rawad.jpg",
-      "face": { "x": 46.6, "y": 44.75, "d": 20.5 },
+      "face": {
+        "x": 46.6,
+        "y": 44.75,
+        "d": 20.5
+      },
       "lit": "wide"
     },
     {
@@ -18,7 +28,11 @@
       "email": "",
       "text": "Jobber med design, foto og grafikk. Hjelper deg med alt fra plakaten til filmen din til tekstene som ruller til slutt.",
       "photo": "/src/assets/team/bilge.jpg",
-      "face": { "x": 43, "y": 36.65, "d": 16.7 },
+      "face": {
+        "x": 43,
+        "y": 36.65,
+        "d": 16.7
+      },
       "lit": "medium"
     },
     {
@@ -27,14 +41,30 @@
       "email": "",
       "text": "Veileder på kursene og i Åpent studio. Kan kamera, lys og klipp, og viser deg gjerne én gang til.",
       "photo": "/src/assets/team/eirik.jpg",
-      "face": { "x": 44.5, "y": 58.4, "d": 25 },
+      "face": {
+        "x": 44.5,
+        "y": 58.4,
+        "d": 25
+      },
       "lit": "wide"
     }
   ],
   "board": [
-    { "role": "Styreleder", "name": "Baard Torstensen" },
-    { "role": "Styremedlem", "name": "Amina Bitar" },
-    { "role": "Styremedlem og daglig leder", "name": "Rawad Ajameah" },
-    { "role": "Økonomiansvarlig", "name": "Bente Bergseth" }
+    {
+      "role": "Styreleder",
+      "name": "Baard Torstensen"
+    },
+    {
+      "role": "Styremedlem",
+      "name": "Amina Bitar"
+    },
+    {
+      "role": "Styremedlem og daglig leder",
+      "name": "Rawad Ajameah"
+    },
+    {
+      "role": "Økonomiansvarlig",
+      "name": "Bente Bergseth"
+    }
   ]
 }
