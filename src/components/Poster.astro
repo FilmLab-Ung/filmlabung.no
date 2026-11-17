@@ -1,16 +1,18 @@
 ---
 // Hjem's first screen: the poster. Photo on the orange block, the headline, one line, the button; the facts follow.
 // Phone: photo, headline, line and button share exactly one screen; the photo takes whatever height is left over.
+// The photo, its description and its focus point: "poster" in src/data/hjem.json.
 import { Picture } from 'astro:assets';
-import photo from '../assets/plakat_0521.jpg';
+import { file, at } from '../lib/bilder';
+import { poster } from '../data/hjem.json';
 import site from '../data/site.json';
 ---
 <section class="poster wrap">
   <div class="fold">
     <div class="frame">
-      <Picture class="photo" src={photo} formats={['avif', 'webp']} widths={[400, 640, 800, 1080, 1440]}
+      <Picture class="photo" src={file(poster.image)} formats={['avif', 'webp']} widths={[400, 640, 800, 1080, 1440]}
         sizes="(min-width: 1280px) 520px, (min-width: 900px) 40vw, 100vw" loading="eager" fetchpriority="high"
-        alt="Ei jente med hodetelefoner holder et videokamera og smiler mot fotografen." />
+        alt={poster.alt} style={at(poster)} />
     </div>
     <div class="t">
       <h1 class="hl"><span>Din idé.</span> <span>Din historie.</span> <span class="o">Din film.</span></h1>
@@ -58,7 +60,7 @@ import site from '../data/site.json';
   @media (max-width: 899px) {
     .fold { display: grid; grid-template-rows: minmax(11rem, 1fr) auto; gap: 24px; padding-block: 20px 28px;
       min-height: calc(100svh - var(--bar) - env(safe-area-inset-top, 0px) - 1px); }
-    .photo { position: absolute; inset: 0; height: 100%; object-position: 66% 38%; }
+    .photo { position: absolute; inset: 0; height: 100%; }
     /* Two labels per row, each row sized on its own so a short label isn't stretched by a long one; the place gets its own row */
     .facts { display: flex; flex-wrap: wrap; row-gap: 0; max-width: 24rem; padding-bottom: 48px; }
     .facts li { flex: 1 1 auto; margin-top: 8px; }
@@ -74,7 +76,7 @@ import site from '../data/site.json';
       min-height: calc(100svh - var(--bar) - 1px); }
     .fold { display: contents; }
     .frame { grid-row: 1 / span 2; align-self: center; }
-    .photo { aspect-ratio: 4 / 5; max-height: calc(100svh - var(--bar) - 2 * var(--pad) - 18px); object-position: 68% 50%; }
+    .photo { aspect-ratio: 4 / 5; max-height: calc(100svh - var(--bar) - 2 * var(--pad) - 18px); }
     .t { align-self: end; gap: 24px; }
     .hl { font-size: min(6.6vw, 7.5rem); }
     .lead { font-size: 1.3125rem; max-width: none; }

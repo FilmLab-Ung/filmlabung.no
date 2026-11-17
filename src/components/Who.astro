@@ -1,11 +1,13 @@
 ---
 // "Hvem du møter her": one photo of an adult helping, edge to edge, with one reassuring line and the way on to Om oss.
+// The photo, its description and its focus point: "who" in src/data/hjem.json.
 import { Picture } from 'astro:assets';
-import photo from '../assets/hvem_0631.jpg';
+import { file, at } from '../lib/bilder';
+import { who } from '../data/hjem.json';
 ---
 <section class="who" aria-labelledby="h-who">
-  <Picture src={photo} formats={['avif', 'webp']} widths={[640, 960, 1440]} sizes="(min-width: 900px) 100vw, 250vw"
-    alt="En veileder viser ei jente hvordan videokameraet virker." />
+  <Picture src={file(who.image)} formats={['avif', 'webp']} widths={[640, 960, 1440]} sizes="(min-width: 900px) 100vw, 250vw"
+    alt={who.alt} style={at(who)} />
   <div class="wrap in">
     <h2 id="h-who">Hvem du møter her</h2>
     <p class="line">Det er alltid en voksen her som <em>hjelper deg.</em></p>
@@ -16,7 +18,7 @@ import photo from '../assets/hvem_0631.jpg';
 <style>
   .who { position: relative; isolation: isolate; min-height: 78svh; display: grid; align-items: end; border-top: 1px solid var(--line); }
   .who :global(picture) { display: contents; }
-  .who :global(img) { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 85% 30%; }
+  .who :global(img) { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
   /* Darkened where the text sits: from the bottom on phones, from the left on wide screens */
   .who::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(11 11 11 / .95) 12%, rgb(11 11 11 / .75) 42%, rgb(11 11 11 / .1) 72%); }
   .in { width: 100%; display: grid; justify-items: start; gap: 16px; padding-block: 48px 56px; }
@@ -26,7 +28,6 @@ import photo from '../assets/hvem_0631.jpg';
 
   @media (min-width: 900px) {
     .who { min-height: 86svh; }
-    .who :global(img) { object-position: 50% 30%; }
     .who::before { background: linear-gradient(to right, rgb(11 11 11 / .92) 15%, rgb(11 11 11 / .7) 38%, rgb(11 11 11 / 0) 62%), linear-gradient(to top, rgb(11 11 11 / .7), transparent 45%); }
     .in { padding-block: 72px 88px; }
     h2 { font-size: 1.75rem; }

@@ -2,23 +2,13 @@
 // Kurs, as a darkroom: red safelight from below, the five steps of a course as prints pegged on a drying line.
 // Two states, set in src/data/kurs.json: "open": false = no course to sign up for (the normal case); "open": true = a course
 // with a name ("name") and a date line ("when").
+// The five steps, each with its photo, description and focus point: "steps" in src/data/hjem.json. The layout is made for five.
 import { Image } from 'astro:assets';
-import ide from '../assets/kurs/1_ide_0650.jpg';
-import manus from '../assets/kurs/2_manus_0536.jpg';
-import opptak from '../assets/kurs/3_opptak_0432.jpg';
-import klipp from '../assets/kurs/4_klipp_0677.jpg';
-import premiere from '../assets/kurs/5_premiere_studio.jpg';
+import { file, at } from '../lib/bilder';
+import { steps } from '../data/hjem.json';
 import kurs from '../data/kurs.json';
 import site from '../data/site.json';
 
-// at: where the photo sits in its frame, when the middle isn't right
-const steps = [
-  { name: 'Idé', photo: ide, alt: 'Fire ungdommer og en voksen med kamera i gangen ved studioet.' },
-  { name: 'Manus', photo: manus, alt: 'Ei jente gir et manus til ei annen jente.', at: '62% 50%' },
-  { name: 'Opptak', photo: opptak, alt: 'En gutt holder opp en filmklapper.' },
-  { name: 'Klipp', photo: klipp, alt: 'Tre jenter ved klippemaskinene i studio.', at: '16% 50%' },
-  { name: 'Premiere', photo: premiere, alt: 'Deltakere viser filmen sin på lerretet for resten av gruppa.', at: '38% 50%' },
-];
 // No course open: the button leads to the short form (src/pages/neste-kurs.astro).
 // Course open: until the full sign-up form is built, the button opens an e-mail to us with the subject filled in.
 const signUp = `mailto:${site.email}?subject=${encodeURIComponent(`Påmelding: ${kurs.name}`)}`;
@@ -34,11 +24,11 @@ const signUp = `mailto:${site.email}?subject=${encodeURIComponent(`Påmelding: $
       <p class="dev">{kurs.open ? <>{kurs.name} fremkalles <b>{kurs.when}</b></> : <>Neste kurs fremkalles <b>snart</b></>}</p>
     </div>
     <ol class="prints" aria-label="Slik går et kurs">
-      {steps.map(({ name, photo, alt, at }, i) => (
+      {steps.map((step, i) => (
         <li>
           <div class="print">
-            <div class="ph"><Image class="bw" src={photo} widths={[240, 400, 640]} sizes="(min-width: 900px) 18vw, 45vw" alt={alt} style={at && `object-position: ${at}`} /></div>
-            <p><small>0{i + 1}</small> {name}</p>
+            <div class="ph"><Image class="bw" src={file(step.image)} widths={[240, 400, 640]} sizes="(min-width: 900px) 18vw, 45vw" alt={step.alt} style={at(step)} /></div>
+            <p><small>0{i + 1}</small> {step.name}</p>
           </div>
         </li>
       ))}

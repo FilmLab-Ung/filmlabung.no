@@ -9,15 +9,15 @@ import akt from '../data/aktiviteter.json';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
 import { getImage } from 'astro:assets';
 import { month, html, soon, type Links } from '../lib/kalender';
+import { file } from '../lib/bilder';
 import type { Activities } from '../lib/aktiviteter';
 import site from '../data/site.json';
 
-// Event pictures (src/assets/kalender/): a small one for the list and a large one to open, both made here, when the site is built.
+// Event pictures: a small one for the list and a large one to open, both made here, when the site is built.
 // Their addresses travel to the script in the page (data-links), which draws the same rows again.
-const files = import.meta.glob<ImageMetadata>('../assets/kalender/*', { eager: true, import: 'default' });
 const links: Links = { email: site.email, images: {} };
 for (const { image } of (akt as Activities).events) if (image) {
-  const src = files[`../assets/kalender/${image}`], small = await getImage({ src, width: 480 }), big = await getImage({ src, width: Math.min(src.width, 1200) });
+  const src = file(image), small = await getImage({ src, width: 480 }), big = await getImage({ src, width: Math.min(src.width, 1200) });
   links.images[image] = { small: small.src, big: big.src, w: small.attributes.width, h: small.attributes.height };
 }
 const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built), links), ahead = soon(akt, built, false);

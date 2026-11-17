@@ -14,7 +14,7 @@ export interface Cell { n: number; state: 'past' | 'event' | 'studio' | 'off' | 
 export interface Row { key: string; entries: Entry[] }
 export interface Month { title: string; next: string; lead: number; cells: Cell[]; rows: Row[] }   // next: the name of the month after
 
-// What the rows link to, worked out when the site is built: where a sign-up goes, and each event picture (by file name)
+// What the rows link to, worked out when the site is built: where a sign-up goes, and each event picture (by its name in the content file)
 // in two sizes, with the small one's width and height.
 export interface Links { email: string; images: Record<string, { small: string; big: string; w: number; h: number }> }
 
