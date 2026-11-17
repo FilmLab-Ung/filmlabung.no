@@ -17,7 +17,7 @@ Nedre Tyholmsvei 6, 4836 Arendal<br>
 
 ## Hva samler vi inn, og hvorfor?
 
-**Når du ber om beskjed om neste kurs:** navn, e-postadresse og telefonnummer hvis du velger å oppgi det. Vi bruker dette bare til å si fra når et nytt kurs åpner. Vi gjør det fordi du har bedt oss om det (samtykke).
+**Når du ber om beskjed om neste kurs:** navn og e-postadresse, og telefonnummer og en melding hvis du velger å legge dem til. Vi bruker dette bare til å si fra når et nytt kurs åpner, og til å svare på det du lurer på. Vi gjør det fordi du har bedt oss om det (samtykke).
 
 **Når du sender oss en e-post:** det du selv skriver, og e-postadressen din. Vi bruker det til å svare deg.
 

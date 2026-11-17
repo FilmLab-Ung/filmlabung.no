@@ -1,5 +1,5 @@
 ---
-// "Gi meg beskjed om neste kurs": the short form (name, e-mail, optional phone). It is not a sign-up.
+// "Gi meg beskjed om neste kurs": the short form (name, e-mail, optional phone, optional message). It is not a sign-up.
 // The site stores and sends nothing: Send opens the visitor's own e-mail app with the message written, addressed to us.
 // Without the script this is still a working form: the browser checks the fields and puts them in an e-mail itself
 // (the form's address is a mailto link). The script adds error messages in Norwegian, a tidier message, and a safety net
@@ -30,6 +30,10 @@ const fields = [
           <input {id} {name} {type} {autocomplete} required={!optional} spellcheck="false" aria-describedby={`err-${id}`}>
         </div>
       ))}
+      <div class="f">
+        <label for="melding">Noe du lurer på?<span> (valgfritt)</span></label>
+        <textarea id="melding" name="Melding" rows="3" maxlength="500"></textarea>
+      </div>
       <button class="btn" type="submit">Send <span aria-hidden="true">→</span></button>
       <p class="how">Slik bruker vi opplysningene dine: <a class="lk" href="/personvern/">Personvern</a></p>
     </form>
@@ -52,7 +56,7 @@ const fields = [
 <script>
   const form = document.querySelector<HTMLFormElement>('#form')!, done = document.getElementById('done')!, msg = document.getElementById('msg')!;
   const copy = document.getElementById('copy')!, to = form.dataset.to!;
-  const input = (id: string) => document.getElementById(id) as HTMLInputElement;
+  const input = (id: string) => document.getElementById(id) as HTMLInputElement;   // the message box (a textarea) is read the same way
   const value = (id: string) => input(id).value.trim();
   // [field, message, test]
   const CHECKS: [string, string, (v: string) => boolean][] = [
@@ -74,7 +78,8 @@ const fields = [
     if (first) return first.focus();   // a screen reader reads the field's message when it lands there
 
     const subject = `Beskjed om neste kurs: ${value('navn')}`;
-    const body = ['Jeg vil ha beskjed om neste kurs.', '', `Navn: ${value('navn')}`, `E-post: ${value('epost')}`, ...(value('tlf') ? [`Telefon: ${value('tlf')}`] : [])].join('\n');
+    const body = ['Jeg vil ha beskjed om neste kurs.', '', `Navn: ${value('navn')}`, `E-post: ${value('epost')}`, ...(value('tlf') ? [`Telefon: ${value('tlf')}`] : []),
+      ...(value('melding') ? ['', 'Melding:', value('melding')] : [])].join('\n');
     msg.textContent = `Til: ${to}\nEmne: ${subject}\n\n${body}`;
     form.hidden = true; done.hidden = false; done.focus();
     location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -97,8 +102,9 @@ const fields = [
   .f { display: grid; gap: 6px; width: 100%; }
   label { font-weight: 600; }
   label span { font-weight: 400; color: var(--grey); }
-  input { width: 100%; min-height: 48px; padding: 10px 12px; background: var(--field); border: 1px solid var(--grey); border-radius: 0; color: inherit; font: inherit; }
-  input:focus-visible { outline-offset: 0; border-color: var(--orange); }
+  input, textarea { width: 100%; min-height: 48px; padding: 10px 12px; background: var(--field); border: 1px solid var(--grey); border-radius: 0; color: inherit; font: inherit; }
+  textarea { resize: vertical; line-height: 1.5; }
+  :is(input, textarea):focus-visible { outline-offset: 0; border-color: var(--orange); }
   .err { color: var(--error); font-weight: 600; }
   input[aria-invalid="true"] { border-color: var(--error); box-shadow: -4px 0 0 var(--error); }
 
