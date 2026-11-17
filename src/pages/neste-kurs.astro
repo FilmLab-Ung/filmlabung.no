@@ -15,6 +15,7 @@ const fields = [
 ---
 <Base title="Gi meg beskjed om neste kurs" description="Fyll ut navn og e-postadresse, så sier FilmLab Ung fra når neste filmkurs åpner. Det er ikke en påmelding.">
   <section class="wrap page">
+    <p class="studio">Åpent studio trenger du ikke melde deg på. <a class="more" href="/#studio">Bare kom innom <span aria-hidden="true">→</span></a></p>
     <div class="top">
       <p class="lbl">Neste kurs</p>
       <h1 class="hl"><span>Gi meg beskjed om</span> <span class="o">neste kurs</span></h1>
@@ -49,7 +50,6 @@ const fields = [
       </div>
     </section>
 
-    <p class="studio">Åpent studio trenger du ikke melde deg på. <a class="more" href="/#studio">Bare kom innom <span aria-hidden="true">→</span></a></p>
   </section>
 </Base>
 
@@ -116,7 +116,7 @@ const fields = [
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
   button.lk { padding: 0; border: 0; background: none; cursor: pointer; }
 
-  .studio { border-top: 1px solid var(--line); padding-top: 24px; }
+  .studio { border-bottom: 1px solid var(--line); padding-bottom: 24px; }
   @media (min-width: 900px) {
     .page { padding-block: 80px 112px; }
     .hl { font-size: 6rem; margin-bottom: 10px; }
