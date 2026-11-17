@@ -1,0 +1,358 @@
+# The editing tool: Pages CMS (https://app.pagescms.org). This file tells it which content files (src/data/) may be edited,
+# and it draws one form per file from the fields listed here. Saving a form writes the file and commits it to GitHub;
+# the checks then run and the site is published (.github/workflows/sjekk.yml).
+# Labels and help texts are in Norwegian: they are what the editors see.
+#
+# Worth knowing before changing this file:
+# - The tool leaves out whatever is empty (no events = no "events" in the file at all). The site has to cope with that:
+#   see tidy() in src/lib/aktiviteter.ts.
+# - With "merge" on (just below), whatever a form does not mention stays in the file as it was (the menu in site.json,
+#   for one). Lists are the exception: a list is written exactly as the form has it, so every field of a list item must be listed here.
+# - A photo is stored as its place in the project ("/src/assets/..."), which is how the build finds it (src/lib/bilder.ts).
+# - A list written as "list: { ... }" must include "collapsible", or the tool rejects this whole file.
+
+settings:
+  content:
+    merge: true
+
+# Photos: all of src/assets/. Uploaded files get plain names (no spaces, no æøå).
+media:
+  input: src/assets
+  output: /src/assets
+  extensions: [jpg, jpeg, png, webp]
+  rename: safe
+
+# Fields used in several forms
+components:
+  # The point of a photo that must stay in view however it is cropped (src/lib/bilder.ts)
+  fokus:
+    type: object
+    label: Hvor i bildet er menneskene?
+    description: "Bildet beskjæres ulikt på mobil og PC. Punktet du oppgir her, er alltid med i utsnittet. 50 og 50 = midt i bildet."
+    fields:
+      - name: x
+        label: "Fra venstre kant (0 = helt til venstre, 100 = helt til høyre)"
+        type: number
+        default: 50
+        options: { min: 0, max: 100 }
+      - name: y
+        label: "Fra toppen (0 = helt øverst, 100 = helt nederst)"
+        type: number
+        default: 50
+        options: { min: 0, max: 100 }
+  beskrivelse:
+    type: text
+    label: Beskrivelse av bildet
+    description: "For dem som ikke kan se bildet, og for søkemotorer. Én setning: hvem er på bildet, og hva gjør de?"
+    required: true
+
+content:
+  - name: aktiviteter
+    label: Åpent studio og kalender
+    type: file
+    path: src/data/aktiviteter.json
+    format: json
+    fields:
+      - name: studio
+        label: "Åpent studio: dager og klokkeslett"
+        type: object
+        fields:
+          - name: days
+            label: Ukedager
+            type: select
+            required: true
+            options:
+              multiple: true
+              values: [mandag, tirsdag, onsdag, torsdag, fredag, lørdag, søndag]
+          - name: from
+            label: Åpner klokka
+            type: number
+            required: true
+            options: { min: 0, max: 24 }
+          - name: to
+            label: Stenger klokka
+            type: number
+            required: true
+            options: { min: 0, max: 24 }
+      - name: events
+        label: Kurs og arrangementer
+        description: "Vises i kalenderen og under «Hva skjer» på forsiden, fra de legges inn til de er over."
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{title} ({start})"
+        fields:
+          - name: title
+            label: Navn
+            type: string
+            required: true
+          - name: start
+            label: Dato (første dag)
+            type: date
+            required: true
+          - name: end
+            label: Siste dag
+            description: "Bare når det varer i flere dager. Ellers tomt."
+            type: date
+            default: ""
+          - name: time
+            label: Klokkeslett
+            description: "For eksempel 16.30–18. Kan stå tomt."
+            type: string
+          - name: text
+            label: Tekst
+            type: text
+            required: true
+          - name: signup
+            label: "Vis knappen «Meld deg på»"
+            type: boolean
+          - name: replacesStudio
+            label: Erstatter Åpent studio
+            description: "Slå på hvis det ikke er vanlig Åpent studio de dagene arrangementet varer."
+            type: boolean
+          - name: image
+            label: Bilde eller plakat
+            description: "Kan stå tomt. Vises i kalenderen og kan åpnes stort."
+            type: image
+            options:
+              path: src/assets/kalender
+          - name: alt
+            label: Beskrivelse av bildet
+            description: "Må fylles ut når det er et bilde. For dem som ikke kan se det: hva viser bildet, og hvilken tekst står på det?"
+            type: text
+      - name: closed
+        label: Stengte dager
+        description: "Dager Åpent studio er stengt, for eksempel juleferie. Helligdager trenger du ikke å legge inn; dem regner nettsiden ut selv."
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{start}: {why}"
+        fields:
+          - name: start
+            label: Første dag
+            type: date
+            required: true
+          - name: end
+            label: Siste dag
+            description: "Tomt = bare én dag."
+            type: date
+            default: ""
+          - name: why
+            label: Grunn
+            description: "Vises som «Stengt: juleferie». Kan stå tomt."
+            type: string
+
+  - name: kurs
+    label: "Kurs: åpent for påmelding?"
+    type: file
+    path: src/data/kurs.json
+    format: json
+    fields:
+      - name: open
+        label: Et kurs er åpent for påmelding
+        description: "Av: forsiden sier «Neste kurs fremkalles snart» og har knappen «Gi meg beskjed om neste kurs». På: forsiden viser kursets navn og dato og har knappen «Meld deg på»."
+        type: boolean
+      - name: name
+        label: Kursets navn
+        description: "For eksempel Vinterferiekurs. Må fylles ut når kurset er åpent."
+        type: string
+      - name: when
+        label: Når
+        description: "For eksempel 22.–26. februar. Må fylles ut når kurset er åpent."
+        type: string
+
+  - name: hjem
+    label: "Forsiden: bildene"
+    type: file
+    path: src/data/hjem.json
+    format: json
+    fields:
+      - name: poster
+        label: Plakaten (øverst på forsiden)
+        type: object
+        fields:
+          - { name: image, label: Bilde, type: image, required: true }
+          - { name: alt, component: beskrivelse }
+          - { name: focus, component: fokus }
+      - name: studio
+        label: "Åpent studio: bakgrunnsbildet"
+        description: "Bildet ligger mørkt bak teksten."
+        type: object
+        fields:
+          - { name: image, label: Bilde, type: image, required: true }
+          - { name: focus, component: fokus }
+      - name: steps
+        label: "Kurs: de fem stegene"
+        description: "Oppsettet er laget for akkurat fem steg."
+        type: object
+        list:
+          min: 5
+          max: 5
+          collapsible:
+            collapsed: true
+            summary: "{index}. {name}"
+        fields:
+          - { name: name, label: Navn på steget, type: string, required: true }
+          - { name: image, label: Bilde, type: image, required: true, options: { path: src/assets/kurs } }
+          - { name: alt, component: beskrivelse }
+          - { name: focus, component: fokus }
+      - name: who
+        label: Hvem du møter her
+        type: object
+        fields:
+          - { name: image, label: Bilde, type: image, required: true }
+          - { name: alt, component: beskrivelse }
+          - { name: focus, component: fokus }
+
+  - name: filmer
+    label: Filmer
+    description: "Tekstene til filmene på forsiden. En ny film trenger filmfiler og må legges inn av den som passer på koden."
+    type: file
+    path: src/data/filmer.json
+    format: json
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{title}"
+    fields:
+      - name: slug
+        label: Filnavn
+        description: "Filmfilene heter dette. Kan ikke endres her."
+        type: string
+        readonly: true
+      - { name: title, label: Tittel, type: string, required: true }
+      - name: kind
+        label: Type
+        description: "For eksempel Kortfilm eller Reklamefilm."
+        type: string
+        required: true
+      - { name: year, label: År, type: number, required: true }
+      - name: director
+        label: Regi
+        description: "Kan stå tomt. Vises som «Regi: …»."
+        type: string
+      - { name: text, label: Omtale, type: text, required: true }
+
+  - name: om-oss
+    label: Om oss
+    type: file
+    path: src/data/om-oss.json
+    format: json
+    fields:
+      - { name: mission, label: Oppdrag, type: text, required: true }
+      - { name: vision, label: Visjon, type: text, required: true }
+      - name: photo
+        label: Bildet bak Oppdrag og Visjon
+        type: object
+        fields:
+          - { name: image, label: Bilde, type: image, required: true }
+          - { name: focus, component: fokus }
+      - name: team
+        label: Teamet
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{name}"
+        fields:
+          - { name: name, label: Navn, type: string, required: true }
+          - { name: role, label: Rolle, type: string, required: true }
+          - name: email
+            label: E-post
+            description: "Kan stå tomt. Vises på siden når den er fylt ut."
+            type: string
+          - { name: text, label: Kort om personen, type: text, required: true }
+          - name: photo
+            label: Portrett
+            description: "Ansiktet mot kameraet, minst 800 piksler bredt."
+            type: image
+            required: true
+            options:
+              path: src/assets/team
+          - name: face
+            label: Ansiktet i portrettet
+            description: "Filmstripen på siden klipper tre utsnitt rundt ansiktet. Mål i prosent av bildet (0–100). Et nytt portrett trenger nye tall."
+            type: object
+            fields:
+              - name: x
+                label: "Midt i ansiktet (omtrent nesetippen): fra venstre kant"
+                type: number
+                required: true
+                options: { min: 0, max: 100, step: any }
+              - name: y
+                label: "Midt i ansiktet (omtrent nesetippen): fra toppen"
+                type: number
+                required: true
+                options: { min: 0, max: 100, step: any }
+              - name: d
+                label: "Avstanden fra øynene til haka, i prosent av bildets høyde"
+                type: number
+                required: true
+                options: { min: 1, max: 100, step: any }
+          - name: lit
+            label: Utsnittet som lyser, midt i filmstripen
+            type: select
+            required: true
+            options:
+              values:
+                - { value: wide, label: Vidt }
+                - { value: medium, label: Halvnært }
+                - { value: close, label: Nært }
+      - name: board
+        label: Styret
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{role}: {name}"
+        fields:
+          - { name: role, label: Verv, type: string, required: true }
+          - { name: name, label: Navn, type: string, required: true }
+
+  - name: site
+    label: Kontakt og adresse
+    type: file
+    path: src/data/site.json
+    format: json
+    fields:
+      - name: description
+        label: Kort tekst om FilmLab Ung
+        description: "Vises i søkeresultater og når noen deler en lenke til nettsiden. Omtrent 160 tegn."
+        type: text
+        required: true
+      - name: place
+        label: Besøksadresse
+        type: object
+        fields:
+          - { name: name, label: Sted, type: string, required: true }
+          - { name: address, label: Adresse, type: string, required: true }
+          - name: map
+            label: Lenke til kartet
+            description: "Åpnes når noen trykker på adressen. Må byttes hvis adressen endres."
+            type: string
+            required: true
+      - name: phone
+        label: Telefon
+        description: "Bare sifrene, uten +47. For eksempel 465 88 809."
+        type: string
+        required: true
+        pattern:
+          regex: "^[0-9 ]+$"
+          message: "Bare sifre og mellomrom"
+      - name: email
+        label: E-post
+        description: "Brukes i alle lenker som sender e-post, og i skjemaet «Gi meg beskjed om neste kurs»."
+        type: string
+        required: true
+      - name: social
+        label: Sosiale medier
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{text}"
+        fields:
+          - { name: text, label: Navn, type: string, required: true }
+          - { name: href, label: Lenke, type: string, required: true }
