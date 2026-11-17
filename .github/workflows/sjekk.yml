@@ -1,5 +1,10 @@
 # Runs the automatic checks (README, "The automatic checks") on GitHub's machines every time code is pushed,
 # and marks the commit with a green tick or a red cross. The same checks run on the Mac before every upload (`npm run deploy`).
+#
+# On main, when every check has passed, the site is then uploaded to Cloudflare. That is how a change saved in the editing
+# tool (.pages.yml) reaches the site with nobody at a Mac, and why a change that breaks a check never goes live.
+# The upload needs two secrets, set on GitHub under Settings → Secrets and variables → Actions:
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (README, "The editing tool"). Without them the upload step is skipped.
 name: Sjekk
 
 on: push
@@ -7,10 +12,17 @@ on: push
 permissions:
   contents: read
 
+# Two saves close together: the older run steps aside, and the newest is the one that gets published
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sjekk:
     runs-on: ubuntu-latest   # comes with Google Chrome, which the checks use
     timeout-minutes: 10
+    env:
+      CAN_PUBLISH: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,3 +31,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Publiser
+        if: github.ref == 'refs/heads/main' && env.CAN_PUBLISH == 'true'
+        run: npx wrangler deploy
+        env:   # the secrets are handed to this step only
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
