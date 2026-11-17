@@ -40,7 +40,17 @@ const here = Astro.url.pathname;
     view-transition-name: bar; }   /* stays still while the page under it changes (see "Changing page" in global.css) */
   .wrap { height: var(--bar); display: flex; align-items: center; gap: 12px; }
   .logo { margin-right: auto; }
-  .btn { font-size: .875rem; padding: .7em .85em; }
+  .btn { font-size: .875rem; padding: .7em .85em; white-space: nowrap; }
+  .menu { flex-shrink: 0; }   /* the three-line button keeps its full 44 px tap area */
+
+  /* The smallest phones (320 wide): logo, button and menu need about 40 px more than there is, so everything tightens a little */
+  @media (max-width: 359px) {
+    .wrap { gap: 8px; }
+    .logo { gap: 6px; }
+    .logo img { width: 28px; }
+    .word { font-size: 1.1875rem; }
+    .btn { padding-inline: .65em; }
+  }
 
   /* Menu links: narrow capitals; the page you're on in orange */
   .nav ul { list-style: none; margin: 0; padding: 0; }
