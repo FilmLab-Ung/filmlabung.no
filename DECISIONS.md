@@ -2,6 +2,18 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-17: film quality
+
+The films looked blocky and soft. Measured: the web copies had 10–25 times less data per second than the originals (the whole films 1–2.4 Mbit/s at 1080p, where 5–8 is usual), and on an upright phone the 960×540 loop was cut to its middle and blown up about four times.
+
+| Decision | Why |
+|---|---|
+| Every film file is made again from the originals, by quality (`-crf`) with a cap for the busiest scenes, not squeezed to a fixed size | A calm, dark film stays small by itself (Et fordømt liv: 38 MB), a busy one gets what it needs (Fiskebolle: 104 MB). Measured against the originals (SSIM, 1 = identical) Fiskebolle went from 0.927 to 0.982 |
+| The whole films are kept in Cloudflare's file storage (R2) and handed out by a few lines of code (`worker.ts`), at `/film/…` | At this quality they are 26–104 MB, and Cloudflare refuses static files over 25 MB. R2 is on the same account, free up to 10 GB, with no charge for watching. Same address as the site, so nothing changes at launch. YouTube or Vimeo would bring adverts, tracking and a cookie notice |
+| The whole films are no longer in the repository | Large film files make every copy of the repository heavy; they are uploaded to R2 once |
+| The loops for screens held upright are cut upright (720×1280) from the original | The phone gets the part of the picture it shows, at full sharpness, instead of a middle strip blown up four times. Chosen by the screen's shape (`orientation: portrait`), not its width, so a phone on its side or a narrow window gets the wide loop |
+| Limits raised: loops 2.5 MB upright, 5 MB wide; top film 5 MB phones, 15 MB wide | The old ones (0.6 / 1 / 2.5 / 7 MB) were what kept the films blocky. None of it loads before the visitor scrolls to it; a phone that scrolls through all three films now downloads about 4.5 MB more than before |
+
 ## 2026-11-17: the editing tool
 
 | Decision | Why |
@@ -163,4 +175,4 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 - Every page on a phone, before scrolling, not counting film: at most 300 kB as sent. Today (2026-11-17): Hjem 165 kB, Om oss 276 kB, the other pages 65–86 kB. Held by `npm run check`.
 - Every page works with the keyboard alone and shows a clear focus outline.
 - Motion is switched off for visitors who ask their device to reduce it.
-- No film file is downloaded before the visitor scrolls to it. Silent loops: at most 0.6 MB on phones, 1 MB on wide screens.
+- No film file is downloaded before the visitor scrolls to it. Silent loops: at most 2.5 MB upright, 5 MB wide (raised 2026-11-17; see "Film quality").

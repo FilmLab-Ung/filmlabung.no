@@ -43,7 +43,8 @@ Needs Node 22.23.4 or newer.
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are (`_headers`, the icon) |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
-| `public/video/` | The film files. Cloudflare refuses any file over 25 MB |
+| `public/video/` | The silent films: the top film and the loops behind the films' texts. Cloudflare refuses any file here over 25 MB |
+| `worker.ts` | The only code that runs on Cloudflare: hands out the whole films ("Se hele filmen", at `/film/…`) from R2 storage, the bucket `filmlabung-filmer`. They are too big for `public/`. On the Mac (`npm run preview`, the checks) that storage is empty, so the whole films only play on the real site |
 | `checks/` | The automatic checks: links, accessibility, weight. Settings in `playwright.config.ts` |
 | `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
@@ -112,8 +113,21 @@ A photo that is named but not there stops the build, so nothing is published unt
 ## Adding a film
 
 1. Pick a short name without spaces, e.g. `min_film`.
-2. Put four files in place: `public/video/min_film.mp4` (the whole film, under 25 MB), `public/video/min_film_loop.mp4` and `min_film_loop_mobil.mp4` (a few silent seconds, 720p and 540p, under 1 MB and 0.6 MB), and `src/assets/film/min_film.jpg` (a still picture).
-3. Add the film to `src/data/filmer.json` with that name as its `slug`. `director` is optional.
+2. Make three files from the best original there is (never from a copy that was already made smaller), with ffmpeg. `START` and `LENGTH` (seconds) pick the few silent seconds that play behind the text; `X` places the upright phone cut: 0 = left edge, 0.5 = middle, 1 = right edge.
+   ```sh
+   X264="-c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -movflags +faststart"
+   # The whole film, with its sound (if the sound is not AAC, use -c:a aac -b:a 192k)
+   ffmpeg -i original.mp4 -vf scale=1920:1080:flags=lanczos $X264 -crf 20 -maxrate 8M -bufsize 16M -c:a copy min_film.mp4
+   # The loop, wide screens
+   ffmpeg -ss START -i original.mp4 -t LENGTH -an -vf scale=1920:1080:flags=lanczos $X264 -crf 22 -maxrate 4M -bufsize 8M public/video/min_film_loop.mp4
+   # The loop, screens held upright
+   ffmpeg -ss START -i original.mp4 -t LENGTH -an -vf "crop=ih*9/16:ih:(iw-ih*9/16)*X:0,scale=720:1280:flags=lanczos,setsar=1" $X264 -crf 23 -maxrate 2M -bufsize 4M public/video/min_film_loop_mobil.mp4
+   ```
+   `-crf` sets the quality (lower = better and bigger); `-maxrate` caps the busiest scenes. Watch the loops at phone size before using them.
+3. Put the whole film in R2 storage (it is not kept in the repository): `npx wrangler r2 object put filmlabung-filmer/min_film.mp4 --file min_film.mp4 --content-type video/mp4 --remote`
+4. Put a still picture in `src/assets/film/min_film.jpg`, and add the film to `src/data/filmer.json` with that name as its `slug`. `director` is optional.
+
+Today's files were made this way on 2026-11-17 from the originals in the project's media folder (`VIDEO_FOTO/ORIGINAL_VIDEO/`). Loops: `fiskebolle` START 102.019, LENGTH 8.008, X 0.5; `fordomt_liv` 24.024, 4.004, X 0.45 (keeps the plate and the subtitle); `ukm_reklame` 0, 8.008, X 0.5. The top film is `INTROVIDEO.mp4` without the stretch between its frames 666 and 1174 (60 frames a second), made at 30 frames a second: `-vf "select='lt(n\,666)+gte(n\,1175)',setpts=N/60/TB,fps=30,scale=…"`, 1920×1080 at `-crf 21 -maxrate 6M -bufsize 12M` and 1280×720 at `-crf 22 -maxrate 2.5M -bufsize 5M`, no sound.
 
 ## Adding an event or a closed period
 

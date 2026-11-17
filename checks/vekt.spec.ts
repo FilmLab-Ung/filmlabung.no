@@ -10,12 +10,13 @@ const limits = {
   firstScreen: 300 * KB,   // a page on a phone before any scrolling, as sent over the network; films are not counted, none may be fetched yet
   anyFile: 25 * MB,        // Cloudflare refuses bigger files
 };
-// Film files in public/video/, by the end of their names
+// Film files in public/video/, by the end of their names. Set 2026-11-17 a little above the files made then (README, "Adding a film"):
+// the earlier limits (0.6 / 1 / 2.5 / 7 MB) kept the films visibly blocky. The whole films are in R2 storage, not here.
 const films = {
-  '_loop_mobil.mp4': 0.6 * MB,   // the silent loop behind a film's text, phones
-  '_loop.mp4': 1 * MB,           // the same, wide screens
-  'intro_720.mp4': 2.5 * MB,     // the top film, phones. Today's size; aim for 1.5 MB when the new film is cut
-  'intro_1080.mp4': 7 * MB,      // the top film, wide screens. Today's size
+  '_loop_mobil.mp4': 2.5 * MB,   // the silent loop behind a film's text, screens held upright (today 0.4–2.1 MB)
+  '_loop.mp4': 5 * MB,           // the same, wide screens (today 0.9–4.3 MB)
+  'intro_720.mp4': 5 * MB,       // the top film, phones (today 4.5 MB)
+  'intro_1080.mp4': 15 * MB,     // the top film, wide screens (today 13.5 MB)
 };
 
 // A phone the size of a Samsung Galaxy S23
