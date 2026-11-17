@@ -55,6 +55,12 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
 
   // "Se hele filmen": the whole film, with sound and the browser's own controls, takes over the film's screen. "Lukk" brings the text back.
   // The film pauses if the visitor scrolls away from it.
+  // The phone's back button closes the film instead of leaving the page: opening a film adds one step to the browser's history
+  // (same address), and going back over that step closes it and returns to where "Se hele filmen" was tapped. "Lukk" closes it where
+  // it is and takes the same step back, so the history is left as it was found. The scrolling is done here, not by the browser
+  // (scrollRestoration), as the browser would also scroll on "Lukk", and to the wrong film if a second one was opened meanwhile.
+  let shut: ((back?: boolean) => void) | undefined;   // closes the film that is open, if one is
+  addEventListener('popstate', () => { if (history.state?.film) return; shut?.(true); history.scrollRestoration = 'auto'; });
   for (const box of strips) {
     const link = box.querySelector<HTMLAnchorElement>('.watch')!, close = box.querySelector<HTMLButtonElement>('.close')!;
     let film: HTMLVideoElement | undefined;
@@ -62,11 +68,15 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
     link.addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // "open in a new tab" still works
       e.preventDefault();
+      if (shut) shut();   // another film already open: it closes, and its history step is reused
+      else { history.scrollRestoration = 'manual'; history.pushState({ film: true }, ''); }
+      const y = scrollY;
       film = Object.assign(document.createElement('video'), { className: 'full', src: link.href, controls: true, autoplay: true, playsInline: true });
       film.setAttribute('aria-label', box.querySelector('h3')!.textContent!);
       box.append(film); set(true); close.focus();
+      shut = back => { film?.remove(); film = shut = undefined; set(false); link.focus({ preventScroll: true }); if (back) scrollTo({ top: y }); };
     });
-    close.addEventListener('click', () => { film?.remove(); set(false); link.focus(); });
+    close.addEventListener('click', () => { shut?.(); if (history.state?.film) history.back(); });
     new IntersectionObserver(([e]) => { if (!e.isIntersecting) film?.pause(); }).observe(box);
   }
 
