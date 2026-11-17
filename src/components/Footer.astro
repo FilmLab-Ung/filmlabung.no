@@ -4,6 +4,14 @@ import symbol from '../assets/symbol.svg';
 import site from '../data/site.json';
 import { akt } from '../lib/innhold';
 import { DAYS, hours } from '../lib/aktiviteter';
+// Social links: the platform's logo in a thin ring, like NFFTY's footer. The logos are from Simple Icons (simpleicons.org,
+// public domain), one colour; Facebook is the bare "f" cut from its round logo, as on NFFTY. A platform added in the
+// editing tool that has no logo here shows as its name instead.
+import Instagram from '../assets/sosiale/instagram.svg';
+import YouTube from '../assets/sosiale/youtube.svg';
+import Facebook from '../assets/sosiale/facebook.svg';
+import TikTok from '../assets/sosiale/tiktok.svg';
+const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube: YouTube, facebook: Facebook, tiktok: TikTok };
 ---
 <footer class="foot">
   <div class="wrap grid">
@@ -24,7 +32,12 @@ import { DAYS, hours } from '../lib/aktiviteter';
       <span><a class="lk" href={`tel:+47${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></span>
       <span><a class="lk" href={`mailto:${site.email}`}>{site.email}</a></span>
       <ul class="social">
-        {site.social.map(({ text, href }) => <li><a class="lk" href={href} target="_blank" rel="noopener">{text}</a></li>)}
+        {site.social.map(({ text, href }) => {
+          const Logo = LOGOS[text.trim().toLowerCase()];
+          return <li>{Logo
+            ? <a class="ring" href={href} target="_blank" rel="noopener" aria-label={text}><Logo aria-hidden="true" /></a>
+            : <a class="lk" href={href} target="_blank" rel="noopener">{text}</a>}</li>;
+        })}
       </ul>
     </address>
     <p class="legal">
@@ -40,7 +53,10 @@ import { DAYS, hours } from '../lib/aktiviteter';
   .grid { display: grid; gap: 32px; }
   address { font-style: normal; display: grid; gap: 4px; align-content: start; }
   .lbl { margin-bottom: 8px; }
-  .social { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .social { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .ring { display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid; border-radius: 50%; color: var(--white); transition: color .15s; }
+  .ring:hover { color: var(--orange); }
+  .ring :global(svg) { width: 21px; height: 21px; fill: currentColor; }
   .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; border-top: 1px solid var(--line); padding-top: 14px; font-size: .8125rem; color: var(--grey); }
   .legal > * { padding-block: 6px; }   /* room for a finger */
   @media (min-width: 900px) { .grid { grid-template-columns: 1.1fr 1fr 1fr; column-gap: 40px; } }
