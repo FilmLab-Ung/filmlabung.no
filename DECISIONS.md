@@ -13,6 +13,10 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | The phone's back button closes a whole film instead of leaving Hjem | Opening a film adds one step to the browser's history; "Lukk" takes it back out |
 | Social links are logos in thin rings, centred under the footer logo (like NFFTY) | Read faster than names and fit on one line; drawings in the page, so nothing loads from the platforms |
 | The footer logo is desktop-sized on phones too | It is then wider than the row of rings, so it keeps to the left edge with the rest of the footer |
+| Social rings: 44 px, dim grey ring, white logo, spread across exactly the logo's width | At 48 px in full white, a little narrower than the logo, they competed with it and looked slightly off |
+| Supporters' logos link to the supporters' own websites, each address checked by hand | Usual courtesy to funders; kulturkammeret.no and sparebankstiftelsen.no turned out to be OTHER organisations (Oslo; DNB) |
+| On phones the supporters' logos sit in a grid of three at 70% size | The band took two-thirds of a phone screen (570 px, now 420) in ragged rows |
+| Kulturtanken, Bufdir and Agder Sparebank are shown all white | Dark on black, they could hardly be seen; stopgap until we have their logos for dark backgrounds |
 
 ## 2026-11-17: film quality
 
