@@ -12,7 +12,7 @@
     {
       "name": "Rawad Ajameah",
       "role": "Daglig leder · Journalist · Filmskaper",
-      "email": "",
+      "email": "rawad.ajameah@arendal.kommune.no",
       "text": "Journalist og dokumentarfilmskaper, med master i film- og videoproduksjon fra NTNU. Rawad startet FilmLab Ung og er den du oftest møter i studio.",
       "photo": "/src/assets/team/rawad.jpg",
       "face": {
@@ -24,9 +24,9 @@
     },
     {
       "name": "Bilge Yaldiz",
-      "role": "Multimediedesign",
-      "email": "",
-      "text": "Jobber med design, foto og grafikk. Hjelper deg med alt fra plakaten til filmen din til tekstene som ruller til slutt.",
+      "role": "Markedsføring og medieproduksjon",
+      "email": "zeynepalli89@gmail.com",
+      "text": "Jobber med foto, video, grafisk design, nettside og sosiale medier. Bidrar med kreativ innholdsproduksjon, redigering og publisering.",
       "photo": "/src/assets/team/bilge.jpg",
       "face": {
         "x": 43,
@@ -38,7 +38,7 @@
     {
       "name": "Eirik Arthur Hansen",
       "role": "Filmskaper og veileder",
-      "email": "",
+      "email": "eirik.arthur.hansen@gmail.com",
       "text": "Veileder på kursene og i Åpent studio. Kan kamera, lys og klipp, og viser deg gjerne én gang til.",
       "photo": "/src/assets/team/eirik.jpg",
       "face": {
