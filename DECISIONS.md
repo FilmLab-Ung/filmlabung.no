@@ -7,6 +7,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | Decision | Why |
 |---|---|
 | On wide screens a person's e-mail sits under their role, not above their text | The way to reach someone belongs with their name, where it already sat on phones; the right column holds only the text |
+| A phone number per person can be added in the editing tool (Om oss → Teamet); it shows under the e-mail, in the same quiet style | In case the team wants their numbers on the page; empty until someone fills it in. The form takes only eight digits (spaces allowed), so "47 …" can't slip in as it once did with the footer's number; the site adds +47 to the call link. The contact lines are an `<address>`, the element for a person's contact details |
 | The e-mail is a quiet line on every screen: grey, smaller, regular weight, 16px under the role (on phones 20px above the text) | In white and bold it competed with the name. Grey and smaller is how the page already gives contact details (the supporters' line); name, role and e-mail read as one block, like a credit. The faint underline still marks it as a link |
 
 ## 2026-11-19: the new top film

@@ -1,6 +1,6 @@
 ---
 // Om oss: the team. Each person is a strip of 35 mm film: five frames cut from one portrait (wide, medium, close-up),
-// the lit one in the middle. People, texts and portraits: "team" in src/data/om-oss.json.
+// the lit one in the middle. People, texts and portraits: "team" in src/data/om-oss.json. E-mail and phone show when filled in.
 //
 // Adding a person means measuring the face in the portrait by hand, in percent of the photo's width and height:
 //   face.x, face.y = the point midway between the eyes and the chin;  face.d = the distance from eyes to chin
@@ -25,7 +25,8 @@ const crop = ({ width, height }: ImageMetadata, face: { x: number; y: number; d:
   return `--s:${s.toFixed(3)};--l:${clamp(tx - x * s, 1 - s).toFixed(3)};--t:${clamp(ty - y * s * hr, 1 - s * hr).toFixed(3)}`;
 };
 
-const people = om.team.map((p, i) => {
+type Person = (typeof om.team)[number] & { email?: string; phone?: string };   // the editing tool leaves out what is empty
+const people = (om.team as Person[]).map((p, i) => {
   const photo = file(p.photo), lit = Math.max(0, NAMES.indexOf(p.lit));
   const [a, b] = [0, 1, 2].filter(k => k !== lit);
   // the lit frame in the middle, the other two framings mirrored either side, so no two neighbours are the same
@@ -55,7 +56,12 @@ const people = om.team.map((p, i) => {
         <p class="role">{p.role}</p>
       </div>
       <div class="about">
-        {p.email && <p class="mail"><a class="lk" href={`mailto:${p.email}`}>{p.email}</a></p>}
+        {(p.email || p.phone) && (
+          <address class="contact">
+            {p.email && <a class="lk" href={`mailto:${p.email}`}>{p.email}</a>}
+            {p.phone && <a class="lk" href={`tel:+47${p.phone.replace(/\s/g, '')}`}>{p.phone.trim()}</a>}
+          </address>
+        )}
         <p class="bio">{p.text}</p>
       </div>
     </article>
@@ -87,17 +93,18 @@ const people = om.team.map((p, i) => {
   h3 { margin: 0; font: 900 2.75rem/.88 var(--display); text-transform: uppercase; text-shadow: 0 2px 18px rgb(0 0 0 / .6); }
   .about { display: grid; gap: 20px; margin-top: 16px; }
   .role { font: 600 .875rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .22em; color: var(--orange); }
-  .mail { font-size: .875rem; color: var(--grey); }   /* a quiet line under the role, like a credit */
-  .mail .lk { font-weight: 400; }
+  /* How to reach them: quiet lines under the role, like a credit. <address> = contact details for its article, the person */
+  .contact { display: grid; justify-items: start; gap: 4px; font-style: normal; font-size: .875rem; color: var(--grey); }
+  .contact .lk { font-weight: 400; }
   .bio { max-width: 36ch; color: rgb(244 244 240 / .88); line-height: 1.55; }
 
   @media (min-width: 900px) {
     .team { padding-block: 40px 120px; gap: 96px; }
     .hl { font-size: 8.5rem; }
     .hl span { display: inline; }
-    /* Name, role and e-mail on the left, the surname on its own line; who they are on the right.
-       The e-mail and the text leave their box (display: contents) and take their own places. Rows: the strip, name and role,
-       the e-mail, and the rest (1fr, so a long text grows down there instead of pushing the e-mail away from the role). */
+    /* Name, role and contact details on the left, the surname on its own line; who they are on the right.
+       The contact details and the text leave their box (display: contents) and take their own places. Rows: the strip, name
+       and role, the contact details, and the rest (1fr, so a long text grows down there instead of pushing them away from the role). */
     .person { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 72px; }
     .strip { grid-column: 1 / -1; --hole: 10px; padding-block: 40px; }
     .strip::before, .strip::after { background: repeating-linear-gradient(90deg, transparent 0 10px, var(--black) 10px 24px, transparent 24px 34px); }
@@ -110,7 +117,7 @@ const people = om.team.map((p, i) => {
     h3 { font-size: 6rem; }
     h3 span { display: block; }
     .about { display: contents; }
-    .mail { grid-area: 3 / 1; margin-top: 10px; }
+    .contact { grid-area: 3 / 1; margin-top: 10px; }
     .bio { grid-area: 2 / 2 / -1; margin-top: 32px; font-size: 1.1875rem; }
   }
 </style>

@@ -263,6 +263,13 @@ content:
             label: E-post
             description: "Kan stå tomt. Vises på siden når den er fylt ut."
             type: string
+          - name: phone
+            label: Telefon
+            description: "Kan stå tomt. Vises på siden under e-posten når det er fylt ut. Åtte sifre, uten +47, for eksempel 465 88 809."
+            type: string
+            pattern:
+              regex: "^( *([0-9] *){8})?$"
+              message: "Åtte sifre, uten +47 (mellomrom går fint)"
           - { name: text, label: Kort om personen, type: text, required: true }
           - name: photo
             label: Portrett
