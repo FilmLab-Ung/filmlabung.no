@@ -6,8 +6,8 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 
 | Decision | Why |
 |---|---|
-| On wide screens a person's e-mail sits under their role, not above their text | The way to reach someone belongs with their name, where it already sat on phones; the right column holds only the text. Phones are unchanged |
-| There it is a quiet line: grey, smaller, regular weight, close under the role | In white and bold it competed with the name. Grey and smaller is how the page already gives contact details (the supporters' line); name, role and e-mail read as one block, like a credit. The faint underline still marks it as a link |
+| On wide screens a person's e-mail sits under their role, not above their text | The way to reach someone belongs with their name, where it already sat on phones; the right column holds only the text |
+| The e-mail is a quiet line on every screen: grey, smaller, regular weight, 16px under the role (on phones 20px above the text) | In white and bold it competed with the name. Grey and smaller is how the page already gives contact details (the supporters' line); name, role and e-mail read as one block, like a credit. The faint underline still marks it as a link |
 
 ## 2026-11-19: the new top film
 
