@@ -2,6 +2,16 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-19: the new top film
+
+| Decision | Why |
+|---|---|
+| The top film is the team's own, shot for the site (20 s) | It shows real work: costumes, make-up, filming, editing, a shoot outside |
+| The whole film repeats, logo opening included | Chosen over playing the opening only once. That was tried and left out: it needs a host that sends part of a file on request, and Cloudflare's static files don't (checked 2026-11-19) |
+| The logo opening in colour, the rest in black and white with a little more contrast | The orange logo stands out as a title card, and on wide screens "Har du en idé?" and its orange button read more clearly over grey. All colour is one setting away (README, "Adding a film") |
+| No text cards in the film, unlike the old one | They clashed with "Har du en idé?" on wide screens, were tiny on phones, came in any order on a loop, and could not be read by screen readers or changed in the editing tool. The page says it in real text |
+| 25 frames a second, from the 50 it was shot at | Every second frame, so the motion stays even (30 from 50 would stutter), and lighter than 50 |
+
 ## 2026-11-17: after the first phone check
 
 | Decision | Why |

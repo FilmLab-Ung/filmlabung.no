@@ -127,7 +127,12 @@ A photo that is named but not there stops the build, so nothing is published unt
    `-crf` sets the quality (lower = better and bigger); `-maxrate` caps the busiest scenes; `2Bk` means twice B (`-maxrate 12400k` for 6200). Watch the loops at phone size before using them. A long, busy film loses quality to the 25 MB limit; Fiskebolle (2½ minutes) is the case today (DECISIONS, "Film quality").
 3. Put a still picture in `src/assets/film/min_film.jpg`, and add the film to `src/data/filmer.json` with that name as its `slug`. `director` is optional.
 
-Today's files were made this way on 2026-11-17 from the originals in the project's media folder (`VIDEO_FOTO/ORIGINAL_VIDEO/`), except the whole Fiskebolle, which is still the copy from 2026-11-15. Whole films: `ukm_reklame` B 6300, `fordomt_liv` B 1560. Loops: `fiskebolle` START 102.019, LENGTH 8.008, X 0.5; `fordomt_liv` 24.024, 4.004, X 0.45 (keeps the plate and the subtitle); `ukm_reklame` 0, 8.008, X 0.5. The top film is `INTROVIDEO.mp4` without the stretch between its frames 666 and 1174 (60 frames a second), made at 30 frames a second: `-vf "select='lt(n\,666)+gte(n\,1175)',setpts=N/60/TB,fps=30,scale=…"`, 1920×1080 at `-crf 21 -maxrate 6M -bufsize 12M` and 1280×720 at `-crf 22 -maxrate 2.5M -bufsize 5M`, no sound.
+Today's files were made this way on 2026-11-17 from the originals in the project's media folder (`VIDEO_FOTO/ORIGINAL_VIDEO/`), except the whole Fiskebolle, which is still the copy from 2026-11-15. Whole films: `ukm_reklame` B 6300, `fordomt_liv` B 1560. Loops: `fiskebolle` START 102.019, LENGTH 8.008, X 0.5; `fordomt_liv` 24.024, 4.004, X 0.45 (keeps the plate and the subtitle); `ukm_reklame` 0, 8.008, X 0.5. The top film (made 2026-11-19) is `VIDEO_FOTO/TOPVIDEO.mp4`, the team's own (4K, 50 frames a second), repeated whole: the logo opening in colour, everything from the first cut (2.62 s) in black and white with a little more contrast, at 25 frames a second (every second frame):
+```sh
+VF="select='not(mod(n\,2))',setpts=N/25/TB,scale=1920:1080:flags=lanczos,eq=saturation=0:contrast=1.12:enable='gte(t\,2.63)'"
+ffmpeg -i TOPVIDEO.mp4 -an -vf "$VF" -r 25 $X264 -crf 21 -maxrate 6M -bufsize 12M public/video/intro_1080.mp4
+```
+and the same at `scale=1280:720` with `-crf 22 -maxrate 2.5M -bufsize 5M` for `intro_720.mp4`. Its still, `src/assets/film/intro.jpg`, is the frame at 14.9 s (the editing suite) with the same `eq`. For a top film all in colour, leave out the `eq` part; for one with a different opening, change `2.63` to just before its first cut.
 
 ## Adding an event or a closed period
 
