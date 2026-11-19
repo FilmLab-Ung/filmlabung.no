@@ -7,7 +7,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | Decision | Why |
 |---|---|
 | Personvern is approved (Rawad): only he reads post@, and a "beskjed om neste kurs" is deleted after 12 months at the latest | The draft note and the yellow gaps don't belong on the live site |
-| Under 15, a guardian must say yes before the short form is sent; the form and Personvern both say so | The age for giving your own consent online is 13 today and is expected to become 15. Writing 15 now means nobody has to remember to change it later |
+| Under 15, a guardian must say yes before the short form is sent: said in Personvern only, not on the form | Not required by law (checked 2026-11-19): the age limit in personopplysningsloven § 5 (13 today, 15 proposed) covers online services that are paid for or run on ads, and this site is neither. Kept in Personvern as a careful choice, left off the form so it doesn't put off 13–14-year-olds. The full sign-up form will settle consent properly |
 | Personvern also names what Cloudflare sees when someone visits (IP address, browser) and that it is an American company | Every visit passes through Cloudflare, so the page should say so, even though we use none of it |
 
 ## 2026-11-19: the pause buttons
