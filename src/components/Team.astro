@@ -55,7 +55,7 @@ const people = om.team.map((p, i) => {
         <p class="role">{p.role}</p>
       </div>
       <div class="about">
-        {p.email && <p><a class="lk" href={`mailto:${p.email}`}>{p.email}</a></p>}
+        {p.email && <p class="mail"><a class="lk" href={`mailto:${p.email}`}>{p.email}</a></p>}
         <p class="bio">{p.text}</p>
       </div>
     </article>
@@ -93,8 +93,10 @@ const people = om.team.map((p, i) => {
     .team { padding-block: 40px 120px; gap: 96px; }
     .hl { font-size: 8.5rem; }
     .hl span { display: inline; }
-    /* Name and role on the left, the surname on its own line; who they are on the right */
-    .person { grid-template-columns: 1fr 1fr; column-gap: 72px; }
+    /* Name, role and e-mail on the left, the surname on its own line; who they are on the right.
+       The e-mail and the text leave their box (display: contents) and take their own places. Rows: the strip, name and role,
+       the e-mail, and the rest (1fr, so a long text grows down there instead of pushing the e-mail away from the role). */
+    .person { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 72px; }
     .strip { grid-column: 1 / -1; --hole: 10px; padding-block: 40px; }
     .strip::before, .strip::after { background: repeating-linear-gradient(90deg, transparent 0 10px, var(--black) 10px 24px, transparent 24px 34px); }
     .strip::before { top: 9px; }
@@ -102,10 +104,12 @@ const people = om.team.map((p, i) => {
     .edge { top: 22px; font-size: .75rem; gap: 120px; }
     .frames { gap: 12px; }
     .fr { width: 300px; }
-    .who { margin-top: -88px; }
+    .who { grid-area: 2 / 1; margin-top: -88px; }
     h3 { font-size: 6rem; }
     h3 span { display: block; }
-    .about { margin-top: 32px; }
-    .bio { font-size: 1.1875rem; }
+    .about { display: contents; }
+    .mail { grid-area: 3 / 1; margin-top: 10px; font-size: .875rem; color: var(--grey); }   /* a quiet line under the role, like a credit */
+    .mail .lk { font-weight: 400; }
+    .bio { grid-area: 2 / 2 / -1; margin-top: 32px; font-size: 1.1875rem; }
   }
 </style>
