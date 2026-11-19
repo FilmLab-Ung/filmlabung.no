@@ -22,7 +22,7 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <title>{fullTitle}</title>
   <meta name="description" content={description}>
   {found && <link rel="canonical" href={url}>}
-  <!-- Until launch: keep the test address out of search engines (see also public/_headers) -->
+  <!-- A copy built for any address but filmlabung.no (a test copy) stays out of search engines -->
   {!live && <meta name="robots" content="noindex, nofollow">}
   <!-- The card that shows when someone shares a link to the site (Snapchat, Messenger, iMessage, Facebook …): title, text and
        one picture, public/delebilde.jpg (1200 × 630). The same picture for every page. -->

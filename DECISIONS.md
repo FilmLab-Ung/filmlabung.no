@@ -2,6 +2,16 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-19: the real address
+
+| Decision | Why |
+|---|---|
+| The domain's address book (DNS) moved from Uniweb to Cloudflare; the registration and post@'s mailbox stay at Uniweb | Showing the site on the bare filmlabung.no needs Cloudflare to hold the address book. Cloudflare does not register .no domains, and the mailbox is paid for at Uniweb anyway. The mail lines were copied across and checked letter by letter before the switch |
+| filmlabung.no is connected to the site in `wrangler.jsonc` (a Custom Domain), not by hand in the dashboard | Written in the code, the next developer sees where the site lives, and every upload keeps it so |
+| www.filmlabung.no is sent to filmlabung.no by a redirect rule in Cloudflare, not by code | Cloudflare's own advice. In code, every visit would have to run a script first, which turns free and unlimited static files into counted requests with a daily limit. The rule, the www placeholder and "Always Use HTTPS" are the only parts of the site set in the dashboard; README, "The address", lists them |
+| The test address (workers.dev) and the preview addresses are switched off | One address: a second copy splits search results, and with the "stay away" rule gone it would be listed too. A change is tried on the Mac (`npm run preview`) before it goes live |
+| The "stay away" rule in `public/_headers` is gone (it was the file's only rule); the line in each page stays | Nothing is left to hide. The line follows `site`, so a copy built for a test address still asks search engines to stay away by itself |
+
 ## 2026-11-19: the Iris taken out before launch
 
 | Decision | Why |

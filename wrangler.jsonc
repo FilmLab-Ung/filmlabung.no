@@ -5,5 +5,11 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
-  }
+  },
+  // The site's one address. Cloudflare connects it and makes its certificate at upload; the domain must be "Active" in Cloudflare.
+  // www.filmlabung.no is sent here by a redirect rule in Cloudflare's dashboard, not from here (README, "The address").
+  "routes": [{ "pattern": "filmlabung.no", "custom_domain": true }],
+  // The test address (workers.dev) and the preview address each upload gets are switched off: the site lives at one address.
+  "workers_dev": false,
+  "preview_urls": false
 }

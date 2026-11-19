@@ -1,3 +1,0 @@
-# Until launch: keep the preview address out of search engines. Remove this rule (and the robots line in src/layouts/Base.astro) on launch day.
-/*
-  X-Robots-Tag: noindex, nofollow

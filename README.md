@@ -41,13 +41,13 @@ Needs Node 22.23.4 or newer.
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It opens the visitor's e-mail app; the site stores nothing |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
-| `public/` | Files copied as they are (`_headers`, the icon) |
+| `public/` | Files copied as they are (the icon) |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
 | `public/video/` | The film files: the top film, the whole films and the loops behind the films' texts. Cloudflare refuses any file over 25 MB |
 | `checks/` | The automatic checks: links, accessibility, weight. Settings in `playwright.config.ts` |
 | `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass |
 | `astro.config.mjs` | Site address and the two fonts (served from our own address) |
-| `wrangler.jsonc` | Cloudflare settings |
+| `wrangler.jsonc` | Cloudflare settings: the files to serve, and the site's address |
 
 ## The effects
 
@@ -164,10 +164,23 @@ All three steps can also be done in the editing tool (Om oss → Teamet).
 - Solid orange with a cut corner means "press me". Nothing else looks like that.
 - Keep it lean: remove code when it stops being used.
 
-## On launch day
+## The address
 
-1. In `astro.config.mjs`, change `site` to `https://filmlabung.no`. Link previews and each page's official address then use the real address, and the pages stop asking search engines to stay away.
-2. Remove the `X-Robots-Tag` rule in `public/_headers` (the other place the preview is hidden from search engines).
-3. Share a link to the site in Messenger, Snapchat and iMessage and look at the card. Facebook keeps old cards: its Sharing Debugger (developers.facebook.com/tools/debug) fetches a fresh one.
+The site lives at `https://filmlabung.no` and nowhere else.
 
-Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>` and `approved: false`; neither should be left at launch.
+- **The domain** is registered through Uniweb (renewed once a year). Its address book (DNS) is at Cloudflare. The `post@filmlabung.no` mailbox is at Uniweb.
+- **In the code:** `wrangler.jsonc` connects filmlabung.no to the site; Cloudflare makes the certificate by itself. The test address (workers.dev) and the preview addresses are switched off there. To try a change before it goes live, use `npm run preview` on the Mac.
+- **`site` in `astro.config.mjs`** is the address written into link previews and each page's official address. Set to any other address (a test copy), every page asks search engines to stay away (`src/layouts/Base.astro`).
+
+Set in Cloudflare's dashboard, not in the code:
+
+| What | Where | Why |
+|---|---|---|
+| A redirect rule: `https://www.*` → `https://${1}`, 301, query string kept | Rules → Redirect Rules | Sends www.filmlabung.no to filmlabung.no |
+| The `www` record points to `192.0.2.0`, Proxied | DNS → Records | A placeholder: www only has to reach Cloudflare, where the rule above answers (Cloudflare's own advice) |
+| Always Use HTTPS: on | SSL/TLS → Edge Certificates | Sends `http://` to `https://` |
+| The mail lines: three `MX`, the `TXT` starting `v=spf1`, `rsa1._domainkey`, `ed1._domainkey`, `_dmarc` | DNS → Records | They are post@'s mail, copied from Uniweb. Never change them, and keep them "DNS only": with one wrong, other mail servers refuse our messages |
+
+Sharing a link: try it in Messenger, Snapchat and iMessage and look at the card. Facebook keeps old cards: its Sharing Debugger (developers.facebook.com/tools/debug) fetches a fresh one.
+
+Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>` and `approved: false`; neither belongs on the live site.
