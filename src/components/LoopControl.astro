@@ -5,6 +5,7 @@
 // The page can hold it back by putting data-full or data-covered on the box and sending it a "loopcheck" event (see Films.astro).
 // Visitors who ask their device to reduce motion get the still picture and can start the film themselves.
 // Without the script the button stays hidden and the still picture is what shows.
+// If the browser refuses to play a film by itself (an iPhone saving power, or a file it can't play), its box gets data-refused (used in TopFilm.astro).
 ---
 <button class="ctl toggle" type="button" hidden>
   <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
@@ -16,7 +17,8 @@
   for (const box of document.querySelectorAll<HTMLElement>('[data-loop]')) {
     const film = box.querySelector('video')!, btn = box.querySelector<HTMLButtonElement>('.toggle')!;
     let wanted = !still, seen = false;   // wanted: the visitor hasn't paused it; seen: its box is on screen
-    const run = () => { if (wanted && seen && !box.matches('[data-full], [data-covered]')) film.play().catch(() => {}); else film.pause(); };
+    const refused = (e: DOMException) => { if (e.name !== 'AbortError') box.setAttribute('data-refused', ''); };   // AbortError: a pause came first, no refusal
+    const run = () => { if (wanted && seen && !box.matches('[data-full], [data-covered]')) film.play().catch(refused); else film.pause(); };
     const show = () => {
       box.toggleAttribute('data-playing', !film.paused);
       if (!film.paused) box.setAttribute('data-started', '');

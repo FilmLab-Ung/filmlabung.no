@@ -32,6 +32,11 @@ const poster = await getImage({ src: still, width: 1280, format: 'webp' });
 <style>
   .topfilm { --scr: calc(100svh - var(--bar)); border-top: 1px solid var(--line); }
   .frame { position: relative; background: #000; }
+  /* The film opens on black, so its still would flash up just before the lamp comes on. Where the film plays by itself, the box stays
+     black until it starts. The still stays where it stands in for the film: no scripts, less motion, or a refusal (LoopControl.astro). */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .frame:not([data-started], [data-refused]) video { opacity: 0; }
+  }
   video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: var(--scr); object-fit: cover; }
   .frame :global(.toggle) { right: 12px; top: 12px; min-width: 36px; height: 36px; padding: 0 10px; }
   .frame :global(.toggle svg) { width: 14px; height: 14px; }
