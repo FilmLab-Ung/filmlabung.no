@@ -2,7 +2,7 @@
 layout: ../layouts/Text.astro
 title: Tilgjengelighet
 description: Slik har vi bygget og testet filmlabung.no for at alle skal kunne bruke siden, og hvordan du sier fra hvis noe ikke virker.
-updated: 2026-11-16
+updated: 2026-11-19
 ---
 
 Alle skal kunne bruke filmlabung.no, uansett hvordan de bruker nettet. Vi har bygget siden etter den internasjonale standarden for tilgjengelige nettsider (WCAG 2.2, nivå AA).
@@ -17,7 +17,7 @@ Alle skal kunne bruke filmlabung.no, uansett hvordan de bruker nettet. Vi har by
 
 ## Slik har vi testet
 
-Vi har testet med tastatur, i mobil- og PC-størrelse og med «mindre bevegelse» slått på. <mark>Test med skjermleser og på ekte telefoner gjenstår.</mark>
+Vi har testet med tastatur, i mobil- og PC-størrelse, med «mindre bevegelse» slått på og på en Android-telefon. Test med skjermleser og på iPhone gjenstår.
 
 ## Dette mangler
 

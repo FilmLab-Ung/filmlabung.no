@@ -2,6 +2,14 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-19: Personvern approved, and the age of consent set to 15
+
+| Decision | Why |
+|---|---|
+| Personvern is approved (Rawad): only he reads post@, and a "beskjed om neste kurs" is deleted after 12 months at the latest | The draft note and the yellow gaps don't belong on the live site |
+| Under 15, a guardian must say yes before the short form is sent; the form and Personvern both say so | The age for giving your own consent online is 13 today and is expected to become 15. Writing 15 now means nobody has to remember to change it later |
+| Personvern also names what Cloudflare sees when someone visits (IP address, browser) and that it is an American company | Every visit passes through Cloudflare, so the page should say so, even though we use none of it |
+
 ## 2026-11-19: the pause buttons
 
 | Decision | Why |
