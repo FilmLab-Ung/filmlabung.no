@@ -1,6 +1,7 @@
 ---
 // Hjem's second screen: the intro film, silent, and the question "Har du en idé?" with the way in.
-// Phones get the 720p file, wider screens the 1080p one. The files are in public/video/ (README, "Adding a film", says how they were made).
+// Wide screens get the 1080p file, screens held upright the upright cut (720×1280, chosen once, when the page loads), the rest the 720p one.
+// The files are in public/video/ (README, "Adding a film", says how they were made).
 // Plain version (phones, visitors who ask for less motion, older browsers): the film as a full-width block, the question under it.
 // Wide screens: the film grows as it scrolls in, and the question rises over it (described at the styles, below).
 // Without scripts the film shows its still picture with the browser's own play button.
@@ -16,6 +17,7 @@ const poster = await getImage({ src: still, width: 1280, format: 'webp' });
     <div class="frame" data-loop>
       <video poster={poster.src} width="1920" height="1080" muted loop playsinline preload="none" controls>
         <source src="/video/intro_1080.mp4" media="(min-width: 900px)" type="video/mp4">
+        <source src="/video/intro_mobil.mp4" media="(orientation: portrait)" type="video/mp4">
         <source src="/video/intro_720.mp4" type="video/mp4">
       </video>
       <LoopControl />
@@ -38,6 +40,9 @@ const poster = await getImage({ src: still, width: 1280, format: 'webp' });
     .frame:not([data-started], [data-refused]) video { opacity: 0; }
   }
   video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: var(--scr); object-fit: cover; }
+  /* Held upright, below the wide layout: the upright cut, full width and up to a screen high. object-position only moves the
+     wide still (shown when the film doesn't play by itself) so it is framed like the upright cut: the girl at the screen. */
+  @media (orientation: portrait) and (max-width: 899px) { video { aspect-ratio: 9 / 16; object-position: 65% 50%; } }
   .frame :global(.toggle) { right: 12px; top: 12px; min-width: 36px; height: 36px; padding: 0 10px; }
   .frame :global(.toggle svg) { width: 14px; height: 14px; }
   .idea { display: grid; gap: 20px; justify-items: start; padding-block: 36px 48px; }

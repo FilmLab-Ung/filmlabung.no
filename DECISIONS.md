@@ -14,6 +14,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 
 | Decision | Why |
 |---|---|
+| Screens held upright get an upright cut of the top film (tried 2026-11-19) | Held upright, a phone showed the wide film as a band about a quarter of the screen high; the upright cut fills the width and nearly the screen. Each shot is framed on its people (they were not shot for an upright frame, so a fixed middle third would cut most of them). The logo opening stays whole, as a band in the black: no upright frame holds the logo |
 | The top film is the team's own, shot for the site (20 s) | It shows real work: costumes, make-up, filming, editing, a shoot outside |
 | The whole film repeats, logo opening included | Chosen over playing the opening only once. That was tried and left out: it needs a host that sends part of a file on request, and Cloudflare's static files don't (checked 2026-11-19) |
 | Where the film plays by itself, its box stays black until it starts | The film opens on black, so its still flashed up just before the lamp came on. The still stays for those who get it instead of the film: no scripts, less motion, or a browser that refuses to play it (an iPhone saving power) |
