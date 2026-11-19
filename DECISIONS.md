@@ -2,6 +2,12 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-19: the pause buttons
+
+| Decision | Why |
+|---|---|
+| Every film's pause button is a small 28px square, the same everywhere, with a 44px touch target | At 36px (top film) and 44px (the films) they drew the eye on the films. An invisible edge keeps them as easy to hit with a finger as the other controls. Set once, in LoopControl.astro; the close buttons keep their size |
+
 ## 2026-11-19: Om oss
 
 | Decision | Why |

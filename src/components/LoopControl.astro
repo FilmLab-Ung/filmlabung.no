@@ -34,4 +34,8 @@
 
 <style>
   :global([data-playing]) > .toggle .play, :global([data-loop]:not([data-playing])) > .toggle .pause { display: none; }
+  /* Small on the film, the same on every film; the invisible ::before keeps a finger-sized target (44px, like the other controls) */
+  .toggle { min-width: 0; width: 28px; height: 28px; padding: 0; }
+  .toggle svg { width: 11px; height: 11px; }
+  .toggle::before { content: ""; position: absolute; inset: -8px; }
 </style>
