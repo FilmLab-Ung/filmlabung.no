@@ -99,7 +99,10 @@ p { margin: 0; text-wrap: pretty; }
    Browsers without page transitions, and visitors who ask for less motion, change page the ordinary way. */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease-out; }
-.iris { position: fixed; inset: 0; z-index: 100; view-transition-name: iris; }
+/* overflow: clip keeps the Iris the size of the screen. Its black is a shadow 300vmax wide around the circle; unclipped, the
+   picture the browser takes of it to carry to the next page is many screens wide (close to 1 GB at iPhone sharpness), the likely
+   cause of the Iris freezing on an iPhone (2026-11-19). */
+.iris { position: fixed; inset: 0; z-index: 100; overflow: clip; view-transition-name: iris; }
 .iris i { position: absolute; left: var(--x); top: var(--y); width: 300vmax; height: 300vmax; translate: -50% -50%; border: 3px solid var(--orange); border-radius: 50%; box-shadow: 0 0 0 300vmax var(--black); }
 .iris img { position: absolute; inset: 0; margin: auto; width: 44px; opacity: 0; }
 /* --iris: how far the hole has opened. Declared as a length so the browser can animate it. It starts at once, as in the mockup. */

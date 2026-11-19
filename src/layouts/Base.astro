@@ -42,6 +42,9 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <Font cssVariable="--display" preload={[{ weight: 900 }]} />
   <Font cssVariable="--body" />
+  <!-- Safety net for the page change: if its animation is still running 1.5 s after the new page shows, end it, so no browser
+       can stay stuck on the Iris (an iPhone froze on it once, 2026-11-19). Inline in the head so it listens before the first frame. -->
+  <script is:inline>addEventListener('pagereveal', e => { const t = e.viewTransition; if (t) setTimeout(() => t.skipTransition(), 1500); });</script>
 </head>
 <body>
   <a class="skip" href="#innhold">Hopp til innholdet</a>
@@ -70,7 +73,8 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
     hole.style.setProperty('--x', `${at.left + at.width / 2}px`); hole.style.setProperty('--y', `${at.top + at.height / 2}px`);
     iris.hidden = false;
     hole.animate({ width: 0, height: 0, borderWidth: 0 }, { duration: 520, easing: 'cubic-bezier(.7, 0, .84, 0)', fill: 'forwards' });
-    await mark.animate({ opacity: 1 }, { duration: 120, delay: 520, endDelay: 140, fill: 'forwards' }).finished;
+    const shown = mark.animate({ opacity: 1 }, { duration: 120, delay: 520, endDelay: 140, fill: 'forwards' }).finished;
+    await Promise.race([shown, new Promise(r => setTimeout(r, 900))]);   // change page after 0.9 s at the latest, even if an animation stalls
     location.href = to.href;
   }, { capture: true });
   // Coming back with the back button to a page the browser kept in memory: it must not still be black
