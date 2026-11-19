@@ -15,7 +15,7 @@ const limits = {
 const films = {
   '_loop_mobil.mp4': 2.5 * MB,   // the silent loop behind a film's text, screens held upright (today 0.4–2.1 MB)
   '_loop.mp4': 5 * MB,           // the same, wide screens (today 0.9–4.3 MB)
-  'intro_mobil.mp4': 5 * MB,     // the top film, screens held upright (today 4.8 MB)
+  'intro_mobil.mp4': 5 * MB,     // the top film, screens held upright (today 4.6 MB)
   'intro_720.mp4': 5 * MB,       // the top film, phones held sideways and small windows (today 4.6 MB)
   'intro_1080.mp4': 15 * MB,     // the top film, wide screens (today 12.7 MB)
 };

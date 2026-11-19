@@ -132,20 +132,14 @@ Today's files were made this way on 2026-11-17 from the originals in the project
 VF="select='not(mod(n\,2))',setpts=N/25/TB,scale=1920:1080:flags=lanczos,eq=saturation=0:contrast=1.12:enable='gte(t\,2.63)'"
 ffmpeg -i TOPVIDEO.mp4 -an -vf "$VF" -r 25 $X264 -crf 21 -maxrate 6M -bufsize 12M public/video/intro_1080.mp4
 ```
-and the same at `scale=1280:720` with `-crf 22 -maxrate 2.5M -bufsize 5M` for `intro_720.mp4`. Its still, `src/assets/film/intro.jpg`, is the frame at 14.9 s (the editing suite) with the same `eq`.
+and the same at `scale=1280:720` with `-crf 22 -maxrate 2.5M -bufsize 5M` for `intro_720.mp4`. Its still, `src/assets/film/intro.jpg`, is the frame at 14.9 s (the editing suite) with the same `eq`. For a top film all in colour, leave out the `eq` part; for one with a different opening, change `2.63` to just before its first cut.
 
-The upright cut for screens held upright, `intro_mobil.mp4` (720×1280), shows the logo opening whole, as a band across the middle, 90% of the width and faded into the black on every side (the logo is far too wide for an upright frame; the side margins keep the name whole on screens taller than the film, which lose a little at the sides), and crops every later shot on its people: a window 1216 px wide out of the 3840, its left edge set per shot by the time (the shots start at 2.64, 4.52, 6.60, 8.36, 9.28, 10.60, 12.12, 13.84 and 15.80 s):
+The upright cut for screens held upright, `intro_mobil.mp4` (720×1280), leaves the logo opening out and starts at the first cut: the name is far too wide for an upright frame, and as a band in the black it looked unlike the rest of the film. It crops every shot on its people: a window 1216 px wide out of the 3840, its left edge set per shot by the time (the shots start at 2.64, 4.52, 6.60, 8.36, 9.28, 10.60, 12.12, 13.84 and 15.80 s):
 ```sh
-ffmpeg -i TOPVIDEO.mp4 -an -/filter_complex intro_mobil.graph -map "[out]" -r 25 $X264 -crf 22 -maxrate 2.5M -bufsize 5M public/video/intro_mobil.mp4
+VF="select='not(mod(n\,2))',setpts=N/25/TB,trim=start=2.64,crop=1216:2160:'if(lt(t,4.49),2272,if(lt(t,6.57),836,if(lt(t,8.35),1480,if(lt(t,9.27),1496,if(lt(t,10.59),1390,if(lt(t,12.09),1122,if(lt(t,13.83),2062,if(lt(t,15.77),1696,1644))))))))':0,scale=720:1280:flags=lanczos,eq=saturation=0:contrast=1.12,setsar=1,setpts=PTS-STARTPTS"
+ffmpeg -i TOPVIDEO.mp4 -an -vf "$VF" -r 25 $X264 -crf 22 -maxrate 2.5M -bufsize 5M public/video/intro_mobil.mp4
 ```
-with this in `intro_mobil.graph`:
-```
-[0:v]select='not(mod(n\,2))',setpts=N/25/TB,split=2[a][b];
-[a]trim=end=2.64,scale=648:-2:flags=lanczos,format=rgb24,geq=r='r(X,Y)*clip(min(Y/40,(H-1-Y)/70),0,1)*clip(min(X/8,(W-1-X)/8),0,1)':g='g(X,Y)*clip(min(Y/40,(H-1-Y)/70),0,1)*clip(min(X/8,(W-1-X)/8),0,1)':b='b(X,Y)*clip(min(Y/40,(H-1-Y)/70),0,1)*clip(min(X/8,(W-1-X)/8),0,1)',pad=720:1280:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p,setsar=1[open];
-[b]trim=start=2.64,crop=1216:2160:'if(lt(t,4.49),2272,if(lt(t,6.57),836,if(lt(t,8.35),1480,if(lt(t,9.27),1496,if(lt(t,10.59),1390,if(lt(t,12.09),1122,if(lt(t,13.83),2062,if(lt(t,15.77),1696,1644))))))))':0,scale=720:1280:flags=lanczos,eq=saturation=0:contrast=1.12,setsar=1,setpts=PTS-STARTPTS[rest];
-[open][rest]concat=n=2:v=1:a=0,format=yuv420p[out]
-```
-A new top film needs its own cut times and left edges: look at each shot's first, middle and last frame through an upright window before choosing. For a top film all in colour, leave out the `eq` part; for one with a different opening, change `2.63` to just before its first cut.
+A new top film needs its own cut times and left edges: look at each shot's first, middle and last frame through an upright window before choosing.
 
 ## Adding an event or a closed period
 

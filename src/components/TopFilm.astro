@@ -1,6 +1,7 @@
 ---
 // Hjem's second screen: the intro film, silent, and the question "Har du en idé?" with the way in.
-// Wide screens get the 1080p file, screens held upright the upright cut (720×1280, chosen once, when the page loads), the rest the 720p one.
+// Wide screens get the 1080p file, screens held upright the upright cut (720×1280, without the logo opening; chosen once, when the
+// page loads), the rest the 720p one.
 // The files are in public/video/ (README, "Adding a film", says how they were made).
 // Plain version (phones held sideways, visitors who ask for less motion, older browsers): the film as a full-width block, the question under it.
 // Wide screens and screens held upright: the film grows as it scrolls in, and the question rises over it (described at the styles, below).
@@ -34,8 +35,9 @@ const poster = await getImage({ src: still, width: 1280, format: 'webp' });
 <style>
   .topfilm { --scr: calc(100svh - var(--bar)); border-top: 1px solid var(--line); }
   .frame { position: relative; background: #000; }
-  /* The film opens on black, so its still would flash up just before the lamp comes on. Where the film plays by itself, the box stays
-     black until it starts. The still stays where it stands in for the film: no scripts, less motion, or a refusal (LoopControl.astro). */
+  /* The still is not where the film starts (on black; the upright cut on the clapperboard), so it would flash up just before it.
+     Where the film plays by itself, the box stays black until it starts. The still stays where it stands in for the film:
+     no scripts, less motion, or a refusal (LoopControl.astro). */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     .frame:not([data-started], [data-refused]) video { opacity: 0; }
   }
@@ -58,7 +60,7 @@ const poster = await getImage({ src: still, width: 1280, format: 'webp' });
      The section is a tall box with one screen pinned inside it.
        1. While the section scrolls in from the bottom, the film grows from a small rounded frame to the full screen under the header.
        2. There it stays. It darkens to half, and after a quarter screen the question rises over it and stops just below the middle (--rest;
-          held upright two thirds down, under the logo band in the middle of the upright cut).
+          held upright two thirds down, below the faces in the upright cut).
        3. The question's lines slide from the middle to the left edge, in line with the logo. Then film and text scroll away together.
      --t1, --t2 and --t3 are how far into the pinned stretch each step ends. Phones held sideways keep the plain version: too short. */
   @media (min-width: 900px) and (prefers-reduced-motion: no-preference), (orientation: portrait) and (prefers-reduced-motion: no-preference) {
