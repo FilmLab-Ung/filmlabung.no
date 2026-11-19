@@ -8,14 +8,17 @@
 // Without scripts the film shows its still picture with the browser's own play button.
 import { getImage } from 'astro:assets';
 import still from '../assets/film/intro.jpg';
+import first from '../assets/film/intro_mobil.jpg';
 import LoopControl from './LoopControl.astro';
 import kurs from '../data/kurs.json';
 
 const poster = await getImage({ src: still, width: 1280, format: 'webp' });
+const start = await getImage({ src: first, width: 720, format: 'webp' });   // the upright cut's first frame (README, "Adding a film")
 ---
 <section class="topfilm" aria-label="Film fra FilmLab Ung">
   <div class="screen">
     <div class="frame" data-loop>
+      <img class="first" src={start.src} width="720" height="1280" alt="" loading="lazy" decoding="async">
       <video poster={poster.src} width="1920" height="1080" muted loop playsinline preload="none" controls>
         <source src="/video/intro_1080.mp4" media="(min-width: 900px)" type="video/mp4">
         <source src="/video/intro_mobil.mp4" media="(orientation: portrait)" type="video/mp4">
@@ -36,15 +39,20 @@ const poster = await getImage({ src: still, width: 1280, format: 'webp' });
   .topfilm { --scr: calc(100svh - var(--bar)); border-top: 1px solid var(--line); }
   .frame { position: relative; background: #000; }
   /* The still is not where the film starts (on black; the upright cut on the clapperboard), so it would flash up just before it.
-     Where the film plays by itself, the box stays black until it starts. The still stays where it stands in for the film:
-     no scripts, less motion, or a refusal (LoopControl.astro). */
+     Where the film plays by itself, the box shows what the film starts with until it starts: black, or held upright the upright
+     cut's first frame (.first), so the film is there at once. The still stays where it stands in for the film: no scripts,
+     less motion, or a refusal (LoopControl.astro). */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     .frame:not([data-started], [data-refused]) video { opacity: 0; }
   }
-  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: var(--scr); object-fit: cover; }
+  video { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: var(--scr); object-fit: cover; }
+  .first { display: none; }   /* not shown, so not loaded, except held upright */
   /* Held upright, below the wide layout: the upright cut, full width and up to a screen high. object-position only moves the
      wide still (shown when the film doesn't play by itself) so it is framed like the upright cut: the girl at the screen. */
-  @media (orientation: portrait) and (max-width: 899px) { video { aspect-ratio: 9 / 16; object-position: 65% 50%; } }
+  @media (orientation: portrait) and (max-width: 899px) {
+    video { aspect-ratio: 9 / 16; object-position: 65% 50%; }
+    .first { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  }
   .frame :global(.toggle) { right: 12px; top: 12px; min-width: 36px; height: 36px; padding: 0 10px; }
   .frame :global(.toggle svg) { width: 14px; height: 14px; }
   .idea { display: grid; gap: 20px; justify-items: start; padding-block: 36px 48px; }

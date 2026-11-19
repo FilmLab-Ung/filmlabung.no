@@ -139,7 +139,7 @@ The upright cut for screens held upright, `intro_mobil.mp4` (720×1280), leaves 
 VF="select='not(mod(n\,2))',setpts=N/25/TB,trim=start=2.64,crop=1216:2160:'if(lt(t,4.49),2272,if(lt(t,6.57),836,if(lt(t,8.35),1480,if(lt(t,9.27),1496,if(lt(t,10.59),1390,if(lt(t,12.09),1122,if(lt(t,13.83),2062,if(lt(t,15.77),1696,1644))))))))':0,scale=720:1280:flags=lanczos,eq=saturation=0:contrast=1.12,setsar=1,setpts=PTS-STARTPTS"
 ffmpeg -i TOPVIDEO.mp4 -an -vf "$VF" -r 25 $X264 -crf 22 -maxrate 2.5M -bufsize 5M public/video/intro_mobil.mp4
 ```
-A new top film needs its own cut times and left edges: look at each shot's first, middle and last frame through an upright window before choosing.
+A new top film needs its own cut times and left edges: look at each shot's first, middle and last frame through an upright window before choosing. The upright cut's first frame, `src/assets/film/intro_mobil.jpg`, fills the box until the film starts, so it must be made again with the cut: `ffmpeg -ss 2.64 -i TOPVIDEO.mp4 -frames:v 1 -vf "crop=1216:2160:2272:0,scale=720:1280:flags=lanczos,eq=saturation=0:contrast=1.12" -q:v 2 src/assets/film/intro_mobil.jpg` (the first shot's start and left edge).
 
 ## Adding an event or a closed period
 
