@@ -59,7 +59,7 @@ Each one is added on top of a page that works without it, and is switched off fo
 | Growing top film and "Har du en idé?" (wide screens and screens held upright) | `src/components/TopFilm.astro` | CSS scroll-driven animations |
 | "Ut av laben" title sequence | `src/components/Films.astro` (and the curtain in `Kurs.astro`) | CSS scroll-driven animations |
 | Films sliding over each other | `src/components/Films.astro` | CSS `position: sticky`, plus a small script |
-| Iris and fade between pages | `src/styles/global.css` ("Changing page"), script in `src/layouts/Base.astro` | The browser's page transitions |
+| Fade between pages, header kept still | `src/styles/global.css` ("Changing page"); a safety net in `src/layouts/Base.astro` | The browser's page transitions |
 
 To see a page without the effects: switch on "Reduce motion" in the computer's or phone's accessibility settings.
 

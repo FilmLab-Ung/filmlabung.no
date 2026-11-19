@@ -5,7 +5,6 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import site from '../data/site.json';
-import symbol from '../assets/symbol.svg';
 
 interface Props { title?: string; description?: string }
 const { title, description = site.description } = Astro.props;
@@ -42,8 +41,9 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <Font cssVariable="--display" preload={[{ weight: 900 }]} />
   <Font cssVariable="--body" />
-  <!-- Safety net for the page change: if its animation is still running 1.5 s after the new page shows, end it, so no browser
-       can stay stuck on the Iris (an iPhone froze on it once, 2026-11-19). Inline in the head so it listens before the first frame. -->
+  <!-- Safety net for the page change: if its fade is still running 1.5 s after the new page shows, end it, so nobody is left
+       looking at a half-finished page change (a heavier effect froze an iPhone, 2026-11-19). Inline in the head so it listens
+       before the first frame. -->
   <script is:inline>addEventListener('pagereveal', e => { const t = e.viewTransition; if (t) setTimeout(() => t.skipTransition(), 1500); });</script>
 </head>
 <body>
@@ -51,32 +51,5 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <Header />
   <main id="innhold"><slot /></main>
   <Footer />
-  <!-- The Iris (see "Changing page" in global.css): a circle that closes to black, and the logo that shows on it -->
-  <div class="iris" aria-hidden="true" hidden><i></i><img src={symbol.src} alt="" width="44" height="43"></div>
 </body>
 </html>
-
-<script>
-  // The Iris, first half: leaving through the header (logo, menu, Bli med) for another page, a circle closes around the link,
-  // the logo shows on black, and only then does the page change. The new page opens the black again by itself (global.css).
-  // Only in browsers that can carry the black screen across (page transitions), and not for visitors who ask for less motion.
-  const iris = document.querySelector<HTMLElement>('.iris')!, [hole, mark] = iris.children as unknown as HTMLElement[];
-  // Listens before the menu's own script (capture): the phone menu closes on a click, and a closed link has no position to measure
-  document.addEventListener('click', async e => {
-    const a = (e.target as Element).closest<HTMLAnchorElement>('.bar a[href]');
-    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // "open in a new tab" still works
-    const to = new URL(a.href), at = a.getBoundingClientRect();
-    if (to.origin !== location.origin || to.pathname === location.pathname) return;    // another site, or a spot on this page
-    if (!('PageSwapEvent' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    e.preventDefault();
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: to.href }));   // fetch the page while the circle closes
-    hole.style.setProperty('--x', `${at.left + at.width / 2}px`); hole.style.setProperty('--y', `${at.top + at.height / 2}px`);
-    iris.hidden = false;
-    hole.animate({ width: 0, height: 0, borderWidth: 0 }, { duration: 520, easing: 'cubic-bezier(.7, 0, .84, 0)', fill: 'forwards' });
-    const shown = mark.animate({ opacity: 1 }, { duration: 120, delay: 520, endDelay: 140, fill: 'forwards' }).finished;
-    await Promise.race([shown, new Promise(r => setTimeout(r, 900))]);   // change page after 0.9 s at the latest, even if an animation stalls
-    location.href = to.href;
-  }, { capture: true });
-  // Coming back with the back button to a page the browser kept in memory: it must not still be black
-  addEventListener('pageshow', e => { if (e.persisted) { iris.hidden = true; iris.getAnimations({ subtree: true }).forEach(x => x.cancel()); } });
-</script>

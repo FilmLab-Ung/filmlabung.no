@@ -2,6 +2,13 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-19: the Iris taken out before launch
+
+| Decision | Why |
+|---|---|
+| Header links change page with the same 0.2 s fade as text links; the Iris (a circle closing to black around the link, then opening on the new page) is taken out | On an older iPhone it froze; after a fix it was slow and, page after page, crashed the phone to the lock screen. In Safari on a Mac it was slower and animated differently. A decoration must never put a visitor's phone at risk. It is in git history (commits "Add the Iris and the fade between pages" and "Keep the Iris from freezing on iPhones"), to be rebuilt lighter and tried on that iPhone after launch |
+| A page change still running 1.5 s after the new page shows is ended (a one-line script in the head) | Kept from the Iris fix: whatever a browser does, nobody is left looking at a half-finished page change |
+
 ## 2026-11-19: Personvern approved, and the age of consent set to 15
 
 | Decision | Why |
