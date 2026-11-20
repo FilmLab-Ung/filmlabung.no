@@ -2,6 +2,13 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-20: search engines
+
+| Decision | Why |
+|---|---|
+| The list of pages for search engines (sitemap) is written by Astro's own add-on at every build | A list kept by hand goes stale the day a page is added. The add-on only runs at build; visitors download nothing extra |
+| `robots.txt` is built from `site` and only says where that list is | The address stays in one place. Nothing on the site is hidden, so it needs no rules; Bing, DuckDuckGo and others find the list there without anyone signing up |
+
 ## 2026-11-19: the real address
 
 | Decision | Why |

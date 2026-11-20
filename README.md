@@ -46,7 +46,7 @@ Needs Node 22.23.4 or newer.
 | `public/video/` | The film files: the top film, the whole films and the loops behind the films' texts. Cloudflare refuses any file over 25 MB |
 | `checks/` | The automatic checks: links, accessibility, weight. Settings in `playwright.config.ts` |
 | `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass |
-| `astro.config.mjs` | Site address and the two fonts (served from our own address) |
+| `astro.config.mjs` | Site address, the two fonts (served from our own address) and the list of pages for search engines |
 | `wrangler.jsonc` | Cloudflare settings: the files to serve, and the site's address |
 
 ## The effects
@@ -184,3 +184,9 @@ Set in Cloudflare's dashboard, not in the code:
 Sharing a link: try it in Messenger, Snapchat and iMessage and look at the card. Facebook keeps old cards: its Sharing Debugger (developers.facebook.com/tools/debug) fetches a fresh one.
 
 Text that is still waiting for an answer is marked in yellow on the page. Search `src/pages/` for `<mark>` and `approved: false`; neither belongs on the live site.
+
+## Search engines
+
+- **The list of pages** (`/sitemap-index.xml`, a "sitemap") is written at every build by Astro's sitemap add-on (`astro.config.mjs`), so a new page is listed by itself. The "not found" page is left out.
+- **`/robots.txt`** only says where that list is (`src/pages/robots.txt.ts`). It blocks nothing: nothing on the site is hidden. Cloudflare puts its own lines in front of it (comments about "content signals", set in Cloudflare's dashboard); whether to use them is the organisation's call.
+- **Google Search Console** is where the list is handed to Google and where you see whether the pages are found, and why not. Bing Webmaster Tools does the same for Bing, DuckDuckGo and Yahoo, and can copy its setup from Search Console.
