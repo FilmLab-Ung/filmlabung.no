@@ -8,6 +8,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 |---|---|
 | The list of pages for search engines (sitemap) is written by Astro's own add-on at every build | A list kept by hand goes stale the day a page is added. The add-on only runs at build; visitors download nothing extra |
 | `robots.txt` is built from `site` and only says where that list is | The address stays in one place. Nothing on the site is hidden, so it needs no rules; Bing, DuckDuckGo and others find the list there without anyone signing up |
+| AI companies are told not to train on the site, and known training crawlers are turned away: set in Cloudflare's dashboard, not written into our `robots.txt` | The site shows children and young people. Cloudflare keeps the list of crawlers up to date and can actually turn them away; a line in a file is only a request, and a list kept by hand goes stale. Search engines are not affected |
 
 ## 2026-11-19: the real address
 

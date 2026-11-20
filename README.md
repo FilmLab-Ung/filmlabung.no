@@ -179,6 +179,7 @@ Set in Cloudflare's dashboard, not in the code:
 | A redirect rule: `https://www.*` → `https://${1}`, 301, query string kept | Rules → Redirect Rules | Sends www.filmlabung.no to filmlabung.no |
 | The `www` record points to `192.0.2.0`, Proxied | DNS → Records | A placeholder: www only has to reach Cloudflare, where the rule above answers (Cloudflare's own advice) |
 | Always Use HTTPS: on | SSL/TLS → Edge Certificates | Sends `http://` to `https://` |
+| AI Crawler and Agent access policies: Training = Disallow, "Enable Bot Preference Sync" on; Search and Agent = Allow (do not block) | Security → Settings → filter "Bot traffic" | The site shows young people: AI companies are told in robots.txt not to train on it, and known training crawlers are turned away at Cloudflare. Cloudflare keeps the list of crawlers up to date. Search engines still get in |
 | The mail lines: three `MX`, the `TXT` starting `v=spf1`, `rsa1._domainkey`, `ed1._domainkey`, `_dmarc` | DNS → Records | They are post@'s mail, copied from Uniweb. Never change them, and keep them "DNS only": with one wrong, other mail servers refuse our messages |
 
 Sharing a link: try it in Messenger, Snapchat and iMessage and look at the card. Facebook keeps old cards: its Sharing Debugger (developers.facebook.com/tools/debug) fetches a fresh one.
@@ -188,5 +189,5 @@ Text that is still waiting for an answer is marked in yellow on the page. Search
 ## Search engines
 
 - **The list of pages** (`/sitemap-index.xml`, a "sitemap") is written at every build by Astro's sitemap add-on (`astro.config.mjs`), so a new page is listed by itself. The "not found" page is left out.
-- **`/robots.txt`** only says where that list is (`src/pages/robots.txt.ts`). It blocks nothing: nothing on the site is hidden. Cloudflare puts its own lines in front of it (comments about "content signals", set in Cloudflare's dashboard); whether to use them is the organisation's call.
+- **`/robots.txt`** only says where that list is (`src/pages/robots.txt.ts`). Our part blocks nothing: nothing on the site is hidden from search engines. Cloudflare puts its own lines in front of it: "search yes, AI training no", and a stop for each known AI training crawler (the AI setting in the table above).
 - **Google Search Console** is where the list is handed to Google and where you see whether the pages are found, and why not. Bing Webmaster Tools does the same for Bing, DuckDuckGo and Yahoo, and can copy its setup from Search Console.
