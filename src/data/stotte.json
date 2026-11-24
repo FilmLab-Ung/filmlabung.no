@@ -55,11 +55,6 @@
       "look": "white"
     },
     {
-      "name": "Sparebanken Norge",
-      "url": "https://www.sparebankennorge.no/",
-      "logo": "/src/assets/stotte/sparebanken_norge.svg"
-    },
-    {
       "name": "IMDi",
       "url": "https://www.imdi.no/",
       "logo": "/src/assets/stotte/imdi.png"
