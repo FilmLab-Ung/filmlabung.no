@@ -55,12 +55,6 @@
       "logo": "/src/assets/stotte/imdi.png"
     },
     {
-      "name": "SpareBank 1 Sør-Norge",
-      "url": "https://www.sparebank1.no/nb/sor-norge.html",
-      "logo": "/src/assets/stotte/sparebank1_sor_norge.png",
-      "look": "grey"
-    },
-    {
       "name": "Bufdir",
       "url": "https://www.bufdir.no/",
       "logo": "/src/assets/stotte/bufdir.png",
