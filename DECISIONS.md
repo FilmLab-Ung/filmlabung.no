@@ -2,6 +2,18 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-24: the notice when a save is stopped
+
+| Decision | Why |
+|---|---|
+| When a check stops a save from the editing tool, or its upload fails, post@ gets an e-mail in Norwegian: what, when, who, why, and what to do | Until now nobody was told; the editor just saw no change (the weak spot written down with the editing tool, 2026-11-17). GitHub's own e-mails about failed runs reach no person for the tool's saves (often made by its own account) and are in technical English |
+| Only for saves from the editing tool, not for pushes of code | GitHub already e-mails whoever pushed, and the person who looks after the code knows what a red run means |
+| Only when something is stopped | No e-mail means it went live: one e-mail per problem, nothing to wade through |
+| GitHub hands a short report to the site's server code, which writes and sends the e-mail | The same sending as the short form: free, and no password anywhere. Cloudflare's free plan can't send e-mail straight from GitHub |
+| A key on both sides (a secret), compared in constant time; the server code accepts only a checked report and writes the text itself | Only GitHub can send a notice, and even someone with the key can't make it send text of their choosing |
+| The reason is read from the build's error and the checks' results file | Plain words for the four things an editor can cause (a picture that isn't there, a page too heavy, an accessibility finding, a broken link) and for a failed upload; anything else asks the reader to pass the e-mail on to whoever looks after the code |
+| post@ only | The one address confirmed in Cloudflare, and the organisation's inbox outlives any one person. Anyone else needs their address confirmed first |
+
 ## 2026-11-24: the short form sends itself
 
 | Decision | Why |

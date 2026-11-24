@@ -8,19 +8,20 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    // The form's address goes to the code first. Without this, a browser sending the form (or opening any address with no
-    // file) gets the "not found" page straight from the files, and the code never runs. Every other address is answered
-    // from the files as before.
-    "run_worker_first": ["/skjema/*"]
+    // The code's two addresses (worker/index.ts) go to the code first. Without this, a browser sending the form (or opening
+    // any address with no file) gets the "not found" page straight from the files, and the code never runs. Every other
+    // address is answered from the files as before.
+    "run_worker_first": ["/skjema/*", "/varsel"]
   },
-  // E-mail from the short form. On Cloudflare's free plan it may only go to addresses confirmed in the account (post@ is), and
-  // only from a name with Email Routing on: nettside.filmlabung.no, so post@'s own mail settings are never touched.
-  // Held to one sender and one recipient, so nobody can use the form to send to anyone else. Must match src/lib/skjema.ts.
+  // E-mail from the short form and the notice. On Cloudflare's free plan it may only go to addresses confirmed in the account
+  // (post@ is), and only from a name with Email Routing on: nettside.filmlabung.no, so post@'s own mail settings are never
+  // touched. Held to our two senders and one recipient, so nobody can use the code to send to anyone else.
+  // Must match src/lib/skjema.ts and src/lib/varsel.ts. The notice's key, VARSEL_NOKKEL, is a secret: README, "The notice".
   "send_email": [
     {
       "name": "EPOST",
       "allowed_destination_addresses": ["post@filmlabung.no"],
-      "allowed_sender_addresses": ["skjema@nettside.filmlabung.no"]
+      "allowed_sender_addresses": ["skjema@nettside.filmlabung.no", "varsel@nettside.filmlabung.no"]
     }
   ],
   // At most 10 sends a minute from one address (counted by Cloudflare, nothing stored by us). Not fewer: a school class may share one.

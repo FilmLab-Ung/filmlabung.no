@@ -9,7 +9,9 @@ export default defineConfig({
   testDir: 'checks',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  reporter: 'list',
+  // The list on screen; and the same results in a file, which tells the notice which check stopped a save (.github/varsel.ts)
+  reporter: [['list'], ['json', { outputFile: 'test-results/sjekk.json' }]],
   use: { baseURL: address, channel: 'chrome' },
-  webServer: { command: 'npx wrangler dev --port 4399', url: address, reuseExistingServer: false },
+  // The notice's key here is only for the checks (checks/varsel.spec.ts); the real one is a secret on Cloudflare and GitHub
+  webServer: { command: 'npx wrangler dev --port 4399 --var VARSEL_NOKKEL:bare-for-sjekkene', url: address, reuseExistingServer: false },
 });

@@ -2,7 +2,7 @@
 
 The website for FilmLab Ung, a free film programme for young people (13–20) at Kulturkammeret in Arendal.
 
-Built with [Astro](https://astro.build): every page is plain HTML made once when the site is built. Hosted on Cloudflare Workers: static files, plus one small piece of server code that sends the short form (`worker/index.ts`, "The short form" below).
+Built with [Astro](https://astro.build): every page is plain HTML made once when the site is built. Hosted on Cloudflare Workers: static files, plus one small piece of server code that sends the short form and the notice (`worker/index.ts`, "The short form" and "The notice" below).
 
 ## Run it
 
@@ -36,6 +36,7 @@ Needs Node 22.23.4 or newer.
 | `src/lib/innhold.ts` | Reads `aktiviteter.json` once and tidies it for the rest of the code |
 | `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
 | `src/lib/skjema.ts` | The short form: the rules for its fields (used by the page and by the server code) and the e-mail it becomes. Tested in `skjema.test.ts` |
+| `src/lib/varsel.ts` | The notice: why a save was stopped, and the e-mail that says so. Tested in `varsel.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
@@ -43,14 +44,15 @@ Needs Node 22.23.4 or newer.
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It sends itself (below, "The short form"); the site stores nothing |
 | `src/pages/neste-kurs/` | The two pages after Send: `takk.md` ("Takk!") and `ikke-sendt.md`. Kept out of search results and the sitemap |
-| `worker/index.ts` | The site's only server code: sends the short form to post@ as an e-mail. Runs only for `/skjema/…` |
+| `worker/index.ts` | The site's only server code: sends the short form and the notice to post@ as e-mails. Runs only for `/skjema/…` and `/varsel` |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are |
 | `public/favicon.svg` and the icons beside it | The site's icon. `favicon.svg` is the source; `favicon-192.png` (for Google's results, which don't take SVG), `apple-touch-icon.png` (iPhone home screens, 180 × 180) and `favicon.ico` (16, 32, 48) are the orange symbol centred on a black square, made from it. A new logo needs all four remade |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
 | `public/video/` | The film files: the top film, the whole films and the loops behind the films' texts. Cloudflare refuses any file over 25 MB |
-| `checks/` | The automatic checks: links, accessibility, weight, the short form. Settings in `playwright.config.ts` |
-| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass |
+| `checks/` | The automatic checks: links, accessibility, weight, the short form, the notice. Settings in `playwright.config.ts` |
+| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass, or sends the notice when a save is stopped |
+| `.github/varsel.ts` | Run by GitHub after a failed run on `main`: works out why a save from the editing tool was stopped, and hands it to the server code |
 | `astro.config.mjs` | Site address, the two fonts (served from our own address) and the list of pages for search engines |
 | `wrangler.jsonc` | Cloudflare settings: the files to serve, the server code and what it may use (e-mail, the limit per visitor), and the site's address |
 
@@ -75,9 +77,10 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 | Check | File | Fails when |
 |---|---|---|
 | The pages build | (the build itself) | A page, a picture or a data file has an error |
-| The date logic and the form's rules | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong; the short form lets through something it shouldn't, or turns away something it should take, or its e-mail comes out wrong |
+| The date logic, the form's rules, the notice | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong; the short form lets through something it shouldn't, or turns away something it should take, or its e-mail comes out wrong; the notice gives the wrong reason or text |
 | Links | `checks/lenker.spec.ts` | A link, picture or film on our own site leads nowhere, or a link to a spot on a page (`/#kurs`) finds no such spot. Links to other sites are not followed |
 | Accessibility | `checks/tilgjengelighet.spec.ts` | The axe scan finds a barrier (WCAG 2.2 AA) on any page, at phone or desktop size, or with the phone menu open |
+| The notice | `checks/varsel.spec.ts` | The notice's address sends without the key, or doesn't send with it. Nothing is really sent |
 | The short form | `checks/skjema.spec.ts` | Filled in as a visitor would, with and without scripts: it doesn't reach "Takk!", an empty field gets no message, or the robot trap can be reached by people. Nothing is really sent |
 | Weight | `checks/vekt.spec.ts` | A page makes a phone download more than 300 kB before scrolling, fetches a film before scrolling, or fetches anything from another company's server; or a film file is over its limit |
 
@@ -95,6 +98,15 @@ The form at `/neste-kurs/` ("Vil du bli med?") sends itself. Send hands it to `/
 - **Another address:** confirm it in Cloudflare (Compute → Email Service → Email Routing → Destination addresses), then change `TO` in `src/lib/skjema.ts` and `send_email` in `wrangler.jsonc`.
 - **What the free plan can't do:** send to the visitor (a copy, a receipt). That needs Workers Paid.
 - The settings in Cloudflare's dashboard that it needs are in the table under "The address".
+
+## The notice
+
+When a save from the editing tool is stopped, by a check or by a failed upload, post@ gets an e-mail in Norwegian within a few minutes: which form, when, who saved it (when GitHub knows), why in plain words, and what to do, with a link to the run on GitHub at the bottom for whoever looks after the code. No e-mail means the save went live. Pushes of code get no notice: GitHub e-mails whoever pushed.
+
+- **How:** after a failed run on `main`, GitHub's step "Varsle" (`.github/workflows/sjekk.yml`) runs `.github/varsel.ts`. It works out why: a picture that isn't there (the build's "No picture at …"), a page too heavy, an accessibility finding or a broken link (from the checks' results, `test-results/sjekk.json`), or a failed upload. Anything else is "annet": "send this e-mail to whoever looks after the code". It hands that short report to the server code at `/varsel`, which writes the e-mail and sends it the same way as the short form, from `varsel@nettside.filmlabung.no`. The reasons and the Norwegian text: `src/lib/varsel.ts`.
+- **The key:** only GitHub can send a notice. It must show a key, `VARSEL_NOKKEL`, which is a secret in two places and never in the code: on Cloudflare (`npx wrangler secret put VARSEL_NOKKEL` in SITE/, which asks for it) and on GitHub (Settings → Secrets and variables → Actions → `VARSEL_NOKKEL`). A new key: make one (`openssl rand -hex 32`) and put the same one in both places. Without the key on GitHub, the step is skipped.
+- **Trying it on the Mac:** break something on purpose (a photo name in a content file), run `set -o pipefail; npm run check 2>&1 | tee sjekk.log`, then `LAGRING='Update src/data/om-oss.json (via Pages CMS)' LAGRET=2026-01-01T12:00:00Z KJORING=https://github.com/ node .github/varsel.ts`. Without the key it prints the e-mail instead of sending it. Put the content file back afterwards.
+- **Who gets it:** post@ only, the one address confirmed in Cloudflare. Anyone else needs their address confirmed there first (Compute → Email Service → Email Routing → Destination addresses), then added to `send_email` in `wrangler.jsonc` and to the code.
 
 ## The editing tool
 
