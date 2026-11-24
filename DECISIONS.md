@@ -2,6 +2,15 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-24: the icon in Google's results
+
+| Decision | Why |
+|---|---|
+| PNG and ICO versions of the icon beside the SVG | Google showed the site without our icon: its favicon rules list BMP, GIF, ICO, PNG, JPEG, PPM and TIFF, not SVG, and want an exactly square icon (the SVG is 155 × 153) |
+| The orange symbol centred on a black square, with a margin | The site's own colours; the symbol fills its box edge to edge, and a margin keeps it clear at 16 px and inside an iPhone's rounded corners |
+| The PNG is listed before the SVG in the page head | Firefox takes the last icon it can use, so browsers that show SVG keep it; Google and older Safari, which don't take SVG, get the PNG |
+| `favicon.ico` is in place but not linked | Some programs ask for `/favicon.ico` without looking at the page; it answered "not found" |
+
 ## 2026-11-24: the supporters in the editing tool
 
 | Decision | Why |

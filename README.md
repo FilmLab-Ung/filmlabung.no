@@ -42,7 +42,8 @@ Needs Node 22.23.4 or newer.
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It opens the visitor's e-mail app; the site stores nothing |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
-| `public/` | Files copied as they are (the icon) |
+| `public/` | Files copied as they are |
+| `public/favicon.svg` and the icons beside it | The site's icon. `favicon.svg` is the source; `favicon-192.png` (for Google's results, which don't take SVG), `apple-touch-icon.png` (iPhone home screens, 180 × 180) and `favicon.ico` (16, 32, 48) are the orange symbol centred on a black square, made from it. A new logo needs all four remade |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
 | `public/video/` | The film files: the top film, the whole films and the loops behind the films' texts. Cloudflare refuses any file over 25 MB |
 | `checks/` | The automatic checks: links, accessibility, weight. Settings in `playwright.config.ts` |
