@@ -11,7 +11,8 @@ export default defineConfig({
   // (a test copy), every page asks search engines to stay away (src/layouts/Base.astro).
   site: 'https://filmlabung.no',
   // The list of pages for search engines (sitemap-index.xml), written at every build, so a new page is listed by itself.
-  integrations: [sitemap()],
+  // Left out: the two pages shown after the short form is sent, which have no place in search results.
+  integrations: [sitemap({ filter: page => !/\/neste-kurs\/(takk|ikke-sendt)\/$/.test(page) })],
   fonts: [
     font('Archivo', '--body', [400, 600], ['Helvetica Neue', 'Arial', 'sans-serif']),
     font('Big Shoulders Display', '--display', [600, 800, 900], ['Arial Narrow', 'sans-serif']),

@@ -6,8 +6,9 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import site from '../data/site.json';
 
-interface Props { title?: string; description?: string }
-const { title, description = site.description } = Astro.props;
+// noindex: a page with no place in search results (the pages after the short form is sent)
+interface Props { title?: string; description?: string; noindex?: boolean }
+const { title, description = site.description, noindex } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: lag film sammen med andre unge i Arendal`;
 // This page's full address and the share picture's, on the site's address (astro.config.mjs). Link previews need whole addresses.
 const url = new URL(Astro.url.pathname, Astro.site), image = new URL('/delebilde.jpg', Astro.site);
@@ -23,7 +24,7 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <meta name="description" content={description}>
   {found && <link rel="canonical" href={url}>}
   <!-- A copy built for any address but filmlabung.no (a test copy) stays out of search engines -->
-  {!live && <meta name="robots" content="noindex, nofollow">}
+  {!live ? <meta name="robots" content="noindex, nofollow"> : noindex && <meta name="robots" content="noindex">}
   <!-- The card that shows when someone shares a link to the site (Snapchat, Messenger, iMessage, Facebook …): title, text and
        one picture, public/delebilde.jpg (1200 × 630). The same picture for every page. -->
   <meta property="og:type" content="website">

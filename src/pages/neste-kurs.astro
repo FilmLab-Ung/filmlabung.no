@@ -1,17 +1,17 @@
 ---
 // "Vil du bli med?": the short form (name, e-mail, optional phone, optional message). It is not a sign-up. It is the way in
 // for anyone curious ("Bli med" in the header): be told when the next course opens, ask something, or just say hello.
-// The site stores and sends nothing: Send opens the visitor's own e-mail app with the message written, addressed to us.
-// Without the script this is still a working form: the browser checks the fields and puts them in an e-mail itself
-// (the form's address is a mailto link). The script adds error messages in Norwegian, a tidier message, and a safety net
-// for when no e-mail app opens: the text to copy.
+// Send hands it to the site's server code (worker/index.ts), which e-mails it to post@ and then shows /neste-kurs/takk/,
+// or /neste-kurs/ikke-sendt/ if it could not. Nothing is stored. The rules for the fields are in src/lib/skjema.ts.
+// Without the script the form still works: the browser checks the fields itself. The script adds error messages in
+// Norwegian, and "Sender …" on the button while the form is on its way.
 import Base from '../layouts/Base.astro';
-import site from '../data/site.json';
+import { MAX } from '../lib/skjema.ts';
 
-const fields = [
-  { id: 'navn', label: 'Navn', name: 'Navn', type: 'text', autocomplete: 'name' },
-  { id: 'epost', label: 'E-postadresse', name: 'E-post', type: 'email', autocomplete: 'email' },
-  { id: 'tlf', label: 'Telefonnummer', name: 'Telefon', type: 'tel', autocomplete: 'tel', optional: true },
+const fields: { id: 'navn' | 'epost' | 'tlf'; label: string; type: string; autocomplete: string; optional?: boolean }[] = [
+  { id: 'navn', label: 'Navn', type: 'text', autocomplete: 'name' },
+  { id: 'epost', label: 'E-postadresse', type: 'email', autocomplete: 'email' },
+  { id: 'tlf', label: 'Telefonnummer', type: 'tel', autocomplete: 'tel', optional: true },
 ];
 ---
 <Base title="Bli med i FilmLab Ung" description="Få beskjed når neste filmkurs åpner, spør om noe eller bare si hei. Gratis for unge 13–20 år i Arendal. Det er ikke en påmelding.">
@@ -21,75 +21,56 @@ const fields = [
       <p class="lbl">Bli med</p>
       <h1 class="hl"><span>Vil du</span> <span class="o">bli med?</span></h1>
       <p>Skriv navnet og e-postadressen din, så sier vi fra når neste kurs åpner. Lurer du på noe, eller vil du bare si hei? Skriv det nederst i skjemaet. Det er ikke en påmelding, og du kan be oss slette deg når som helst.</p>
-      <p class="how">Når du trykker Send, åpner e-postappen din seg med meldingen ferdig skrevet, og du sender den selv. Ingenting lagres på nettsiden.</p>
+      <p class="how">Når du trykker Send, får vi meldingen din på e-post. Ingenting lagres på nettsiden.</p>
     </div>
 
-    <form id="form" action={`mailto:${site.email}?subject=${encodeURIComponent('Gi meg beskjed om neste kurs')}`} method="post" enctype="text/plain" data-to={site.email}>
-      {fields.map(({ id, label, name, type, autocomplete, optional }) => (
+    <form id="form" action="/skjema/neste-kurs" method="post">
+      {fields.map(({ id, label, type, autocomplete, optional }) => (
         <div class="f">
           <label for={id}>{label}{optional && <span> (valgfritt)</span>}</label>
           <p class="err" id={`err-${id}`} hidden></p>
-          <input {id} {name} {type} {autocomplete} required={!optional} spellcheck="false" aria-describedby={`err-${id}`}>
+          <input {id} name={id} {type} {autocomplete} required={!optional} maxlength={MAX[id]} spellcheck="false" aria-describedby={`err-${id}`}>
         </div>
       ))}
       <div class="f">
         <label for="melding">Noe du lurer på?<span> (valgfritt)</span></label>
-        <textarea id="melding" name="Melding" rows="3" maxlength="500"></textarea>
+        <textarea id="melding" name="melding" rows="3" maxlength={MAX.melding}></textarea>
+      </div>
+      <!-- A trap for robots, which fill in every field they find. People don't see it, and screen readers and the Tab key skip it. -->
+      <div class="trap" aria-hidden="true">
+        <label for="nettside">Ikke fyll ut dette feltet</label>
+        <input id="nettside" name="nettside" type="text" tabindex="-1" autocomplete="off">
       </div>
       <button class="btn" type="submit">Send <span aria-hidden="true">→</span></button>
       <p class="how">Slik bruker vi opplysningene dine: <a class="lk" href="/personvern/">Personvern</a></p>
     </form>
-
-    <section class="done" id="done" tabindex="-1" hidden aria-labelledby="h-done">
-      <h2 id="h-done">Nesten ferdig</h2>
-      <p>E-postappen din skal nå ha åpnet seg med meldingen. <strong>Trykk Send der</strong>, så sier vi fra når neste kurs åpner.</p>
-      <p>Åpnet den seg ikke? Kopier teksten under og send den til <strong>{site.email}</strong>.</p>
-      <pre id="msg"></pre>
-      <div class="row">
-        <button class="btn" type="button" id="copy">Kopier teksten</button>
-        <button class="lk" type="button" id="back">Endre</button>
-      </div>
-    </section>
-
   </section>
 </Base>
 
 <script>
-  const form = document.querySelector<HTMLFormElement>('#form')!, done = document.getElementById('done')!, msg = document.getElementById('msg')!;
-  const copy = document.getElementById('copy')!, to = form.dataset.to!;
-  const input = (id: string) => document.getElementById(id) as HTMLInputElement;   // the message box (a textarea) is read the same way
-  const value = (id: string) => input(id).value.trim();
-  // [field, message, test]
-  const CHECKS: [string, string, (v: string) => boolean][] = [
-    ['navn', 'Skriv navnet ditt', v => v !== ''],
-    ['epost', 'Skriv en e-postadresse, for eksempel navn@eksempel.no', v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)],
-    ['tlf', 'Skriv et telefonnummer med minst 8 siffer, eller la feltet stå tomt', v => v === '' || v.replace(/\D/g, '').length >= 8],
-  ];
+  import { valid } from '../lib/skjema.ts';
+  const form = document.querySelector<HTMLFormElement>('#form')!, send = form.querySelector('button')!, label = send.innerHTML;
+  const MESSAGES = {
+    navn: 'Skriv navnet ditt',
+    epost: 'Skriv en e-postadresse, for eksempel navn@eksempel.no',
+    tlf: 'Skriv et telefonnummer med minst 8 siffer, eller la feltet stå tomt',
+  };
   form.noValidate = true;   // our messages replace the browser's own, which come in the browser's language and vanish after a few seconds
 
   form.addEventListener('submit', e => {
-    e.preventDefault();
     let first: HTMLInputElement | undefined;
-    for (const [id, text, ok] of CHECKS) {
-      const field = input(id), err = document.getElementById(`err-${id}`)!, bad = !ok(value(id));
+    for (const [id, text] of Object.entries(MESSAGES) as [keyof typeof MESSAGES, string][]) {
+      const field = document.getElementById(id) as HTMLInputElement, err = document.getElementById(`err-${id}`)!;
+      const bad = !valid[id](field.value.trim());
       err.textContent = bad ? text : ''; err.hidden = !bad;
       field.setAttribute('aria-invalid', String(bad));
       if (bad) first ??= field;
     }
-    if (first) return first.focus();   // a screen reader reads the field's message when it lands there
-
-    const subject = `Beskjed om neste kurs: ${value('navn')}`;
-    const body = ['Jeg vil ha beskjed om neste kurs.', '', `Navn: ${value('navn')}`, `E-post: ${value('epost')}`, ...(value('tlf') ? [`Telefon: ${value('tlf')}`] : []),
-      ...(value('melding') ? ['', 'Melding:', value('melding')] : [])].join('\n');
-    msg.textContent = `Til: ${to}\nEmne: ${subject}\n\n${body}`;
-    form.hidden = true; done.hidden = false; done.focus();
-    location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (first) { e.preventDefault(); first.focus(); return; }   // a screen reader reads the field's message when it lands there
+    if (send.disabled) { e.preventDefault(); return; }   // already on its way: pressing twice sends once
+    send.disabled = true; send.textContent = 'Sender …';
   });
-
-  copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(msg.textContent!); copy.textContent = 'Kopiert'; } catch { copy.textContent = 'Merk teksten og kopier den'; }
-  });
-  document.getElementById('back')!.addEventListener('click', () => { done.hidden = true; form.hidden = false; copy.textContent = 'Kopier teksten'; input('navn').focus(); });
+  addEventListener('pageshow', () => { send.disabled = false; send.innerHTML = label; });   // back from the next page: ready again
 </script>
 
 <style>
@@ -108,14 +89,8 @@ const fields = [
   :is(input, textarea):focus-visible { outline-offset: 0; border-color: var(--orange); }
   .err { color: var(--error); font-weight: 600; }
   input[aria-invalid="true"] { border-color: var(--error); box-shadow: -4px 0 0 var(--error); }
-
-  /* After Send */
-  .done { display: grid; gap: 16px; }
-  .done:focus { outline: 0; }   /* focus is moved here so a screen reader reads it; it isn't a control */
-  .done h2 { margin: 0; font: 900 2.5rem/.95 var(--display); text-transform: uppercase; }
-  pre { margin: 0; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--field); border: 1px solid var(--line); font: 400 .9375rem/1.5 var(--body); }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
-  button.lk { padding: 0; border: 0; background: none; cursor: pointer; }
+  .trap { position: absolute; left: -9999px; }
+  button:disabled { cursor: progress; }
 
   .studio { border-bottom: 1px solid var(--line); padding-bottom: 24px; }
   @media (min-width: 900px) {

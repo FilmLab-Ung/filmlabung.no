@@ -2,7 +2,7 @@
 
 The website for FilmLab Ung, a free film programme for young people (13–20) at Kulturkammeret in Arendal.
 
-Built with [Astro](https://astro.build): every page is plain HTML made once when the site is built. Hosted on Cloudflare Workers as static files (no server code).
+Built with [Astro](https://astro.build): every page is plain HTML made once when the site is built. Hosted on Cloudflare Workers: static files, plus one small piece of server code that sends the short form (`worker/index.ts`, "The short form" below).
 
 ## Run it
 
@@ -11,12 +11,12 @@ Needs Node 22.23.4 or newer.
 | Command | What it does |
 |---|---|
 | `npm install` | Fetch the tools (once) |
-| `npm run dev` | Work on the site locally, at `localhost:4321` |
+| `npm run dev` | Work on the site locally, at `localhost:4321`. The short form can't be sent there (no server code); use `npm run preview` |
 | `npm run build` | Build the finished site into `dist/` |
-| `npm run preview` | Build, then serve `dist/` the way Cloudflare will |
+| `npm run preview` | Build, then serve `dist/` the way Cloudflare will, server code included. The short form only pretends to send: the e-mail is printed in the terminal |
 | `npm run check` | Build, then run every automatic check (below). About 10 seconds |
 | `npm run deploy` | Run every check, then upload to Cloudflare. Nothing is uploaded if a check fails (needs `npx wrangler login` once). GitHub does the same by itself at every push to `main`, once it has been given the keys ("The editing tool") |
-| `npm test` | Only the date logic (which days Åpent studio is open, what a calendar month shows) |
+| `npm test` | Only the date logic (which days Åpent studio is open, what a calendar month shows) and the short form's rules |
 
 ## Where things live
 
@@ -35,21 +35,24 @@ Needs Node 22.23.4 or newer.
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
 | `src/lib/innhold.ts` | Reads `aktiviteter.json` once and tidies it for the rest of the code |
 | `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
+| `src/lib/skjema.ts` | The short form: the rules for its fields (used by the page and by the server code) and the e-mail it becomes. Tested in `skjema.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
-| `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It opens the visitor's e-mail app; the site stores nothing |
+| `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It sends itself (below, "The short form"); the site stores nothing |
+| `src/pages/neste-kurs/` | The two pages after Send: `takk.md` ("Takk!") and `ikke-sendt.md`. Kept out of search results and the sitemap |
+| `worker/index.ts` | The site's only server code: sends the short form to post@ as an e-mail. Runs only for `/skjema/…` |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are |
 | `public/favicon.svg` and the icons beside it | The site's icon. `favicon.svg` is the source; `favicon-192.png` (for Google's results, which don't take SVG), `apple-touch-icon.png` (iPhone home screens, 180 × 180) and `favicon.ico` (16, 32, 48) are the orange symbol centred on a black square, made from it. A new logo needs all four remade |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
 | `public/video/` | The film files: the top film, the whole films and the loops behind the films' texts. Cloudflare refuses any file over 25 MB |
-| `checks/` | The automatic checks: links, accessibility, weight. Settings in `playwright.config.ts` |
+| `checks/` | The automatic checks: links, accessibility, weight, the short form. Settings in `playwright.config.ts` |
 | `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass |
 | `astro.config.mjs` | Site address, the two fonts (served from our own address) and the list of pages for search engines |
-| `wrangler.jsonc` | Cloudflare settings: the files to serve, and the site's address |
+| `wrangler.jsonc` | Cloudflare settings: the files to serve, the server code and what it may use (e-mail, the limit per visitor), and the site's address |
 
 ## The effects
 
@@ -72,12 +75,26 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 | Check | File | Fails when |
 |---|---|---|
 | The pages build | (the build itself) | A page, a picture or a data file has an error |
-| The date logic | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong |
+| The date logic and the form's rules | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong; the short form lets through something it shouldn't, or turns away something it should take, or its e-mail comes out wrong |
 | Links | `checks/lenker.spec.ts` | A link, picture or film on our own site leads nowhere, or a link to a spot on a page (`/#kurs`) finds no such spot. Links to other sites are not followed |
 | Accessibility | `checks/tilgjengelighet.spec.ts` | The axe scan finds a barrier (WCAG 2.2 AA) on any page, at phone or desktop size, or with the phone menu open |
+| The short form | `checks/skjema.spec.ts` | Filled in as a visitor would, with and without scripts: it doesn't reach "Takk!", an empty field gets no message, or the robot trap can be reached by people. Nothing is really sent |
 | Weight | `checks/vekt.spec.ts` | A page makes a phone download more than 300 kB before scrolling, fetches a film before scrolling, or fetches anything from another company's server; or a film file is over its limit |
 
 When one fails, the last lines say which page and what. Fix the page. The limits are the numbers at the top of `checks/vekt.spec.ts`; the one accepted accessibility finding is written down, with its reason, in `checks/tilgjengelighet.spec.ts`. The scan finds only the barriers a program can see: the keyboard and a screen reader still have to be tried by hand.
+
+## The short form
+
+The form at `/neste-kurs/` ("Vil du bli med?") sends itself. Send hands it to `/skjema/neste-kurs`, where the server code (`worker/index.ts`) checks it, e-mails it to post@ through Cloudflare, and sends the visitor on to "Takk!" (`/neste-kurs/takk/`), or to "Ikke sendt" (`/neste-kurs/ikke-sendt/`) if it could not. Nothing is stored. "Svar" on the e-mail answers the person who wrote. Works with scripts off; the script only adds messages in Norwegian next to a field that is wrong, and "Sender …" on the button.
+
+- **The rules and the e-mail's text:** `src/lib/skjema.ts`, used by both the page and the server code, so they can't disagree.
+- **How it sends:** Cloudflare's own e-mail. On the free plan it may only write to an address confirmed in the account (post@ is: it is the account's own address), which is all the form needs. It sends from `skjema@nettside.filmlabung.no`: Email Routing is on for that name only, because switching it on for filmlabung.no itself would move post@'s mail away from Uniweb. `send_email` in `wrangler.jsonc` holds it to that one sender and to post@, so nobody can use the form to e-mail anyone else. No password is stored anywhere.
+- **Spam, with no outside scripts:** a hidden field that only robots fill in (they are shown "Takk!", and nothing is sent); at most 10 sends a minute from one address (a whole school can share one); forms sent from other sites are turned away.
+- **"Not now":** post@'s mail server sometimes turns a sender it hasn't seen for a while away for the moment. The code tries up to four times (waiting 1, 2 and 4 seconds in between) before it shows "Ikke sendt".
+- **Trying it:** `npm run preview` and `npm run check` only pretend to send; the e-mail is printed in the terminal. Only the live site sends for real.
+- **Another address:** confirm it in Cloudflare (Compute → Email Service → Email Routing → Destination addresses), then change `TO` in `src/lib/skjema.ts` and `send_email` in `wrangler.jsonc`.
+- **What the free plan can't do:** send to the visitor (a copy, a receipt). That needs Workers Paid.
+- The settings in Cloudflare's dashboard that it needs are in the table under "The address".
 
 ## The editing tool
 
@@ -192,6 +209,8 @@ Set in Cloudflare's dashboard, not in the code:
 | Always Use HTTPS: on | SSL/TLS → Edge Certificates | Sends `http://` to `https://` |
 | AI Crawler and Agent access policies: Training = Disallow, "Enable Bot Preference Sync" on; Search and Agent = Allow (do not block) | Security → Settings → filter "Bot traffic" | The site shows young people: AI companies are told in robots.txt not to train on it, and known training crawlers are turned away at Cloudflare. Cloudflare keeps the list of crawlers up to date. Search engines still get in |
 | The mail lines: three `MX`, the `TXT` starting `v=spf1`, `rsa1._domainkey`, `ed1._domainkey`, `_dmarc` | DNS → Records | They are post@'s mail, copied from Uniweb. Never change them, and keep them "DNS only": with one wrong, other mail servers refuse our messages |
+| Email Routing on `nettside.filmlabung.no` only: its three `MX` (`route1`–`route3.mx.cloudflare.net`) and `TXT` starting `v=spf1 include:_spf.mx.cloudflare.net`, and the `TXT` `cf2024-1._domainkey` | Compute → Email Service → Email Routing; DNS → Records | What lets the short form send e-mail on the free plan ("The short form"). Never delete them. Email Routing calls filmlabung.no itself "misconfigured": that is expected, so leave it. "Fixing" it would move post@'s mail from Uniweb to Cloudflare |
+| post@filmlabung.no as a destination address, verified | Compute → Email Service → Email Routing → Destination addresses | The only address the short form may write to |
 | The `TXT` starting `google-site-verification=` | DNS → Records | Proves to Google that we own filmlabung.no, which gives the post@ Google account its access to Google Search Console. Never delete it: it does nothing you can see, but Google checks for it now and then, and without it that access lapses after a while (the site stays in Google's results) |
 
 Sharing a link: try it in Messenger, Snapchat and iMessage and look at the card. Facebook keeps old cards: its Sharing Debugger (developers.facebook.com/tools/debug) fetches a fresh one.
