@@ -192,6 +192,7 @@ Set in Cloudflare's dashboard, not in the code:
 | Always Use HTTPS: on | SSL/TLS → Edge Certificates | Sends `http://` to `https://` |
 | AI Crawler and Agent access policies: Training = Disallow, "Enable Bot Preference Sync" on; Search and Agent = Allow (do not block) | Security → Settings → filter "Bot traffic" | The site shows young people: AI companies are told in robots.txt not to train on it, and known training crawlers are turned away at Cloudflare. Cloudflare keeps the list of crawlers up to date. Search engines still get in |
 | The mail lines: three `MX`, the `TXT` starting `v=spf1`, `rsa1._domainkey`, `ed1._domainkey`, `_dmarc` | DNS → Records | They are post@'s mail, copied from Uniweb. Never change them, and keep them "DNS only": with one wrong, other mail servers refuse our messages |
+| The `TXT` starting `google-site-verification=` | DNS → Records | Proves to Google that we own filmlabung.no, which gives the post@ Google account its access to Google Search Console. Never delete it: it does nothing you can see, but Google checks for it now and then, and without it that access lapses after a while (the site stays in Google's results) |
 
 Sharing a link: try it in Messenger, Snapchat and iMessage and look at the card. Facebook keeps old cards: its Sharing Debugger (developers.facebook.com/tools/debug) fetches a fresh one.
 
