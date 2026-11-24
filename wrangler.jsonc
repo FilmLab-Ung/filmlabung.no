@@ -1,11 +1,30 @@
 {
-  // Cloudflare Workers, static files only (no server code). Set up after Astro's own Cloudflare guide.
+  // Cloudflare Workers: the static files in dist/, plus one small piece of server code for the short form (worker/index.ts).
+  // Set up after Astro's own Cloudflare guide.
   "name": "filmlabung",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-16",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // The form's address goes to the code first. Without this, a browser sending the form (or opening any address with no
+    // file) gets the "not found" page straight from the files, and the code never runs. Every other address is answered
+    // from the files as before.
+    "run_worker_first": ["/skjema/*"]
   },
+  // E-mail from the short form. On Cloudflare's free plan it may only go to addresses confirmed in the account (post@ is), and
+  // only from a name with Email Routing on: nettside.filmlabung.no, so post@'s own mail settings are never touched.
+  // Held to one sender and one recipient, so nobody can use the form to send to anyone else. Must match src/lib/skjema.ts.
+  "send_email": [
+    {
+      "name": "EPOST",
+      "allowed_destination_addresses": ["post@filmlabung.no"],
+      "allowed_sender_addresses": ["skjema@nettside.filmlabung.no"]
+    }
+  ],
+  // At most 10 sends a minute from one address (counted by Cloudflare, nothing stored by us). Not fewer: a school class may share one.
+  "ratelimits": [{ "name": "GRENSE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
   // The site's one address. Cloudflare connects it and makes its certificate at upload; the domain must be "Active" in Cloudflare.
   // www.filmlabung.no is sent here by a redirect rule in Cloudflare's dashboard, not from here (README, "The address").
   "routes": [{ "pattern": "filmlabung.no", "custom_domain": true }],

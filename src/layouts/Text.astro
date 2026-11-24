@@ -1,13 +1,14 @@
 ---
 // A page of plain text (Personvern, Tilgjengelighet). The text is a Markdown file in src/pages/ that names this layout at its top.
-// In the Markdown: `approved: false` shows the "not approved yet" note, and <mark>…</mark> marks something still waiting for an answer.
+// In the Markdown: `approved: false` shows the "not approved yet" note, and <mark>…</mark> marks something still waiting for an answer;
+// `noindex: true` keeps the page out of search results.
 import Base from './Base.astro';
 
-interface Props { frontmatter: { title: string; description?: string; updated?: string | Date; approved?: boolean } }
-const { title, description, updated, approved } = Astro.props.frontmatter;
+interface Props { frontmatter: { title: string; description?: string; updated?: string | Date; approved?: boolean; noindex?: boolean } }
+const { title, description, updated, approved, noindex } = Astro.props.frontmatter;
 const day = updated && new Date(updated);
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description} noindex={noindex}>
   <article class="wrap text">
     <h1 class="hl">{title}</h1>
     {approved === false && <p class="note">Utkast: teksten er ikke godkjent ennå. <mark>Gult</mark> venter på svar.</p>}

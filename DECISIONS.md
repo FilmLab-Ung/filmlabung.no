@@ -2,6 +2,21 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-24: the short form sends itself
+
+| Decision | Why |
+|---|---|
+| Send hands the form to the site's own server code, which e-mails it to post@; the visitor's e-mail app is no longer opened | It needed an e-mail app that is set up: many teenagers hardly use e-mail, school Chromebooks and many computers open nothing, and a second Send in another app loses people (outside review, 2026-11-24). Replaces "Send opens the visitor's own e-mail app" and the "copy" screen (2026-11-16) |
+| Cloudflare's own e-mail, on the free plan | Free, because it only ever writes to an address confirmed in the account; no password stored anywhere; Cloudflare already hosts the site, so no new company sees the form. Not SMTP through post@ (its password in Cloudflare and GitHub, where anyone who got it could read all of post@; and it breaks when the password changes). Not Formspree and the like (an outside company would get teenagers' names and addresses). Not Workers Paid (the organisation's card; only needed to write to the visitor) |
+| It sends from `skjema@nettside.filmlabung.no` | Cloudflare can only send from a name with Email Routing on, and refuses to switch it on for filmlabung.no while post@'s mail is at Uniweb. A name of its own leaves post@'s mail settings untouched |
+| The sending is held to that one sender and to post@ (`send_email` in `wrangler.jsonc`) | Nobody can use the form to send e-mail to anyone else |
+| Against spam: a hidden trap field, at most 10 sends a minute from one address, forms sent from other sites turned away. No CAPTCHA | Enough for a form that can only write to us. A CAPTCHA loads another company's script and stops some people. 10, not fewer: a school class can share one address |
+| Up to four tries before "Ikke sendt" (waiting 1, 2 and 4 seconds) | post@'s mail server turned a new sender's first tries away "for now" (seen 2026-11-24); a lost message is worse than a short wait |
+| After Send the visitor lands on a page of its own, "Takk!" or "Ikke sendt", kept out of search results and the sitemap | Works with scripts off, and reloading "Takk!" doesn't send the form again (the server answers with a 303 redirect) |
+| The server code runs first only for `/skjema/*` (`run_worker_first`); every other address is answered from the files as before | Without it, Cloudflare answers a browser at an address with no file with the "not found" page, and the code never runs |
+| The e-mail's Reply-To is the person who wrote; its last line says when to delete it | "Svar" answers them directly. Personvern promises deletion once we have said the course is open, and after 12 months at the latest |
+| The rules for the fields are in one file, `src/lib/skjema.ts`, used by the page and the server code | The page and the server can never disagree about what is allowed |
+
 ## 2026-11-24: the icon in Google's results
 
 | Decision | Why |
@@ -199,9 +214,9 @@ The films looked blocky and soft. Measured: the web copies had 10–25 times les
 | Decision | Why |
 |---|---|
 | The short form ("Gi meg beskjed om neste kurs") asks for name, e-mail and an optional phone number, nothing else (2026-11-17: an optional message added) | It is not a sign-up; collect only what is needed to say when a course opens |
-| Send opens the visitor's own e-mail app with the message written; the site stores and sends nothing | No server code, no database of young people's details to protect, and it matches how people get in touch today |
-| After Send the page shows the finished message with a "copy" button | A phone with no e-mail app set up fails silently; the visitor can paste the text into any e-mail service |
-| The form is an ordinary HTML form addressed to a `mailto:` link; the script only improves it | With scripts off, the browser still checks the fields and puts them in an e-mail |
+| Send opens the visitor's own e-mail app with the message written; the site stores and sends nothing | No server code, no database of young people's details to protect, and it matches how people get in touch today. Replaced 2026-11-24: the form sends itself (above) |
+| After Send the page shows the finished message with a "copy" button | A phone with no e-mail app set up fails silently; the visitor can paste the text into any e-mail service. Replaced 2026-11-24: the form sends itself (above) |
+| The form is an ordinary HTML form addressed to a `mailto:` link; the script only improves it | With scripts off, the browser still checks the fields and puts them in an e-mail. Replaced 2026-11-24: the form sends itself (above) |
 | Our own error messages, shown above each field; focus moves to the first field that is wrong | The browser's own messages come in the browser's language and disappear after a few seconds |
 | Field outlines are the light grey (`--grey`), not the darker grey from the mockup | The mockup's outline was 2.6:1 against the field; the limit for the edge of a control is 3:1 |
 | Personvern and Tilgjengelighet are Markdown files with a shared layout (`src/layouts/Text.astro`) | Plain text that an editor can change without touching code |
