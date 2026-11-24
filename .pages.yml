@@ -15,12 +15,23 @@ settings:
   content:
     merge: true
 
-# Photos: all of src/assets/. Uploaded files get plain names (no spaces, no æøå).
+# Two media folders. Uploaded files get plain names (no spaces, no æøå).
+# - bilder: all of src/assets/, photos only. The first folder is the one every image field uses unless it names another.
+# - logoer: the supporters' logos, which may also be SVG. A field can only narrow its folder's list of file types,
+#   never widen it, so SVG gets a folder of its own instead of being allowed for every photo.
 media:
-  input: src/assets
-  output: /src/assets
-  extensions: [jpg, jpeg, png, webp]
-  rename: safe
+  - name: bilder
+    label: Bilder
+    input: src/assets
+    output: /src/assets
+    extensions: [jpg, jpeg, png, webp]
+    rename: safe
+  - name: logoer
+    label: Logoer
+    input: src/assets/stotte
+    output: /src/assets/stotte
+    extensions: [svg, png, jpg, jpeg, webp]
+    rename: safe
 
 # Fields used in several forms
 components:
@@ -317,6 +328,56 @@ content:
         fields:
           - { name: role, label: Verv, type: string, required: true }
           - { name: name, label: Navn, type: string, required: true }
+
+  - name: stotte
+    label: Støttespillere
+    type: file
+    path: src/data/stotte.json
+    format: json
+    fields:
+      - name: supporters
+        label: Logoene
+        description: "Vises nederst på forsiden («Støttet av») og på Om oss. Rekkefølgen her er rekkefølgen på siden: dra i de seks prikkene for å flytte en logo. Bland gjerne hvite og fargede logoer."
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{name}"
+        fields:
+          - name: name
+            label: Navn
+            description: "Leses opp for dem som ikke kan se logoen."
+            type: string
+            required: true
+          - name: url
+            label: Lenke til nettsiden deres
+            description: "Logoen lenker hit. Hele adressen, for eksempel https://www.ukm.no/"
+            type: string
+            required: true
+            pattern:
+              regex: "^https?://[^ ]+$"
+              message: "Hele adressen, som begynner med https://"
+          - name: logo
+            label: Logo
+            description: "SVG eller PNG. Best er en versjon laget for mørk bakgrunn (en hvit eller lys logo): spør støttespilleren om den. Størrelsen regner nettsiden ut selv."
+            type: image
+            required: true
+            options:
+              media: logoer
+          - name: look
+            label: Slik vises logoen
+            description: "La stå tomt når logoen er laget for mørk bakgrunn. Synes den dårlig på svart, velg det som passer."
+            type: select
+            options:
+              values:
+                - { value: white, label: "Helt hvit (en mørk logo som forsvinner på svart)" }
+                - { value: grey, label: "Lyst og mørkt byttet om, i gråtoner (mørk tekst blir lys)" }
+                - { value: flip, label: "Hvit bakgrunn fjernet (en JPG-logo på hvitt)" }
+          - name: size
+            label: Størrelse i prosent
+            description: "Kan stå tomt (= 100). Alle logoene får omtrent like stor flate. Ser en logo likevel for stor eller for liten ut ved siden av de andre, skriv for eksempel 90 eller 110."
+            type: number
+            options: { min: 50, max: 150 }
 
   - name: site
     label: Kontakt og adresse

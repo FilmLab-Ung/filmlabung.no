@@ -2,6 +2,17 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-11-24: the supporters in the editing tool
+
+| Decision | Why |
+|---|---|
+| The supporters' logos moved from the component into a content file, `src/data/stotte.json`, with a form "Støttespillere" | Who supports FilmLab Ung changes from year to year; adding or removing one should not need whoever looks after the code. Replaces "not in the forms: the supporters' logos" (2026-11-17) |
+| Each logo's size is worked out from the file: about the same area (4,000 px²), at most 48 px high | That was the rule behind the hand-set sizes; it gives every logo the same size within a pixel (Arendal kommune and Sparebanken Norge are now 1 px narrower) |
+| An optional size in percent per logo | UKM had been made smaller by eye (a solid logo looks bigger than its area). It keeps 62 × 44 px with 91%, and an editor has the same lever for a new logo |
+| "How the logo is shown" is a choice of three stopgaps, left empty for a logo made for dark backgrounds | The same three filters as before, named in plain Norwegian; empty is the goal |
+| Logos have their own media folder in the tool, which also takes SVG | Logos usually come as SVG. In Pages CMS a field can only narrow its folder's file types, so allowing SVG in the shared folder would offer it for every photo, and a photo field can't use one |
+| With no supporters, the band is left out | The tool leaves out an empty list; the pages must not break on it |
+
 ## 2026-11-20: search engines
 
 | Decision | Why |

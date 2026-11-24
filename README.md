@@ -29,6 +29,7 @@ Needs Node 22.23.4 or newer.
 | `src/data/hjem.json` | The photos on Hjem: the poster, Åpent studio, the five course steps, Hvem du møter her |
 | `src/data/filmer.json` | The films shown on Hjem |
 | `src/data/om-oss.json` | Om oss: mission, vision and the photo behind them, the team and the board |
+| `src/data/stotte.json` | The supporters' logos, shown on Hjem and Om oss, in order |
 | `.pages.yml` | The editing tool's settings: which content files it may change, and the form for each |
 | `src/lib/bilder.ts` | Finds a photo named in a content file, and turns its focus point into a crop |
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
@@ -87,7 +88,7 @@ What happens when an editor saves:
 2. GitHub runs the automatic checks.
 3. If they pass, GitHub uploads the site to Cloudflare, a couple of minutes after the save. If one fails, nothing is uploaded and the site stays as it was: look for the red cross next to the commit on github.com.
 
-The forms cover: Åpent studio's days and hours, events and closed days, the course state, the photos on Hjem, the films' texts, Om oss, contact and address. Left out on purpose: the menu, the headlines and texts on Hjem, the supporters' logos, the film files, Personvern and Tilgjengelighet.
+The forms cover: Åpent studio's days and hours, events and closed days, the course state, the photos on Hjem, the films' texts, Om oss, the supporters, contact and address. Left out on purpose: the menu, the headlines and texts on Hjem, the film files, Personvern and Tilgjengelighet.
 
 Setting it up (once):
 
@@ -156,6 +157,15 @@ Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's
 3. Measure the face, so the film-strip frames land on it. `face.x` and `face.y`: the point midway between the eyes and the chin, in percent of the photo's width and height (50 = the middle). `face.d`: the distance from eyes to chin, in percent of the height. `lit`: which framing the bright middle frame uses (`wide`, `medium` or `close`).
 
 All three steps can also be done in the editing tool (Om oss → Teamet).
+
+## Adding or removing a supporter
+
+In the editing tool: Støttespillere. By hand: put the logo in `src/assets/stotte/` and add it to `src/data/stotte.json` with its `name` (read out to screen readers), `url` (its own website) and `logo` (`/src/assets/stotte/navn.svg`). The list's order is the order on the page; alternating white and coloured logos reads best.
+
+- Best is the supporter's own logo for dark backgrounds (SVG or PNG). Ask them for it.
+- The size is worked out from the file: every logo covers about the same area, at most 48 px high. A logo that still looks too big or small beside the others gets `size`, in percent (UKM: 91, because a solid logo looks bigger).
+- A logo made for a light background gets `look`: `white` (all white; for a dark logo that vanishes on black), `grey` (greys flipped, dark text turns light) or `flip` (a JPG on a white background, turned dark-on-black). These are stopgaps until the supporter sends a logo for dark backgrounds.
+- Removing one from the list takes it off both pages. The file can stay in `src/assets/stotte/`: no page loads it. With no supporters at all, the band is left out.
 
 ## Rules of the house
 

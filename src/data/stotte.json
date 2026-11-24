@@ -1,0 +1,92 @@
+{
+  "supporters": [
+    {
+      "name": "Kulturkammeret",
+      "url": "https://www.arendal.kommune.no/kulturkammeret/",
+      "logo": "/src/assets/stotte/kulturkammeret.png"
+    },
+    {
+      "name": "Arendal kommune",
+      "url": "https://www.arendal.kommune.no/",
+      "logo": "/src/assets/stotte/arendal_kommune.png"
+    },
+    {
+      "name": "Arendal Media",
+      "url": "https://arendalmedia.no/",
+      "logo": "/src/assets/stotte/arendal_media.png"
+    },
+    {
+      "name": "Kulturdirektoratet",
+      "url": "https://www.kulturdirektoratet.no/",
+      "logo": "/src/assets/stotte/kulturdirektoratet.png"
+    },
+    {
+      "name": "Agder fylkeskommune",
+      "url": "https://agderfk.no/",
+      "logo": "/src/assets/stotte/agder_fylkeskommune.png"
+    },
+    {
+      "name": "Kulturtanken",
+      "url": "https://www.kulturtanken.no/",
+      "logo": "/src/assets/stotte/kulturtanken.png",
+      "look": "white"
+    },
+    {
+      "name": "Gjensidigestiftelsen",
+      "url": "https://www.gjensidigestiftelsen.no/",
+      "logo": "/src/assets/stotte/gjensidigestiftelsen.svg",
+      "look": "white"
+    },
+    {
+      "name": "UKM",
+      "url": "https://www.ukm.no/",
+      "logo": "/src/assets/stotte/ukm.svg",
+      "size": 91
+    },
+    {
+      "name": "Sparebankstiftelsen Sparebanken Sør",
+      "url": "https://www.sbsnorge.no/",
+      "logo": "/src/assets/stotte/sparebankstiftelsen_sor.png"
+    },
+    {
+      "name": "Sparebankstiftelsen SR-Bank",
+      "url": "https://srstiftelsen.no/",
+      "logo": "/src/assets/stotte/sparebankstiftelsen_sr.svg",
+      "look": "white"
+    },
+    {
+      "name": "Sparebanken Norge",
+      "url": "https://www.sparebankennorge.no/",
+      "logo": "/src/assets/stotte/sparebanken_norge.svg"
+    },
+    {
+      "name": "IMDi",
+      "url": "https://www.imdi.no/",
+      "logo": "/src/assets/stotte/imdi.png"
+    },
+    {
+      "name": "SpareBank 1 Sør-Norge",
+      "url": "https://www.sparebank1.no/nb/sor-norge.html",
+      "logo": "/src/assets/stotte/sparebank1_sor_norge.png",
+      "look": "grey"
+    },
+    {
+      "name": "Bufdir",
+      "url": "https://www.bufdir.no/",
+      "logo": "/src/assets/stotte/bufdir.png",
+      "look": "white"
+    },
+    {
+      "name": "Sørnorsk filmsenter",
+      "url": "https://www.sornorskfilm.no/",
+      "logo": "/src/assets/stotte/sornorsk_filmsenter.jpg",
+      "look": "flip"
+    },
+    {
+      "name": "Agder Sparebank",
+      "url": "https://www.agdersparebank.no/",
+      "logo": "/src/assets/stotte/agder_sparebank.svg",
+      "look": "white"
+    }
+  ]
+}

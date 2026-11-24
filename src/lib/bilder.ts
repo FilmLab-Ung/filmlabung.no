@@ -1,8 +1,8 @@
-// Photos named in the content files (src/data/). A content file names a photo by its place in the project,
+// Photos and logos named in the content files (src/data/). A content file names a photo by its place in the project,
 // "/src/assets/kurs/1_ide_0650.jpg": that is what the editing tool writes (.pages.yml), and what the build finds the file by.
 import type { ImageMetadata } from 'astro';
 
-const files = import.meta.glob<ImageMetadata>('/src/assets/**/*.{jpg,jpeg,png,webp}', { eager: true, import: 'default' });
+const files = import.meta.glob<ImageMetadata>('/src/assets/**/*.{jpg,jpeg,png,webp,svg}', { eager: true, import: 'default' });
 
 // focus: the point that must stay in view however the photo is cropped ("where are the people"),
 // in percent from the photo's left edge (x) and top edge (y). Left out = the middle.
