@@ -42,9 +42,9 @@
       "text": "Veileder på kursene og i Åpent studio. Kan kamera, lys og klipp, og viser deg gjerne én gang til.",
       "photo": "/src/assets/team/eirik.jpg",
       "face": {
-        "x": 44.5,
-        "y": 58.4,
-        "d": 25
+        "x": 43.3,
+        "y": 42.2,
+        "d": 25.4
       },
       "lit": "wide"
     }
