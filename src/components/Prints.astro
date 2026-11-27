@@ -1,0 +1,45 @@
+---
+// The five steps of a course as prints pegged on a drying line, red from the darkroom's safelight: in Hjem's Kurs section and on
+// the course page when there is no course. Each step's photo, description and focus point: "steps" in src/data/hjem.json.
+// The layout is made for five. AVIF where the browser takes it (about half the weight of WebP): on the course page the prints sit
+// just under the first screen, so phones fetch them at once.
+import { Picture } from 'astro:assets';
+import { file, at } from '../lib/bilder';
+import { steps } from '../data/hjem.json';
+---
+<ol class="prints" aria-label="Slik går et kurs">
+  {steps.map((step, i) => (
+    <li>
+      <div class="print">
+        <div class="ph"><Picture class="bw" src={file(step.image)} formats={['avif', 'webp']} widths={[240, 400, 640]} sizes="(min-width: 900px) 18vw, 45vw" alt={step.alt} style={at(step)} /></div>
+        <p><small>0{i + 1}</small> {step.name}</p>
+      </div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .prints { --soft: #D9A99D; list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; }
+  .prints li { position: relative; padding-top: 18px; }
+  /* The line: each print carries a piece of it, reaching across the gap; the peg sits on top */
+  .prints li::before { content: ""; position: absolute; top: 6px; inset-inline: -7px; height: 1px; background: var(--soft); opacity: .7; }
+  .prints li::after { content: ""; position: absolute; top: 0; left: 50%; width: 8px; height: 22px; margin-left: -4px; background: #C9B8A6; border-radius: 2px; box-shadow: 0 1px 0 rgb(0 0 0 / .4); }
+  .prints li:last-child { grid-column: 1 / -1; width: calc(50% - 7px); justify-self: center; }
+  .print { background: #EDE3DA; padding: 6px 6px 8px; box-shadow: 0 10px 18px -8px rgb(0 0 0 / .7); rotate: -1.6deg; }
+  li:nth-child(even) .print { rotate: 1.8deg; }
+  li:nth-child(3n) .print { rotate: -.6deg; }
+  .ph { position: relative; }
+  .ph :global(picture) { display: contents; }
+  .ph :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+  .ph::after { content: ""; position: absolute; inset: 0; background: #B42A17; mix-blend-mode: multiply; opacity: .55; }   /* the safelight casts red over every print */
+  .print p { padding-top: 7px; color: #2A0805; font: 800 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .print small { font-size: inherit; color: #9A2A15; }
+
+  @media (min-width: 900px) {
+    .prints { grid-template-columns: repeat(5, 1fr); gap: 22px; margin-top: 20px; }
+    .prints li::before { inset-inline: -11px; }
+    .prints li:last-child { grid-column: auto; width: auto; }
+    .print { padding: 8px 8px 12px; }
+    .print p { font-size: 1.25rem; padding-top: 10px; }
+  }
+</style>
