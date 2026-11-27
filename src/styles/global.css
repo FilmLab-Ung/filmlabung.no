@@ -4,6 +4,7 @@
 :root {
   --black: #0B0B0B; --white: #F4F4F0; --grey: #A3A3A0; --orange: #FF5600; --line: #2A2A28;
   --quiet: rgb(244 244 240 / .35);   /* thin outlines and resting underlines */
+  --accent: var(--orange); --accent-hover: #FF6A1F;   /* buttons and the coloured last line of a headline: the course colour on the course page */
   --safelight: radial-gradient(130% 75% at 50% 100%, #5C120B, #2A0805 50%, var(--black));   /* the darkroom's red light: Kurs, and the start of the films' title sequence */
   /* --body (Archivo) and --display (Big Shoulders Display) are set by astro.config.mjs */
   --gl: max(20px, env(safe-area-inset-left, 0px)); --gr: max(20px, env(safe-area-inset-right, 0px));
@@ -30,10 +31,10 @@ p { margin: 0; text-wrap: pretty; }
 .skip { position: absolute; left: var(--gl); top: 8px; z-index: 10; padding: .6em .9em; background: var(--white); color: var(--black); font-weight: 600; translate: 0 -200%; }
 .skip:focus-visible { translate: 0 0; }
 
-/* Headlines: narrow capitals, one short line per span, the last one orange */
+/* Headlines: narrow capitals, one short line per span, the last one orange (the course colour on the course page) */
 .hl { margin: 0; font: 900 1rem/.88 var(--display); text-transform: uppercase; letter-spacing: .005em; text-wrap: balance; }
 .hl span { display: block; }
-.hl .o { color: var(--orange); }
+.hl .o { color: var(--accent); }
 
 /* Small grey label above a block */
 .lbl { font: 600 .8125rem/1 var(--display); text-transform: uppercase; letter-spacing: .3em; color: var(--grey); }
@@ -68,6 +69,10 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes flash { 0% { translate: -55% 0; scale: .6 1; } 30% { opacity: 1; scale: 1.15 1; } 100% { translate: 10% 0; } }
 @media (forced-colors: active) { :is(.lk, .more)::before, :is(.lk, .more)::after { display: none; } }
 
+/* A line with a dot in front: where a course's sign-up stands (green = open), or when Åpent studio is open */
+.status { display: flex; align-items: center; gap: 9px; font-size: .9375rem; font-weight: 600; }
+.status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot, #57D98B); flex: none; }
+
 /* Photos are black and white; only moving film is in colour */
 .bw { filter: grayscale(1) contrast(1.14); }
 
@@ -77,15 +82,16 @@ p { margin: 0; text-wrap: pretty; }
 .ctl svg { width: 16px; height: 16px; fill: currentColor; }
 
 /* Buttons. The one rule: solid orange with a cut corner means "press me", and nothing else on the site looks like that.
+   On the course page the buttons take the course colour (--accent) and keep their shape, which is what says "press me".
    The orange shape is drawn behind the text (::before) so the cut corner doesn't also cut the keyboard outline.
    Hover: the orange brightens, a streak of light sweeps across once and the arrow nudges right. Pressed: a touch darker and smaller. */
 .btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: .5em; padding: .8em 1em; border: 0; background: none;
   color: var(--black); font: 600 .95rem/1 var(--body); text-decoration: none; white-space: nowrap; cursor: pointer; transition: scale .08s, filter .08s; }
 .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; --cut: .65em;
   clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
-  background: linear-gradient(105deg, transparent 42%, rgb(255 240 220 / .6) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat var(--orange);
+  background: linear-gradient(105deg, transparent 42%, rgb(255 240 220 / .6) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat var(--accent);
   transition: background-color .2s; }
-.btn:is(:hover, :focus-visible)::before { background-color: #FF6A1F; background-position: 0 0; transition: background-color .2s, background-position .5s cubic-bezier(.3, .6, .3, 1); }
+.btn:is(:hover, :focus-visible)::before { background-color: var(--accent-hover); background-position: 0 0; transition: background-color .2s, background-position .5s cubic-bezier(.3, .6, .3, 1); }
 .btn span[aria-hidden] { transition: translate .22s cubic-bezier(.3, .7, .3, 1); }
 .btn:is(:hover, :focus-visible) span[aria-hidden] { translate: 4px 0; }
 .btn:active { scale: .97; filter: brightness(.9); }

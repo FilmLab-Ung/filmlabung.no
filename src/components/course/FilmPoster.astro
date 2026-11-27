@@ -1,0 +1,70 @@
+---
+// Top "Filmplakat": the course's photo fills the first screen like a cinema poster. At the top the line over the name
+// ("FilmLab Ung presenterer") and the short line; at the bottom the name, the billing block where every job is DEG,
+// the premiere, the facts and the sign-up. From the course page preview (K1, 2026-11-27).
+// Each fact stays whole on its line, and the dots between them are tied to the fact before (\u00A0), so a line never starts with one.
+import { Picture } from 'astro:assets';
+import { file, at } from '../../lib/bilder';
+import { kurs } from '../../lib/kurs';
+import SignUp from './SignUp.astro';
+const { top, title } = kurs;
+---
+<section class="poster" aria-labelledby="h-kurs">
+  <Picture class="bg" src={file(top.image)} formats={['avif', 'webp']} widths={[480, 800, 1080, 1440, 1920]} sizes="100vw"
+    loading="eager" fetchpriority="high" alt={top.alt} style={at(top)} />
+  <div class="wrap in">
+    <div>
+      {top.presents && <p class="pre">{top.presents}</p>}
+      {kurs.lead && <p class="tag">{kurs.lead}</p>}
+    </div>
+    <div class="bottom">
+      <h1 class="hl title" id="h-kurs" style={`--n: ${title.longest}`}>{title.first && <span>{title.first}</span>} <span class="o">{title.last}</span></h1>
+      {top.credits.length > 0 && (
+        <p class="credits">{top.credits.map(({ job, name }, i) => <>{i > 0 && ' · '}<small>{job}</small> <b>{name}</b></>)}</p>
+      )}
+      {top.premiere && <p class="premiere">{top.premiere}</p>}
+      <p class="facts">
+        {kurs.facts.length > 0 && <>{kurs.facts.map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}<br></>}
+        <span>{kurs.dates}</span>{kurs.time && <>{'\u00A0· '}<span>kl. {kurs.time}</span></>}{'\u00A0· '}<a href={kurs.place.map} target="_blank" rel="noopener">{kurs.place.name}</a>
+      </p>
+      <SignUp />
+    </div>
+  </div>
+</section>
+
+<style>
+  .poster { --avail: calc(min(100vw, 1280px) - var(--gl) - var(--gr)); position: relative; isolation: isolate; display: grid; overflow: hidden;
+    min-height: calc(100svh - var(--bar) - env(safe-area-inset-top, 0px) - 1px); background: #000; }
+  /* The photo lies behind everything, out of the layout (as "contents", the picture's <source> lines would become rows of the grid) */
+  .poster :global(picture) { position: absolute; inset: 0; z-index: -2; }
+  .bg { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.15); }
+  /* Dark at the bottom, where the words are, and a little at the top; the photo shows clear in between. Then film grain over it all. */
+  .poster::before { content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(to top, var(--black) 4%, rgb(11 11 11 / .86) 30%, rgb(11 11 11 / .08) 60%, rgb(11 11 11 / .5) 100%); }
+  .poster::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .4; mix-blend-mode: overlay; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .in { display: grid; grid-template-rows: auto 1fr; gap: 18px; justify-items: center; text-align: center; padding-block: 24px 36px; }
+  .pre { font: 800 .875rem/1 var(--display); letter-spacing: .34em; text-transform: uppercase; text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
+  .tag { margin-top: 8px; max-width: 26ch; font: 600 1rem/1.35 var(--body); text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
+  .bottom { align-self: end; display: grid; gap: 16px; justify-items: center; }
+  /* The name: as big as a phone allows; a long word makes it smaller, so it never runs off the screen (--n, --cw: CoursePage.astro) */
+  .title { font-size: min(calc(var(--k) * min(17vw, 9.5rem)), calc(var(--avail) / (var(--n) * var(--cw)))); }
+  .credits { max-width: 30rem; font: 600 .8125rem/1.25 var(--display); text-transform: uppercase; letter-spacing: .06em; color: rgb(244 244 240 / .75); text-wrap: balance; }
+  .credits small { font-size: inherit; }
+  .credits b { font-weight: 800; font-size: 1.5em; letter-spacing: .02em; color: var(--white); }
+  .premiere { font: 900 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .14em; color: var(--accent); }
+  .facts { font: 700 .9375rem/1.35 var(--display); text-transform: uppercase; letter-spacing: .12em; }
+  .facts :is(span, a) { white-space: nowrap; }
+  .facts a { text-decoration: underline 1px var(--quiet); text-underline-offset: 3px; }
+  .facts a:hover { text-decoration-color: var(--accent); }
+
+  @media (min-width: 900px) {
+    .in { padding-block: 28px 48px; }
+    .pre { font-size: 1.125rem; }
+    .tag { font-size: 1.25rem; }
+    .title { font-size: min(calc(var(--k) * min(9.5vw, 10rem)), calc(var(--avail) / (var(--n) * var(--cw)))); }
+    .credits { max-width: 44rem; font-size: 1.0625rem; }
+    .premiere { font-size: 2.25rem; }
+    .facts { font-size: 1.25rem; }
+  }
+</style>

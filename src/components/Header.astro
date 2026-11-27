@@ -1,11 +1,13 @@
 ---
 // Header on every page: logo, menu, "Bli med" (to the short form, the way in for anyone curious: a question, "tell me
 // about the next course", or just hello; Åpent studio keeps its own button on the poster, and the form page opens with it).
+// While a published course can still be joined, "Bli med" leads to the course page instead (src/lib/kurs.ts).
 // One menu list serves both sizes. Desktop: a row in the header. Phone: the browser's own pop-up panel
 // (the "popover" attribute), which opens from the three-line button, closes on Escape or a tap outside,
 // and works without any script.
 import symbol from '../assets/symbol.svg';
 import site from '../data/site.json';
+import { kurs, joinable } from '../lib/kurs';
 
 const here = Astro.url.pathname;
 ---
@@ -22,7 +24,7 @@ const here = Astro.url.pathname;
         ))}
       </ul>
     </nav>
-    <a class="btn" href="/neste-kurs/">Bli med</a>
+    <a class="btn" href={joinable(kurs) ? '/kurs/' : '/neste-kurs/'}>Bli med</a>
     <button class="menu" type="button" popovertarget="meny" aria-label="Meny"><span></span><span></span><span></span></button>
   </div>
 </header>

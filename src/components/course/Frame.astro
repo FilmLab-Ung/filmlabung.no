@@ -1,0 +1,45 @@
+---
+// The look of Hjem's poster: the photo on a block of the course colour that sticks out below and to the right, one corner cut.
+// Or, with "flyer", the course's own flyer, always shown whole (its words must not be cut). The words beside it (under it on
+// phones) are the slot. Used by the course page's tops "Ramme" and "Flyer" (FrameTop.astro) and by the page for no course.
+import { Image, Picture } from 'astro:assets';
+import { file, at, type Photo } from '../../lib/bilder';
+
+interface Props extends Photo { flyer?: boolean }
+const { flyer, ...photo } = Astro.props;
+---
+<section class="top wrap">
+  {flyer
+    ? <div class="flyer"><Image src={file(photo.image)} widths={[400, 640, 900, 1200]} sizes="(min-width: 900px) 420px, 88vw" quality={85}
+        alt={photo.alt ?? ''} loading="eager" fetchpriority="high" /></div>
+    : <div class="frame"><Picture class="photo" src={file(photo.image)} formats={['avif', 'webp']} widths={[400, 640, 800, 1080]}
+        sizes="(min-width: 1280px) 520px, (min-width: 900px) 40vw, 100vw" loading="eager" fetchpriority="high" alt={photo.alt ?? ''} style={at(photo)} /></div>}
+  <div class="t"><slot /></div>
+</section>
+
+<style>
+  .top { display: grid; gap: 26px; padding-block: 22px 44px; }
+  .frame { position: relative; margin: 0 18px 18px 0; }
+  .frame::before { content: ""; position: absolute; inset: 18px -18px -18px 18px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 16% 100%, 0 80%); }
+  .frame :global(picture) { display: contents; }
+  .photo { position: relative; width: 100%; aspect-ratio: 1; object-fit: cover; filter: grayscale(1) contrast(1.14); }
+  .flyer { display: grid; justify-items: center; }
+  .flyer :global(img) { width: auto; max-width: min(100%, 420px); max-height: 80svh; box-shadow: 0 18px 40px rgb(0 0 0 / .55); rotate: -1.2deg; }
+
+  /* The words: shared by the course's tops and the page for no course */
+  .t { --avail: calc(100vw - var(--gl) - var(--gr)); display: grid; gap: 18px; justify-items: start; align-content: end; }
+  /* The name: as big as a phone allows; a long word makes it smaller, so it never runs off the screen (--n, --cw: CoursePage.astro) */
+  .t :global(.hl) { font-size: min(calc(var(--k, 1) * min(17vw, 6rem)), calc(var(--avail) / (var(--n, 1) * var(--cw, .5)))); }
+  .t :global(.lead) { font-size: 1.125rem; line-height: 1.45; max-width: 34ch; }
+  .t :global(.acts) { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+
+  @media (min-width: 900px) {
+    .top { grid-template-columns: 5fr 6fr; column-gap: 72px; align-items: center; padding-block: 56px 72px; min-height: calc(100svh - var(--bar) - 1px); }
+    .photo { aspect-ratio: 4 / 5; max-height: 74svh; }
+    .flyer :global(img) { max-height: 72svh; }
+    .t { --avail: calc((min(100vw, 1280px) - var(--gl) - var(--gr) - 72px) * 6 / 11); gap: 22px; }
+    .t :global(.hl) { font-size: min(calc(var(--k, 1) * min(7.4vw, 8rem)), calc(var(--avail) / (var(--n, 1) * var(--cw, .5)))); }
+    .t :global(.lead) { font-size: 1.3125rem; }
+    .t :global(.btn) { font-size: 1.125rem; padding: 1em 1.3em; }
+  }
+</style>

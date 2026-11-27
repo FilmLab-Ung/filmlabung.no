@@ -6,12 +6,17 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import site from '../data/site.json';
 
-// noindex: a page with no place in search results (the pages after the short form is sent)
-interface Props { title?: string; description?: string; noindex?: boolean }
+// noindex: a page with no place in search results (the pages after the short form is sent, the course page's hidden preview).
+// share: a page's own picture for the share card (the course page); left out, the site's own (public/delebilde.jpg).
+// The slot "head" takes what one page adds to <head> (the course page's extra fonts).
+interface Share { src: string; width: number; height: number; alt: string }
+interface Props { title?: string; description?: string; noindex?: boolean; share?: Share }
 const { title, description = site.description, noindex } = Astro.props;
+const share: Share = Astro.props.share ?? { src: '/delebilde.jpg', width: 1200, height: 630,
+  alt: 'FilmLab Ung. Din idé. Din historie. Din film. Gratis, 13–20 år, Kulturkammeret, Arendal. Ei jente med hodetelefoner holder et videokamera og smiler.' };
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: lag film sammen med andre unge i Arendal`;
 // This page's full address and the share picture's, on the site's address (astro.config.mjs). Link previews need whole addresses.
-const url = new URL(Astro.url.pathname, Astro.site), image = new URL('/delebilde.jpg', Astro.site);
+const url = new URL(Astro.url.pathname, Astro.site), image = new URL(share.src, Astro.site);
 const live = Astro.site!.hostname === 'filmlabung.no';
 const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at any wrong address and has no address of its own
 ---
@@ -26,7 +31,7 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <!-- A copy built for any address but filmlabung.no (a test copy) stays out of search engines -->
   {!live ? <meta name="robots" content="noindex, nofollow"> : noindex && <meta name="robots" content="noindex">}
   <!-- The card that shows when someone shares a link to the site (Snapchat, Messenger, iMessage, Facebook …): title, text and
-       one picture, public/delebilde.jpg (1200 × 630). The same picture for every page. -->
+       one picture: public/delebilde.jpg (1200 × 630) on every page but the course page, which has the course's own. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content={site.name}>
   <meta property="og:locale" content="nb_NO">
@@ -34,9 +39,9 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <meta property="og:description" content={description}>
   {found && <meta property="og:url" content={url}>}
   <meta property="og:image" content={image}>
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="FilmLab Ung. Din idé. Din historie. Din film. Gratis, 13–20 år, Kulturkammeret, Arendal. Ei jente med hodetelefoner holder et videokamera og smiler.">
+  <meta property="og:image:width" content={String(share.width)}>
+  <meta property="og:image:height" content={String(share.height)}>
+  <meta property="og:image:alt" content={share.alt}>
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0B0B0B">
   <!-- The site's icon: one square PNG and nothing beside it, so Google, whose results take no SVG, can't pick the wrong one
@@ -45,6 +50,7 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <Font cssVariable="--display" preload={[{ weight: 900 }]} />
   <Font cssVariable="--body" />
+  <slot name="head" />
   <!-- Safety net for the page change: if its fade is still running 1.5 s after the new page shows, end it, so nobody is left
        looking at a half-finished page change (a heavier effect froze an iPhone, 2026-11-19). Inline in the head so it listens
        before the first frame. -->

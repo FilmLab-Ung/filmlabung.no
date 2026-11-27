@@ -1,0 +1,41 @@
+---
+// Tops "Ramme" (the photo framed like Hjem's poster) and "Flyer" (the course's own flyer, shown whole), with the name,
+// the short line, the facts as labels (the place opens the map) and the sign-up beside it. From the course page preview (K1).
+import Frame from './Frame.astro';
+import SignUp from './SignUp.astro';
+import { kurs } from '../../lib/kurs';
+const { top, title } = kurs;
+---
+<Frame image={top.image} alt={top.alt} focus={top.focus} flyer={top.look === 'flyer'}>
+  {top.label && <p class="lbl">{top.label}</p>}
+  <h1 class="hl" id="h-kurs" style={`--n: ${title.longest}`}>{title.first && <span>{title.first}</span>} <span class="o">{title.last}</span></h1>
+  {kurs.lead && <p class="lead">{kurs.lead}</p>}
+  <ul class="facts">
+    {kurs.facts.map((fact, i) => <li class:list={{ a: i === 0 }}>{fact}</li>)}
+    <li>{kurs.short}{kurs.time && ` · ${kurs.time}`}</li>
+    <li class="place">
+      <a href={kurs.place.map} target="_blank" rel="noopener" aria-label={`${kurs.place.name}. Åpne i kart`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+        {kurs.place.name}
+      </a>
+    </li>
+  </ul>
+  <SignUp />
+</Frame>
+
+<style>
+  /* Facts: quiet outlined labels (not buttons), the first in the course colour; the place is a white band that opens the map (as on Hjem) */
+  .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; max-width: 30rem; }
+  .facts li { flex: 1 1 auto; font: 800 1.125rem/1 var(--display); text-transform: uppercase; letter-spacing: .04em; padding: 7px 9px 6px;
+    border: 1px solid var(--quiet); white-space: nowrap; text-align: center; }
+  .facts .a { color: var(--accent); }
+  .facts .place { flex-basis: 100%; padding: 0; background: var(--white); border-color: var(--white); color: var(--black); }
+  .place a { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 9px 6px; text-decoration: none; }
+  .place a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .place svg { width: .95em; height: .95em; fill: currentColor; flex: none; margin-top: -2px; }
+  @media (min-width: 900px) {
+    .facts li { font-size: 1.3125rem; padding: 8px 11px 7px; }
+    .facts .place { padding: 0; }
+    .place a { padding: 8px 11px 7px; }
+  }
+</style>

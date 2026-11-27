@@ -1,0 +1,72 @@
+---
+// The course page (src/lib/kurs.ts): the first screen in the look chosen in the course form ("Toppen"). The sections Bilge
+// builds the rest of the page from come under it (module K3). Built as /kurs/ once the course is published, and always at the
+// hidden address /kurs/forhandsvisning/, which shows a strip across the top (src/pages/kurs/).
+// The whole page takes the course colour (--accent: buttons, the coloured line of each headline, details) and the heading style;
+// the header and footer stay FilmLab orange.
+import { Font, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import FilmPoster from './FilmPoster.astro';
+import CinemaSign from './CinemaSign.astro';
+import FrameTop from './FrameTop.astro';
+import { file } from '../../lib/bilder';
+import { kurs } from '../../lib/kurs';
+
+interface Props { strip?: string }   // the words on the strip at the hidden address
+const { strip } = Astro.props, { top } = kurs;
+
+// The share card (the picture when the link is shared in a chat), 1200 × 630: the course's photo cut around its focus point, as
+// nearly as the cutting allows (nine positions); a flyer's top band, where its headline usually is. (A whole upright flyer
+// would be under 600 px wide, which the chat apps show as a small thumbnail; the page itself always shows the flyer whole.)
+const { x = 50, y = 50 } = top.focus ?? {};
+const position = top.look === 'flyer' ? 'top'
+  : [x < 34 ? 'left' : x > 66 ? 'right' : '', y < 34 ? 'top' : y > 66 ? 'bottom' : ''].filter(Boolean).join(' ') || 'centre';
+// A picture smaller than the card is never enlarged; it is cut to as much of 1200 × 630 as it has, so that is the size given.
+const photo = file(top.image);
+const card = await getImage({ src: photo, width: 1200, height: 630, fit: 'cover', position, format: 'jpg', background: '#0B0B0B' });
+const share = { src: card.src, width: Math.min(1200, photo.width), height: Math.min(630, photo.height), alt: top.alt };
+const description = [kurs.lead, `${kurs.dates} på ${kurs.place.name}.`, kurs.facts.length > 0 && `${kurs.facts.join(', ')}.`].filter(Boolean).join(' ');
+---
+<Base title={kurs.name} {description} {share} noindex={!!strip}>
+  <Fragment slot="head">
+    {kurs.headings === 'spray' && <Font cssVariable="--spray" preload />}
+    {kurs.headings === 'type' && <Font cssVariable="--type" preload />}
+  </Fragment>
+  <div class="course" data-headings={kurs.headings} style={`--accent: ${kurs.colour}`}>
+    {strip && <p class="strip"><span>{strip}</span></p>}
+    {top.look === 'poster' ? <FilmPoster /> : top.look === 'sign' ? <CinemaSign /> : <FrameTop />}
+  </div>
+  <!-- Heading style "Spray": the spray paint (from the sign tests, 12 Nov), rough edges and a haze of specks in the letters' own colour -->
+  {kurs.headings === 'spray' && (
+    <svg class="filters" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="spray" x="-6%" y="-30%" width="112%" height="190%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="rough" />
+        <feMorphology in="SourceGraphic" operator="dilate" radius="4" result="halo" />
+        <feGaussianBlur in="halo" stdDeviation="3" result="haloB" />
+        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="7" result="n2" />
+        <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 12 -7.2" result="dots" />
+        <feComposite in="haloB" in2="dots" operator="in" result="speck" />
+        <feMerge><feMergeNode in="speck" /><feMergeNode in="rough" /></feMerge>
+      </filter>
+    </svg>
+  )}
+</Base>
+
+<style>
+  /* --k: how big headlines are in this heading style; --cw: how wide its letters are, in parts of the font size, which sets how far
+     a long word shrinks a headline (the tops' styles). Block letters are narrow; spray and typewriter letters are wide. */
+  .course { --k: 1; --cw: .55; --accent-hover: color-mix(in srgb, var(--accent) 86%, white); }
+  /* Last resort, if a word is still too long for the screen: break it rather than let the page scroll sideways */
+  .course :global(h1) { overflow-wrap: anywhere; }
+  .course :global(:focus-visible) { outline-color: var(--accent); }
+  .course[data-headings="spray"] { --k: .8; --cw: .62; }
+  .course[data-headings="spray"] :global(.hl) { font-family: var(--spray); font-weight: 400; text-transform: none; letter-spacing: 0; line-height: 1.04; filter: url(#spray); }
+  .course[data-headings="type"] { --k: .6; --cw: .6; }
+  .course[data-headings="type"] :global(.hl) { font-family: var(--type); font-weight: 700; letter-spacing: -.03em; line-height: 1.04; }
+  .filters { position: absolute; }
+
+  /* The strip at the hidden address: tape across the top, so nobody takes the draft for the real page */
+  .strip { padding: 6px var(--gr) 6px var(--gl); background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); text-align: center; }
+  .strip span { display: inline-block; padding: 5px 12px; background: var(--white); color: var(--black); font: 800 .9375rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .1em; }
+</style>

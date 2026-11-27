@@ -156,23 +156,181 @@ content:
             type: string
 
   - name: kurs
-    label: "Kurs: åpent for påmelding?"
+    label: Kurs
+    description: "Kurssiden, filmlabung.no/kurs/. Prøv deg fram med «Kladd»: da ser bare du kurssiden, på den skjulte adressen. Etter Lagre tar det et par minutter før endringen vises."
     type: file
     path: src/data/kurs.json
     format: json
     fields:
-      - name: open
-        label: Et kurs er åpent for påmelding
-        description: "Av: forsiden sier «Neste kurs fremkalles snart» og har knappen «Gi meg beskjed om neste kurs». På: forsiden viser kursets navn og dato og har knappen «Meld deg på»."
-        type: boolean
-      - name: name
-        label: Kursets navn
-        description: "For eksempel Vinterferiekurs. Må fylles ut når kurset er åpent."
-        type: string
-      - name: when
-        label: Når
-        description: "For eksempel 22.–26. februar. Må fylles ut når kurset er åpent."
-        type: string
+      - name: page
+        label: Kurssiden
+        description: "Ingen kurs: filmlabung.no/kurs/ sier at neste kurs kommer. Kladd: alle andre ser fortsatt det, mens du ser kurssiden på filmlabung.no/kurs/forhandsvisning/ (ikke i menyen, ikke i Google) og kan jobbe med den så lenge du vil. Publisert: kurssiden blir filmlabung.no/kurs/, kurset kommer i kalenderen, og knappene på forsiden leder hit."
+        type: select
+        required: true
+        options:
+          values:
+            - { value: none, label: "Ingen kurs" }
+            - { value: draft, label: "Kladd (bare på den skjulte adressen)" }
+            - { value: published, label: "Publisert" }
+      - name: course
+        label: Kurset
+        type: object
+        fields:
+          - name: name
+            label: Kursets navn
+            description: "For eksempel Vinterkurs 2027. Høyst 22 tegn, så det får plass på en telefon. Det siste ordet får kursets farge."
+            type: string
+            required: true
+            options: { maxlength: 22 }
+          - name: lead
+            label: Kort linje
+            description: "Én setning som gir lyst til å bli med. Vises under navnet, i kalenderen og når noen deler lenken."
+            type: string
+            required: true
+            options: { maxlength: 100 }
+          - name: start
+            label: Første dag
+            description: "Når kurssiden er publisert, kommer kurset i kalenderen av seg selv."
+            type: date
+            required: true
+          - name: end
+            label: Siste dag
+            description: "Tomt = bare én dag."
+            type: date
+            default: ""
+          - name: time
+            label: Klokkeslett
+            description: "For eksempel 10–15. Kan stå tomt."
+            type: string
+          - name: place
+            label: Sted
+            description: "Tomt = Kulturkammeret. Fyll ut bare hvis kurset er et annet sted."
+            type: string
+          - name: age
+            label: Alder
+            description: "For eksempel 13–20 år."
+            type: string
+          - name: price
+            label: Pris
+            description: "For eksempel Gratis."
+            type: string
+          - name: seats
+            label: Antall plasser
+            description: "Kan stå tomt."
+            type: number
+            options: { min: 1, max: 200 }
+          - name: deadline
+            label: Påmeldingsfrist
+            description: "Kan stå tomt. Vises som «Påmeldingen er åpen · frist fredag 12. februar». Når fristen er ute, sett Påmelding til Stengt."
+            type: date
+            default: ""
+          - name: signup
+            label: Påmelding
+            description: "Åpen: knappen «Meld deg på». Fullt: knappen «Sett meg på venteliste». Stengt: knappen «Gi meg beskjed om neste kurs». Til påmeldingen er bestemt, åpner knappen en e-post til oss med kurset i emnefeltet."
+            type: select
+            required: true
+            options:
+              values:
+                - { value: open, label: "Åpen" }
+                - { value: full, label: "Fullt (venteliste)" }
+                - { value: closed, label: "Stengt" }
+          - name: replacesStudio
+            label: Ikke Åpent studio mens kurset varer
+            description: "Slå på hvis kurset tar plassen til Åpent studio de dagene det varer. Kalenderen viser det da slik."
+            type: boolean
+      - name: top
+        label: Toppen av siden
+        description: "Det første man ser på kurssiden. Fire utseender å velge mellom; ordene som bare ett av dem bruker, står lenger ned."
+        type: object
+        fields:
+          - name: look
+            label: Utseende
+            type: select
+            required: true
+            options:
+              values:
+                - { value: poster, label: "Filmplakat: bildet fyller skjermen" }
+                - { value: sign, label: "Kinoskilt: kurset på et «Vises nå»-skilt" }
+                - { value: frame, label: "Ramme: bildet i ramme, som plakaten på forsiden" }
+                - { value: flyer, label: "Flyer: deres egen flyer, vist hel" }
+          - name: image
+            label: Bilde eller flyer
+            description: "Et foto vises i svart-hvitt og beskjæres rundt punktet under. En flyer (Utseende: Flyer) vises alltid hel og i farger: JPG eller PNG, minst 1200 piksler bred, hvilken som helst form. Det samme bildet vises når noen deler lenken."
+            type: image
+            required: true
+            options:
+              path: src/assets/kursside
+          - name: alt
+            label: Beskrivelse av bildet
+            description: "For dem som ikke kan se bildet. Et foto: hvem er på bildet, og hva gjør de? En flyer: hva den viser, og all teksten som står på den."
+            type: text
+            required: true
+          - { name: focus, component: fokus }
+          - name: poster
+            label: Bare for Filmplakat
+            type: object
+            fields:
+              - name: presents
+                label: Linje over navnet
+                description: "For eksempel FilmLab Ung presenterer. Kan stå tomt."
+                type: string
+              - name: credits
+                label: Rollelista
+                description: "Som på en filmplakat: jobben med små bokstaver, navnet stort. Dra i de seks prikkene for å bytte rekkefølge."
+                type: object
+                list:
+                  max: 8
+                  collapsible:
+                    collapsed: true
+                    summary: "{job}: {name}"
+                fields:
+                  - { name: job, label: Jobb, type: string, required: true }
+                  - { name: name, label: Navn, type: string, required: true }
+              - name: premiere
+                label: Premiere
+                description: "For eksempel Premiere 26. februar. Kan stå tomt."
+                type: string
+          - name: sign
+            label: Bare for Kinoskilt
+            type: object
+            fields:
+              - name: head
+                label: Overskriften på skiltet
+                description: "Tomt = Vises nå."
+                type: string
+          - name: frame
+            label: Bare for Ramme og Flyer
+            type: object
+            fields:
+              - name: label
+                label: Liten linje over navnet
+                description: "For eksempel Kurs · Vinterferien 2027. Kan stå tomt."
+                type: string
+      - name: look
+        label: Utseende på hele kurssiden
+        type: object
+        fields:
+          - name: colour
+            label: Kursets farge
+            description: "Overskriftene, detaljene og knappene på kurssiden. Menyen øverst og bunnen av nettsiden er alltid FilmLab-oransje."
+            type: select
+            required: true
+            options:
+              values:
+                - { value: orange, label: "Oransje" }
+                - { value: red, label: "Rød" }
+                - { value: gold, label: "Gull" }
+                - { value: ice, label: "Isblå" }
+                - { value: green, label: "Grønn" }
+          - name: headings
+            label: Overskriftene
+            type: select
+            required: true
+            options:
+              values:
+                - { value: block, label: "Blokkbokstaver, som resten av nettsiden" }
+                - { value: spray, label: "Spray" }
+                - { value: type, label: "Skrivemaskin" }
 
   - name: hjem
     label: "Forsiden: bildene"

@@ -1,0 +1,71 @@
+---
+// Top "Kinoskilt": the course on a lit cinema sign ("Vises nå", from the sign tests of 13 Nov), over the course's photo, blurred
+// and dark. The lights flicker on once when the page opens (under 2 s, so it needs no pause button; none for less motion).
+// From the course page preview (K1, 2026-11-27).
+import { Image } from 'astro:assets';
+import { file, at } from '../../lib/bilder';
+import { kurs } from '../../lib/kurs';
+import SignUp from './SignUp.astro';
+const { top } = kurs;
+---
+<section class="sign" aria-labelledby="h-kurs">
+  <Image class="bg" src={file(top.image)} width={640} alt="" style={at(top)} loading="eager" />
+  <div class="wrap in">
+    <div class="marquee">
+      <p class="head">{top.signHead}</p>
+      <div class="panel">
+        <h1 class="name" id="h-kurs" style={`--n: ${kurs.title.longest}`}>{kurs.name}</h1>
+        <p class="when"><span>{kurs.dates}</span>{kurs.time && <>{'\u00A0· '}<span>kl. {kurs.time}</span></>}</p>
+        <p class="facts">{[...kurs.facts, kurs.place.name].map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}</p>
+      </div>
+    </div>
+    {kurs.lead && <p class="lead">{kurs.lead}</p>}
+    <SignUp />
+  </div>
+</section>
+
+<style>
+  /* The first screen, with the sign in the middle of it */
+  .sign { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: center; padding-block: 36px 48px; background: var(--black);
+    min-height: calc(100svh - var(--bar) - env(safe-area-inset-top, 0px) - 1px); }
+  .bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(.26) blur(2px); scale: 1.04; }
+  .in { display: grid; gap: 22px; justify-items: center; text-align: center; }
+  /* The sign: a dark box with a row of bulbs round its edge, the course's colour on the tab at the top, the lit panel with the course */
+  .marquee { --pad: 20px; position: relative; width: min(100%, 44rem); padding: var(--pad); display: grid; justify-items: center;
+    background: #16120D; border-radius: 6px; box-shadow: 0 0 60px rgb(255 190 120 / .18); }
+  .marquee::before { content: ""; position: absolute; inset: 5px; pointer-events: none;
+    --b: radial-gradient(circle, #FFF1C9 0 2.4px, rgb(255 196 120 / .45) 3.4px, transparent 5px);
+    background: var(--b) 0 0 / 18px 12px repeat-x, var(--b) 0 100% / 18px 12px repeat-x, var(--b) 0 0 / 12px 18px repeat-y, var(--b) 100% 0 / 12px 18px repeat-y; }
+  .head { position: relative; z-index: 1; margin-bottom: -12px; padding: 7px 14px 6px 18px; background: var(--accent); color: var(--black);
+    font: 800 1rem/1 var(--display); letter-spacing: .35em; text-transform: uppercase; }
+  .panel { position: relative; display: grid; gap: 8px; justify-items: center; width: 100%; padding: 26px 14px 14px; background: #F6F0E2; color: var(--black);
+    text-transform: uppercase; box-shadow: inset 0 0 28px rgb(255 214 150 / .7), 0 0 22px rgb(255 214 150 / .25); }
+  /* The name: as big as the panel allows; a long word makes it smaller, so it never runs out of the panel (.58: the width of
+     these letters with their spacing, in parts of the font size) */
+  .name { --avail: calc(min(100vw - var(--gl) - var(--gr), 44rem) - 2 * var(--pad) - 28px); margin: 0;
+    font: 900 min(calc(12vw + .6rem), calc(var(--avail) / (var(--n) * .58)))/.9 var(--display); letter-spacing: .03em; text-wrap: balance; }
+  .when { font: 800 1.125rem/1.15 var(--display); letter-spacing: .1em; }
+  .panel span { white-space: nowrap; }   /* each fact whole on its line; the dots between them tied to the fact before */
+  .facts { width: 100%; padding-top: 8px; border-top: 2px solid var(--black); font: 700 .9375rem/1.2 var(--display); letter-spacing: .12em; }
+  .lead { font-size: 1.125rem; line-height: 1.45; max-width: 34ch; }
+
+  /* Lights on: the bulbs and the panel flicker on once. A dark layer over the panel does the flicker, so its words are
+     always at full strength underneath (and the accessibility check reads them right). */
+  .panel::after { content: ""; position: absolute; inset: 0; background: #16120D; opacity: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .marquee::before { animation: bulbs 1.6s steps(1) both; }
+    .panel::after { animation: dark 1.6s steps(1) both; }
+  }
+  @keyframes bulbs { 0% { opacity: .12; } 12% { opacity: 1; } 16% { opacity: .3; } 26% { opacity: 1; } 30% { opacity: .5; } 40%, 100% { opacity: 1; } }
+  @keyframes dark { 0% { opacity: .88; } 12% { opacity: 0; } 16% { opacity: .7; } 26% { opacity: 0; } 30% { opacity: .5; } 40%, 100% { opacity: 0; } }
+
+  @media (min-width: 900px) {
+    .sign { padding-block: 44px 64px; }
+    .marquee { --pad: 28px; }
+    .head { font-size: 1.25rem; }
+    .name { font-size: min(6.5vw, 6.5rem, calc(var(--avail) / (var(--n) * .58))); }
+    .when { font-size: 1.75rem; }
+    .facts { font-size: 1.25rem; }
+    .lead { font-size: 1.3125rem; }
+  }
+</style>

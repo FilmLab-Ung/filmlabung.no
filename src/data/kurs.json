@@ -1,5 +1,46 @@
 {
-  "open": false,
-  "name": "",
-  "when": ""
+  "page": "none",
+  "course": {
+    "name": "Vinterkurs 2027",
+    "lead": "Fem dager. Én kortfilm. Premiere på fredag.",
+    "start": "2027-02-22",
+    "end": "2027-02-26",
+    "time": "10–15",
+    "age": "13–20 år",
+    "price": "Gratis",
+    "seats": 15,
+    "deadline": "2027-02-12",
+    "signup": "open",
+    "replacesStudio": false
+  },
+  "top": {
+    "look": "poster",
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "alt": "Ei jente i profil holder et kamera.",
+    "focus": {
+      "x": 52,
+      "y": 35
+    },
+    "poster": {
+      "presents": "FilmLab Ung presenterer",
+      "credits": [
+        { "job": "Regi", "name": "Deg" },
+        { "job": "Manus", "name": "Deg" },
+        { "job": "Foto", "name": "Deg" },
+        { "job": "Lyd", "name": "Deg" },
+        { "job": "Klipp", "name": "Deg" }
+      ],
+      "premiere": "Premiere 26. februar"
+    },
+    "sign": {
+      "head": "Vises nå"
+    },
+    "frame": {
+      "label": "Kurs · Vinterferien 2027"
+    }
+  },
+  "look": {
+    "colour": "orange",
+    "headings": "block"
+  }
 }

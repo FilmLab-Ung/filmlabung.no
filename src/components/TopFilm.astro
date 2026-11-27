@@ -10,7 +10,7 @@ import { getImage } from 'astro:assets';
 import still from '../assets/film/intro.jpg';
 import first from '../assets/film/intro_mobil.jpg';
 import LoopControl from './LoopControl.astro';
-import kurs from '../data/kurs.json';
+import { kurs, joinable, toCourse } from '../lib/kurs';
 
 const poster = await getImage({ src: still, width: 1280, format: 'webp' });
 const start = await getImage({ src: first, width: 720, format: 'webp' });   // the upright cut's first frame (README, "Adding a film")
@@ -28,8 +28,8 @@ const start = await getImage({ src: first, width: 720, format: 'webp' });   // t
     </div>
     <div class="idea wrap">
       <p class="hl"><span>Har du en</span> <span class="o">idé?</span></p>
-      {kurs.open
-        ? <a class="btn" href="#kurs">Meld deg på <span aria-hidden="true">→</span></a>
+      {joinable(kurs)
+        ? <a class="btn" href="/kurs/">{toCourse(kurs).text} <span aria-hidden="true">→</span></a>
         : <a class="btn" href="#studio">Kom innom <span aria-hidden="true">→</span></a>}
     </div>
   </div>

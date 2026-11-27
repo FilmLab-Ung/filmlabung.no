@@ -1,0 +1,19 @@
+---
+// Where the sign-up stands, and the button: "Meld deg på", "Sett meg på venteliste", or, once it is closed,
+// "Gi meg beskjed om neste kurs" (src/lib/kurs.ts). Under every top of the course page.
+import { kurs } from '../../lib/kurs';
+const { state, text, href, status } = kurs.signup;
+---
+<div class="signup" data-state={state}>
+  <p class="status">{status}</p>
+  <a class="btn" href={href}>{text} <span aria-hidden="true">→</span></a>
+</div>
+
+<style>
+  .signup { display: grid; gap: 16px; justify-items: inherit; }
+  .signup[data-state="full"] { --dot: var(--orange); }
+  .signup[data-state="closed"] { --dot: var(--grey); }
+  @media (min-width: 900px) {
+    .btn { font-size: 1.125rem; padding: 1em 1.3em; }
+  }
+</style>

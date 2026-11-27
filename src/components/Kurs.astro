@@ -1,14 +1,9 @@
 ---
 // Kurs, as a darkroom: red safelight from below, the five steps of a course as prints pegged on a drying line (Prints.astro).
-// Two states, set in src/data/kurs.json: "open": false = no course to sign up for (the normal case); "open": true = a course
-// with a name ("name") and a date line ("when").
+// With a published course (src/lib/kurs.ts) it names the course and its dates, and while the course can still be joined the
+// button leads to the course page. Otherwise the button leads to the short form (src/pages/neste-kurs.astro).
 import Prints from './Prints.astro';
-import kurs from '../data/kurs.json';
-import site from '../data/site.json';
-
-// No course open: the button leads to the short form (src/pages/neste-kurs.astro).
-// Course open: until the full sign-up form is built, the button opens an e-mail to us with the subject filled in.
-const signUp = `mailto:${site.email}?subject=${encodeURIComponent(`Påmelding: ${kurs.name}`)}`;
+import { kurs, joinable, toCourse } from '../lib/kurs';
 ---
 <section class="kurs" id="kurs" aria-labelledby="h-kurs">
   <div class="wrap in">
@@ -18,16 +13,16 @@ const signUp = `mailto:${site.email}?subject=${encodeURIComponent(`Påmelding: $
         <h2 class="hl" id="h-kurs">Kurs</h2>
         <p class="tag">Lær å lage film <em>fra start til slutt.</em></p>
       </div>
-      <p class="dev">{kurs.open ? <>{kurs.name} fremkalles <b>{kurs.when}</b></> : <>Neste kurs fremkalles <b>snart</b></>}</p>
+      <p class="dev">{kurs.published ? <>{kurs.name} fremkalles <b>{kurs.short}</b></> : <>Neste kurs fremkalles <b>snart</b></>}</p>
     </div>
     <Prints />
     <div class="bottom">
       <p class="meta">Fast gruppe · Egen veileder · Gratis</p>
       <div class="acts">
-        {kurs.open
-          ? <a class="btn" href={signUp}>Meld deg på <span aria-hidden="true">→</span></a>
+        {joinable(kurs)
+          ? <a class="btn" href="/kurs/">{toCourse(kurs).text} <span aria-hidden="true">→</span></a>
           : <a class="btn" href="/neste-kurs/">Gi meg beskjed om neste kurs <span aria-hidden="true">→</span></a>}
-        <a class="lk" href="#studio">{kurs.open ? 'Eller kom på Åpent studio' : 'Kom på Åpent studio i mellomtiden'}</a>
+        <a class="lk" href="#studio">{kurs.published ? 'Eller kom på Åpent studio' : 'Kom på Åpent studio i mellomtiden'}</a>
       </div>
     </div>
   </div>
