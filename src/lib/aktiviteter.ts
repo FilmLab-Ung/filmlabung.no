@@ -4,12 +4,13 @@
 //           Optional: "time": "10–15" (the hours), "signup": true (Kalender shows a "Meld deg på" button),
 //           "replacesStudio": true (no Åpent studio on the event's days: the event is there in its place),
 //           "image": "/src/assets/kalender/julefest_2026.jpg" (a picture, shown in Kalender) with "alt" (what the picture shows, in words).
+//           The published course (src/lib/kurs.ts) joins the events by itself, with "href" (its own page) and "link" (the button's words).
 //   closed: periods Åpent studio is shut, e.g. { "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" } ("why" is optional)
 // Norwegian public holidays are worked out here, so the site never shows "open" on those days even if nobody enters them.
 // Dates are plain calendar days ('YYYY-MM-DD'), read in the visitor's own time zone.
 
 export interface Span { start: string; end?: string }
-export interface Event extends Span { title: string; text: string; time?: string; signup?: boolean; replacesStudio?: boolean; image?: string; alt?: string }
+export interface Event extends Span { title: string; text: string; time?: string; signup?: boolean; replacesStudio?: boolean; image?: string; alt?: string; href?: string; link?: string }
 export interface Closed extends Span { why?: string }
 export interface Activities { studio: { days: number[]; from: number; to: number }; events: Event[]; closed: Closed[] }
 export type Item = { kind: 'studio'; start: string } | ({ kind: 'event' } & Event);
@@ -17,6 +18,7 @@ export type Item = { kind: 'studio'; start: string } | ({ kind: 'event' } & Even
 export const DAYS = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
 export const DAYS_LONG = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
 export const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+export const MONTHS_LONG = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 
 // The content file as it is stored. The editing tool (.pages.yml) leaves out whatever is empty: a file with no events
 // has no "events" at all. tidy() gives the rest of the code what it counts on: weekdays as numbers (0 = Sunday … 6 = Saturday,
@@ -31,6 +33,13 @@ export const day = (s: string) => { const [y, m, d] = s.split('-').map(Number); 
 export const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const within = (k: string, x: Span) => k >= x.start && k <= (x.end ?? x.start);
+
+// '22.–26. feb', across two months '28. feb–3. mar', one day '22. feb'. With MONTHS_LONG: '22.–26. februar'.
+export function dates({ start, end }: Span, months = MONTHS) {
+  const s = day(start), e = day(end ?? start);
+  if (key(s) === key(e)) return `${s.getDate()}. ${months[s.getMonth()]}`;
+  return `${s.getDate()}.${s.getMonth() === e.getMonth() ? '' : ` ${months[s.getMonth()]}`}–${e.getDate()}. ${months[e.getMonth()]}`;
+}
 
 // Easter Sunday (the standard church-calendar sum); the movable holidays are counted from it.
 function easter(y: number) {

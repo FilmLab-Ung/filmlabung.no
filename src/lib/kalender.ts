@@ -2,9 +2,8 @@
 // And above the month, the courses and events still to come, whatever month they are in.
 // The same code runs twice: when the site is built (so the page arrives with a month already in it) and in the
 // visitor's browser (so "today" is the visitor's own today, and the arrows can change month).
-import { DAYS, DAYS_LONG, MONTHS, hours, day, key, within, closedWhy, studioDay, coming, type Activities, type Event } from './aktiviteter.ts';
+import { DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, hours, day, key, within, dates, closedWhy, studioDay, coming, type Activities, type Event } from './aktiviteter.ts';
 
-const MONTHS_LONG = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 const STUDIO = 'Åpent studio';
 
 // One thing on one day. Åpent studio carries its hours and, when it is shut that day, the reason ("off"; null = open).
@@ -52,24 +51,20 @@ export function month(data: Activities, y: number, m: number, now = new Date()):
 // Titles and texts are typed by an editor: make sure a stray < or & shows as itself and cannot become HTML.
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
-// '22.–26. feb', or across two months '28. feb–3. mar'
-function range({ start, end }: Event) {
-  const s = day(start), e = day(end!), sm = s.getMonth() === e.getMonth() ? '' : ` ${MONTHS[s.getMonth()]}`;
-  return `${s.getDate()}.${sm}–${e.getDate()}. ${MONTHS[e.getMonth()]}`;
-}
-
 function entry(x: Entry, { email, images }: Links) {
   // Åpent studio rows stay short (the top of the page says what it is). A shut day stays in the list, struck through,
   // so nobody turns up to a locked door.
   if (x.kind === 'studio') return x.off === null
     ? `<div class="it"><h3>${STUDIO}</h3><p class="when">${x.time} · Ingen påmelding</p></div>`
     : `<div class="it off"><h3>${STUDIO}</h3><p class="when">${x.time}</p><p>Stengt${x.off && `: ${esc(x.off)}`}</p></div>`;
-  const when = [x.end && x.end !== x.start && range(x), x.time && esc(x.time)].filter(Boolean).join(' · ');
+  const when = [x.end && x.end !== x.start && dates(x), x.time && esc(x.time)].filter(Boolean).join(' · ');
   // The event's picture, small; it is a link to the large one (the script in Calendar.astro opens that on top of the page)
   const pic = x.image && images[x.image], img = pic ? `<a class="pic" href="${pic.big}"><img src="${pic.small}" width="${pic.w}" height="${pic.h}" alt="${esc(x.alt ?? '')}" loading="lazy" decoding="async"><span class="sr"> Vis større</span></a>` : '';
-  return `<div class="it"><h3>${esc(x.title)}</h3>${when && `<p class="when">${when}</p>`}<p>${esc(x.text)}</p>${img}`
-    // Until the full sign-up form is built, "Meld deg på" opens an e-mail to us with the event's name as its subject (as in Kurs.astro)
-    + `${x.signup ? `<a class="btn" href="mailto:${email}?subject=${encodeURIComponent(`Påmelding: ${x.title}`)}">Meld deg på <span aria-hidden="true">→</span></a>` : ''}</div>`;
+  // An event with a page of its own (the course) leads to it. Otherwise, until the full sign-up form is built, "Meld deg på"
+  // opens an e-mail to us with the event's name as its subject (as on the course page).
+  const button = x.href ? `<a class="btn" href="${x.href}">${esc(x.link ?? 'Les mer')} <span aria-hidden="true">→</span></a>`
+    : x.signup ? `<a class="btn" href="mailto:${email}?subject=${encodeURIComponent(`Påmelding: ${x.title}`)}">Meld deg på <span aria-hidden="true">→</span></a>` : '';
+  return `<div class="it"><h3>${esc(x.title)}</h3>${when && `<p class="when">${when}</p>`}<p>${esc(x.text)}</p>${img}${button}</div>`;
 }
 
 // The courses and events still to come, whatever the month: the rows above the month ('' when there are none), so that
@@ -78,7 +73,7 @@ function entry(x: Entry, { email, images }: Links) {
 export function soon(data: Activities, now = new Date(), live = true) {
   const today = key(now);
   return coming(data, now).map(e => { const d = day(e.start);
-    const date = e.end && e.end !== e.start ? range(e) : `${DAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+    const date = e.end && e.end !== e.start ? dates(e) : `${DAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
     return `<li><a${live ? ` href="#d-${e.start < today ? today : e.start}"` : ''}><span><time datetime="${e.start}">${date}</time>${e.time ? ` · ${esc(e.time)}` : ''}</span><b>${esc(e.title)}</b></a></li>`; }).join('');
 }
 

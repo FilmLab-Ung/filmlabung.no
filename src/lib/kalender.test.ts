@@ -53,6 +53,12 @@ test('an event over several days is listed once, and every one of its days links
   assert.equal(wed.rows[0].entries[0].kind, 'event');
 });
 
+test('an event with a page of its own (the published course) leads to that page instead of an e-mail', () => {
+  const m = month({ ...data, events: [{ ...kurs, href: '/kurs/', link: 'Sett meg på venteliste' }] }, 2027, 1, mon);
+  assert.match(page(m).list, /<p>Fem dager\.<\/p><a class="btn" href="\/kurs\/">Sett meg på venteliste <span aria-hidden="true">→<\/span><\/a>/);
+  assert.doesNotMatch(page(m).list, /mailto:/);
+});
+
 test('an event can take the place of Åpent studio, and show a picture', () => {
   const fest = { start: '2026-12-01', title: 'Julefest', text: 'Fest.', time: '16.30–18', replacesStudio: true, image: 'fest.jpg', alt: 'Et juletre.' };
   const m = month({ ...data, events: [fest] }, 2026, 11, mon);
