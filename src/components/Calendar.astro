@@ -3,9 +3,11 @@
 // A month grid for the overview, and under it (beside it on wide screens) the same month as a list. The list does the real
 // work on phones: a grid square is too small to hold words.
 // Above the month: the courses and events still to come, whatever month they are in, so nobody has to leaf forward to find them.
-// The month is worked out in src/lib/kalender.ts, from the facts in src/data/aktiviteter.json. The page arrives with the month
-// the site was built in; the script then shows the visitor's own month and today, and switches on the arrows.
-import { akt } from '../lib/innhold';
+// The month is worked out in src/lib/kalender.ts, from the facts in src/data/aktiviteter.json and the published course
+// (src/lib/kurs.ts, handed to the script as data-kurs). The page arrives with the month the site was built in; the script then
+// shows the visitor's own month and today, and switches on the arrows.
+import { withCourse } from '../lib/innhold';
+import { kurs, asEvent } from '../lib/kurs';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
 import { getImage } from 'astro:assets';
 import { month, html, soon, type Links } from '../lib/kalender';
@@ -14,6 +16,7 @@ import site from '../data/site.json';
 
 // Event pictures: a small one for the list and a large one to open, both made here, when the site is built.
 // Their addresses travel to the script in the page (data-links), which draws the same rows again.
+const course = asEvent(kurs), akt = withCourse(course);
 const links: Links = { email: site.email, images: {} };
 for (const { image } of akt.events) if (image) {
   const src = file(image), small = await getImage({ src, width: 480 }), big = await getImage({ src, width: Math.min(src.width, 1200) });
@@ -38,7 +41,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
       <ol class="grid" aria-labelledby="h-month" set:html={m.grid} />
       <p class="legend"><span><i class="k-st"></i>Åpent studio</span><span><i class="k-ev"></i>Kurs og arrangementer</span><span><i class="k-off"></i>Stengt</span></p>
     </div>
-    <ol class="days" aria-label="Dag for dag" data-links={JSON.stringify(links)} set:html={m.list} />
+    <ol class="days" aria-label="Dag for dag" data-links={JSON.stringify(links)} data-kurs={course && JSON.stringify(course)} set:html={m.list} />
   </div>
   <!-- An event's picture, opened large on top of the page. Escape, the cross or a tap outside closes it. -->
   <dialog class="big" closedby="any" aria-label="Bilde">
@@ -48,12 +51,12 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
 </section>
 
 <script>
-  import { akt } from '../lib/innhold';
+  import { withCourse } from '../lib/innhold';
   import { month, html, soon } from '../lib/kalender';
 
   const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;
   const head = $('#h-month'), coming = $('.soon'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next'), big = $('.big') as HTMLDialogElement;
-  const links = JSON.parse(list.dataset.links!);
+  const links = JSON.parse(list.dataset.links!), akt = withCourse(JSON.parse(list.dataset.kurs ?? 'null'));
   const now = new Date(), LAST = 12;   // this month and the twelve after it
   // How many months from now a linked day is (#d-2027-02-22); null when the link names no day
   const monthsTo = (hash: string) => { const l = hash.match(/^#d-(\d{4})-(\d\d)-\d\d$/); return l && Math.min(LAST, Math.max(0, (+l[1] - now.getFullYear()) * 12 + +l[2] - 1 - now.getMonth())); };

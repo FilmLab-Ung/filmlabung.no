@@ -2,14 +2,17 @@
 // "Hva skjer": the next three things as cinema tickets. Never empty: when nothing special is on, the coming Åpent studio days fill them.
 // The page itself (made once, at build time) cannot know today's date, so it carries what is always true: one ticket per weekday
 // Åpent studio is open. The script then swaps in the next three dated things on the visitor's own clock. If the script fails,
-// the weekly tickets stay. Facts in src/data/aktiviteter.json; the date logic in src/lib/aktiviteter.ts.
+// the weekly tickets stay. Facts in src/data/aktiviteter.json, and the published course (src/lib/kurs.ts, handed to the script
+// as data-kurs), whose ticket leads to the course page; the date logic in src/lib/aktiviteter.ts.
 import { akt } from '../lib/innhold';
 import { DAYS, hours } from '../lib/aktiviteter';
+import { kurs, asEvent } from '../lib/kurs';
+const course = asEvent(kurs);
 ---
 <section class="cal" aria-labelledby="h-cal">
   <div class="wrap">
     <h2 class="hl" id="h-cal">Hva skjer</h2>
-    <ul class="tickets">
+    <ul class="tickets" data-kurs={course && JSON.stringify(course)}>
       {akt.studio.days.map(d => (
         <li>
           <a class="tix" href="/kalender/">
@@ -28,15 +31,16 @@ import { DAYS, hours } from '../lib/aktiviteter';
 </section>
 
 <script>
-  import { akt } from '../lib/innhold';
+  import { withCourse } from '../lib/innhold';
   import { upcoming, label } from '../lib/aktiviteter';
 
-  const list = document.querySelector('.tickets')!, blank = list.firstElementChild!;
-  list.replaceChildren(...upcoming(akt, 3).map(x => {
+  const list = document.querySelector<HTMLElement>('.tickets')!, blank = list.firstElementChild!;
+  list.replaceChildren(...upcoming(withCourse(JSON.parse(list.dataset.kurs ?? 'null')), 3).map(x => {
     const li = blank.cloneNode(true) as HTMLElement, { wd, d, m } = label(x), set = (sel: string, text: string) => { li.querySelector(sel)!.textContent = text; };
     set('small', wd); set('b', d); set('i', m);
     li.querySelector('a')!.href = `/kalender/#d-${x.start}`;   // Kalender opens on that day's month and lights up its row
     if (x.kind === 'event') { set('h3', x.title); set('p', [x.time, x.text].filter(Boolean).join(' · ')); }
+    if (x.kind === 'event' && x.href) { li.querySelector('a')!.href = x.href; set('.go', `${x.link} →`); }   // the course: to its own page
     return li;
   }));
 </script>
