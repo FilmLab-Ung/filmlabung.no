@@ -25,7 +25,7 @@ Needs Node 22.23.4 or newer.
 | `src/data/` | The content files: everything an editor may change. Each has a form in the editing tool (below) |
 | `src/data/site.json` | Address, contact, menu. Stored once, used everywhere |
 | `src/data/aktiviteter.json` | Åpent studio's days and hours, special events, closed periods |
-| `src/data/kurs.json` | Whether a course is open for sign-up, its name and date |
+| `src/data/kurs.json` | The course page: what `/kurs/` is (no course, a draft, or published), the course's facts, the first screen's look and words, the course colour and heading style (below, "The course page") |
 | `src/data/hjem.json` | The photos on Hjem: the poster, Åpent studio, the five course steps, Hvem du møter her |
 | `src/data/filmer.json` | The films shown on Hjem |
 | `src/data/om-oss.json` | Om oss: mission, vision and the photo behind them, the team and the board |
@@ -34,6 +34,7 @@ Needs Node 22.23.4 or newer.
 | `src/lib/bilder.ts` | Finds a photo named in a content file, and turns its focus point into a crop |
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
 | `src/lib/innhold.ts` | Reads `aktiviteter.json` once and tidies it for the rest of the code |
+| `src/lib/kurs.ts` | Reads `kurs.json`, checks it, and works out the course's dates, its sign-up button and line, and what the rest of the site shows of it. Tested in `kurs.test.ts` |
 | `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
 | `src/lib/skjema.ts` | The short form: the rules for its fields (used by the page and by the server code) and the e-mail it becomes. Tested in `skjema.test.ts` |
 | `src/lib/varsel.ts` | The notice: why a save was stopped, and the e-mail that says so. Tested in `varsel.test.ts` |
@@ -41,19 +42,21 @@ Needs Node 22.23.4 or newer.
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
+| `src/components/course/` | The course page: its four first screens, the sign-up, the page for no course. `Prints.astro`, one level up, is the drying line of course steps it shares with Hjem |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It sends itself (below, "The short form"); the site stores nothing |
+| `src/pages/kurs/` | `/kurs/` (`index.astro`) and its hidden preview `/kurs/forhandsvisning/` (`forhandsvisning.astro`) |
 | `src/pages/neste-kurs/` | The two pages after Send: `takk.md` ("Takk!") and `ikke-sendt.md`. Kept out of search results and the sitemap |
 | `worker/index.ts` | The site's only server code: sends the short form and the notice to post@ as e-mails. Runs only for `/skjema/…` and `/varsel` |
-| `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
+| `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`, the course page's photo or flyer in `kursside/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are |
 | `public/favicon-192.png` and the icons beside it | The site's icon. `favicon-192.png` (the only icon the page lists, for browser tabs and Google's results, which take neither SVG nor a non-square icon), `apple-touch-icon.png` (iPhone home screens, 180 × 180) and `favicon.ico` (16, 32, 48) are the orange symbol centred on a black square, made from `src/assets/symbol.svg`. A new logo needs all three remade |
-| `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro` |
+| `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro`. The course page makes its own (below, "The course page") |
 | `public/video/` | The film files: the top film, the whole films and the loops behind the films' texts. Cloudflare refuses any file over 25 MB |
 | `checks/` | The automatic checks: links, accessibility, weight, the short form, the notice. Settings in `playwright.config.ts` |
 | `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass, or sends the notice when a save is stopped |
 | `.github/varsel.ts` | Run by GitHub after a failed run on `main`: works out why a save from the editing tool was stopped, and hands it to the server code |
-| `astro.config.mjs` | Site address, the two fonts (served from our own address) and the list of pages for search engines |
+| `astro.config.mjs` | Site address, the fonts (served from our own address: two for every page, two more that only the course page loads) and the list of pages for search engines |
 | `wrangler.jsonc` | Cloudflare settings: the files to serve, the server code and what it may use (e-mail, the limit per visitor), and the site's address |
 
 ## The effects
@@ -77,7 +80,7 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 | Check | File | Fails when |
 |---|---|---|
 | The pages build | (the build itself) | A page, a picture or a data file has an error |
-| The date logic, the form's rules, the notice | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong; the short form lets through something it shouldn't, or turns away something it should take, or its e-mail comes out wrong; the notice gives the wrong reason or text |
+| The date logic, the course, the form's rules, the notice | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong; the course's dates, sign-up or place in Kalender come out wrong, or a mistake in its form gets through; the short form lets through something it shouldn't, or turns away something it should take, or its e-mail comes out wrong; the notice gives the wrong reason or text |
 | Links | `checks/lenker.spec.ts` | A link, picture or film on our own site leads nowhere, or a link to a spot on a page (`/#kurs`) finds no such spot. Links to other sites are not followed |
 | Accessibility | `checks/tilgjengelighet.spec.ts` | The axe scan finds a barrier (WCAG 2.2 AA) on any page, at phone or desktop size, or with the phone menu open |
 | The notice | `checks/varsel.spec.ts` | The notice's address sends without the key, or doesn't send with it. Nothing is really sent |
@@ -118,7 +121,7 @@ What happens when an editor saves:
 2. GitHub runs the automatic checks.
 3. If they pass, GitHub uploads the site to Cloudflare, a couple of minutes after the save. If one fails, nothing is uploaded and the site stays as it was: look for the red cross next to the commit on github.com.
 
-The forms cover: Åpent studio's days and hours, events and closed days, the course state, the photos on Hjem, the films' texts, Om oss, the supporters, contact and address. Left out on purpose: the menu, the headlines and texts on Hjem, the film files, Personvern and Tilgjengelighet.
+The forms cover: Åpent studio's days and hours, events and closed days, the course page, the photos on Hjem, the films' texts, Om oss, the supporters, contact and address. Left out on purpose: the menu, the headlines and texts on Hjem, the film files, Personvern and Tilgjengelighet.
 
 Setting it up (once):
 
@@ -131,6 +134,30 @@ When changing `.pages.yml` or a content file, keep these in step:
 - A form writes only the fields listed for it. In a list (events, team, films) a field that is not listed is lost on the next save. Outside lists, what a form does not mention is kept (`merge` is on).
 - Pages CMS leaves out whatever is empty: an event without an end date has no `end`, a file without events has no `events`. The code must cope with a missing value; for what is on, `tidy()` in `src/lib/aktiviteter.ts` does.
 - A new field needs three things: the field in `.pages.yml`, the value in the content file, and the code that shows it.
+
+## The course page
+
+`/kurs/` always exists. The form "Kurs" in the editing tool (`src/data/kurs.json`) decides what it shows, with its first field, "Kurssiden":
+
+| Kurssiden | `/kurs/` | `/kurs/forhandsvisning/` | The rest of the site |
+|---|---|---|---|
+| Ingen kurs (`none`) | "Neste kurs fremkalles": a button to the short form, Åpent studio, how a course goes | A note that there is no draft | As without a course |
+| Kladd (`draft`) | Still "Neste kurs fremkalles" | The course page, under the strip "Forhåndsvisning – ikke publisert" | As without a course |
+| Publisert (`published`) | The course page | The same, under a strip saying so | The course is in Kalender and among Hjem's tickets; while its sign-up is open or full, Hjem's Kurs section, the top film's button and the header's "Bli med" lead to it |
+
+The hidden address is the editors' sandbox: not in the menu or the sitemap, and search engines are asked to leave it out. Anyone who has the address can open it; it is unlisted, not secret.
+
+The course page (`src/components/course/CoursePage.astro`) is the first screen in one of four looks, all from the course page preview of 2026-11-27: Filmplakat (`FilmPoster.astro`), Kinoskilt (`CinemaSign.astro`), Ramme and Flyer (`FrameTop.astro`, on `Frame.astro`, which the page for no course uses too). The sign-up sits under each (`SignUp.astro`). The sections under the first screen are a later module (K3).
+
+- **Course colour.** Five, each readable on black and each readable with black text on it (`COLOURS` in `src/lib/kurs.ts`). It is `--accent` on the course page: the buttons, the coloured line of each headline, the details. Everywhere else `--accent` is FilmLab orange, and the header and footer stay orange on the course page too.
+- **Heading style.** Block letters, spray or typewriter. The two extra fonts (`astro.config.mjs`) are loaded by the course page only, and only the one chosen.
+- **The name.** As big as the look allows, and smaller when its longest word would not fit across a phone (`--n`, the word's length, and `--cw`, the style's letter width). The form refuses names over 22 characters; no name can make the page wider than the screen.
+- **Signing up.** Until the sign-up is settled, "Meld deg på" and "Sett meg på venteliste" open an e-mail to post@ with the course in the subject. "Stengt" leads to the short form.
+- **The share card.** Made from the first screen's picture when the site is built, 1200 × 630: a photo cut around its focus point (to the nearest of nine positions), a flyer's top band. A picture smaller than that is not enlarged.
+- **Mistakes.** One that would break the page (no name, no first day, the last day before the first, no picture or no description at the top) stops the build with a message saying which: "The course form (src/data/kurs.json): …". A save with it never goes live, and post@ gets the notice. It can't name the mistake yet, so it asks for the e-mail to be passed on.
+- **The draft stays out of the scripts.** Kalender and Hjem's tickets get the published course as data in the page (`data-kurs`); a script that runs in the browser never imports `src/lib/kurs.ts`.
+
+To try a look on the Mac: change `src/data/kurs.json` and run `npm run dev`. The automatic checks test the course page as the file has it; the other looks were tried by hand when they were built (DECISIONS.md, 2026-11-27).
 
 ## Swapping a photo
 
@@ -201,7 +228,7 @@ In the editing tool: Støttespillere. By hand: put the logo in `src/assets/stott
 
 - Phone first. Every page must work without JavaScript; scripts only add to it.
 - Nothing is stored in the visitor's browser, and nothing is fetched from other companies' servers.
-- Solid orange with a cut corner means "press me". Nothing else looks like that.
+- Solid orange with a cut corner means "press me". Nothing else looks like that. On the course page the course colour takes the orange's place.
 - Keep it lean: remove code when it stops being used.
 
 ## The address
