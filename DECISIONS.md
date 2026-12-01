@@ -2,6 +2,34 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-12-01: the course page's parts, batch 1 (Kurs module K3: the frame, the catalogue page, Tekst, Spørsmål og svar, Bilder)
+
+Christopher, 2026-12-01: "i want everything for k3 built. but i want it organized carefully, elegantly, and inuitively, with the templatic nature seemlessly weaved in." He approved the plan ("ok": KURS_PLAN, "K3, the plan"): the frame set once, in this batch, then every batch through the same steps. What the plan left open is Claude's, settled while building, as the plan asked.
+
+| Decision | Why |
+|---|---|
+| One list of parts, written once in `.pages.yml` (the component `delene`) and used by both course forms | A kind added once is in both forms; the two can't drift apart. Pages CMS expands components all the way down before it fills a new part (its code, read 2026-12-01) |
+| Every part's form in the same order: Vis på siden, Utseende, the words and photos, then the switches grouped as "Visning" | The plan's "oversiktlig" form: the same place for the same thing in every kind, the switches out of the way at the end |
+| Folded, a part reads "3. Vises · Lurer du på noe?", the tool's tag naming its kind. "Vis på siden" stores the words Vises and Skjult, the one Norwegian value in the content files | The tool prints stored values in the folded line as they are; a true/false switch would print "true". Vises or Skjult comes first, because a phone's narrow form cuts the end of the line off |
+| A placeholder is a whole field in square brackets | The plan's suggestion, kept: no real words can be mistaken for one ("Skriv til oss her" could be a real button text). Tested |
+| Christopher's rule ("a question whose answer still says Skriv svaret her never goes live, neither the question nor the answer") applied to every list; outside a list a placeholder holds back the whole part; a list with nothing finished holds back the part | Claude's reading in the plan, built. The hidden pages show the waiting parts and items marked "Vises ikke ennå", and list them under the strip, numbered as in the form |
+| New parts start with words in brackets (Tekst's headline and text, Bilder's headline), and Spørsmål og svar with Claude's three example questions and "[Skriv svaret her]" | A part added and forgotten never reaches visitors half-written, and the brackets say what to write. The three questions are the ones from 2026-12-01 |
+| Starting items go in a field's own `default`, not in `list.default` | The plan said `list.default`, but Pages CMS 3.0's rules allow only min, max and collapsible under `list`, so the whole file would be marked invalid; its code reads `default` too |
+| Each kind takes the switches the preview's table gave it (`KINDS[…].view` in `deler.ts`); a switch it doesn't take keeps its standard | The form shows only those; the code agrees, so a stray value from a hand edit can't change a part |
+| Bilder's look "Ett stort bilde" became "Store bilder": every photo across the width, one under the other | The preview showed one photo; with more, showing only the first would hide photos without a word. With one photo it is the preview's look |
+| Plakatvegg's names shrink to fit their longest word, like the headlines; the form takes 14 characters | At 14 characters a name broke in the middle of the word on a phone ("FOTOVEILEDNI / NG") |
+| Kontaktark's frame numbers are printed over the film's sprocket holes | In the preview the holes covered the first digit ("▸ .4" for "▸ 14") |
+| Filmkorn stands still | In the preview it flickered without end: anything that moves for over five seconds needs a pause button (WCAG 2.2.2), and it ran even off screen |
+| "Fremkalles" fades the photos in from paper-coloured frames, and the words in; no filters move | The motion rules from the Iris (2026-11-19): only opacity and position. The preview animated blur and brightness |
+| Spørsmål og svar uses the browser's own `<details>` | Works without scripts, with the keyboard and with screen readers; the plus sign is hidden from screen readers |
+| Photos open in the browser's own `<dialog>`, made by the script at the first tap; each photo is a link to a 1600 px copy | Esc, keeping the keyboard inside and giving it back afterwards come with the browser. Without scripts the link still shows the large picture. Tried with mouse, keyboard and no scripts in Chrome and WebKit |
+| The catalogue page, `/kurs/forhandsvisning/alle-delene/`, with its content in `src/data/katalog.json`, outside the editing tool | Claude's idea in the plan, approved: the checks try every look at every save, even looks no page uses. It has every background per kind and the hard cases; the build stops if it leaves a part out |
+| A page with parts is scanned for accessibility a second time, with "less motion" | Parts further down wait, invisible, until scrolled to, and the scan doesn't scroll: it saw 2 of the catalogue's 16 parts. Tried: a label made unreadable on purpose in two parts far down was caught |
+| The catalogue's photos are twelve of the site's own; nine kept the descriptions they already had | Example content for a hidden page. The other three descriptions (the warm-up, the shoot with the bat, the still from Et fordømt liv) were written from the photos |
+| The film grain texture moved into `global.css` (`--grain`), used by Filmplakat and the parts | One copy instead of two; Filmplakat looks the same |
+
+Tried before it went in: 44 unit tests (9 new) and 50 checks pass; the catalogue in Chrome and WebKit at 360, 390 and 1280 wide: all 16 parts appear when scrolled to, nothing is wider than the screen, no script errors; the forms' settings checked against Pages CMS 3.0's rules, and each new part's starting values worked out as the tool would and read by the site's code; a rehearsal with the example course switched on and five parts in it (one hidden, one unfinished, two waiting questions, one waiting photo): `/kurs/` showed only the finished ones and no brackets, the hidden page showed all of them marked and listed, and all 53 checks passed. NOT tried yet: the real editing tool on the branch, a real phone.
+
 ## 2026-12-01: only the PNG icon on the page
 
 | Decision | Why |

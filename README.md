@@ -26,8 +26,9 @@ Needs Node 22.23.4 or newer.
 | `src/data/site.json` | Address, contact, menu. Stored once, used everywhere |
 | `src/data/aktiviteter.json` | Åpent studio's days and hours, special events, closed periods |
 | `src/data/kurssiden.json` | What `/kurs/` shows: nothing yet, the page between courses, or the course (below, "The course page") |
-| `src/data/mellom-kursene.json` | The page between courses: its headline, short line and facts, the first screen's look and words, its colour and heading style |
-| `src/data/kurs.json` | The course page: the course's facts, the first screen's look and words, the course colour and heading style |
+| `src/data/mellom-kursene.json` | The page between courses: its headline, short line and facts, the first screen's look and words, its colour and heading style, and the parts under the first screen |
+| `src/data/kurs.json` | The course page: the course's facts, the first screen's look and words, the course colour and heading style, and the parts under the first screen |
+| `src/data/katalog.json` | Example content for the catalogue page `/kurs/forhandsvisning/alle-delene/`: every part in every look. Not in the editing tool |
 | `src/data/hjem.json` | The photos on Hjem: the poster, Åpent studio, the five course steps, Hvem du møter her |
 | `src/data/filmer.json` | The films shown on Hjem |
 | `src/data/om-oss.json` | Om oss: mission, vision and the photo behind them, the team and the board |
@@ -37,6 +38,7 @@ Needs Node 22.23.4 or newer.
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
 | `src/lib/innhold.ts` | Reads `aktiviteter.json` once and tidies it for the rest of the code |
 | `src/lib/kurs.ts` | Reads the three course files, checks the page `/kurs/` shows, and works out the course's dates, its sign-up button and line, and what the rest of the site shows of it, down to where the menu's "Kurs" leads. Tested in `kurs.test.ts` |
+| `src/lib/deler.ts` | Reads the parts of a course page (both course forms, and the catalogue): the kinds, their looks and switches, the placeholders. Tested in `deler.test.ts` |
 | `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
 | `src/lib/skjema.ts` | The short form: the rules for its fields (used by the page and by the server code) and the e-mail it becomes. Tested in `skjema.test.ts` |
 | `src/lib/varsel.ts` | The notice: why a save was stopped, and the e-mail that says so. Tested in `varsel.test.ts` |
@@ -44,10 +46,10 @@ Needs Node 22.23.4 or newer.
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
-| `src/components/course/` | The two course pages: their four first screens, and the sign-up under them |
+| `src/components/course/` | The two course pages: their four first screens, the sign-up under them, and the parts under those (`parts/`) |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It sends itself (below, "The short form"); the site stores nothing |
-| `src/pages/kurs/` | `/kurs/` (`[...rest].astro`, built only while the switch shows a page) and the hidden pages: `/kurs/forhandsvisning/` (`index.astro`), `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/` (`[side].astro`) |
+| `src/pages/kurs/` | `/kurs/` (`[...rest].astro`, built only while the switch shows a page) and the hidden pages: `/kurs/forhandsvisning/` (`index.astro`), `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/` (`[side].astro`), and the catalogue `/kurs/forhandsvisning/alle-delene/` (`alle-delene.astro`) |
 | `src/pages/neste-kurs/` | The two pages after Send: `takk.md` ("Takk!") and `ikke-sendt.md`. Kept out of search results and the sitemap |
 | `worker/index.ts` | The site's only server code: sends the short form and the notice to post@ as e-mails. Runs only for `/skjema/…` and `/varsel` |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`, the course page's photo or flyer in `kursside/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
@@ -84,7 +86,7 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 | The pages build | (the build itself) | A page, a picture or a data file has an error |
 | The date logic, the course, the form's rules, the notice | `src/lib/*.test.ts` | Opening days, public holidays or a calendar month come out wrong; the course's dates, sign-up or place in Kalender come out wrong, or a mistake in its form gets through; the short form lets through something it shouldn't, or turns away something it should take, or its e-mail comes out wrong; the notice gives the wrong reason or text |
 | Links | `checks/lenker.spec.ts` | A link, picture or film on our own site leads nowhere, or a link to a spot on a page (`/#kurs`) finds no such spot. Links to other sites are not followed |
-| Accessibility | `checks/tilgjengelighet.spec.ts` | The axe scan finds a barrier (WCAG 2.2 AA) on any page, at phone or desktop size, or with the phone menu open |
+| Accessibility | `checks/tilgjengelighet.spec.ts` | The axe scan finds a barrier (WCAG 2.2 AA) on any page, at phone or desktop size, or with the phone menu open. A page with course-page parts is scanned once more with "less motion", because parts further down wait, invisible, until they are scrolled to, and the scan doesn't scroll |
 | The notice | `checks/varsel.spec.ts` | The notice's address sends without the key, or doesn't send with it. Nothing is really sent |
 | The short form | `checks/skjema.spec.ts` | Filled in as a visitor would, with and without scripts: it doesn't reach "Takk!", an empty field gets no message, or the robot trap can be reached by people. Nothing is really sent |
 | Weight | `checks/vekt.spec.ts` | A page makes a phone download more than 300 kB before scrolling, fetches a film before scrolling, or fetches anything from another company's server; or a film file is over its limit |
@@ -149,7 +151,7 @@ Three forms in the editing tool decide `/kurs/`. "Kurssiden: hva vises" (`src/da
 
 Both pages can always be seen, whatever the switch says, at `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/`, under a strip that says whether `/kurs/` shows it. `/kurs/forhandsvisning/` says what `/kurs/` shows now and leads to both. This is the editors' sandbox: not in the menu or the sitemap, and search engines are asked to leave it out. Anyone who has the address can open it; it is unlisted, not secret.
 
-Both pages are built the same way (`src/components/course/CoursePage.astro`): the first screen in one of four looks, all from the course page preview of 2026-11-27: Filmplakat (`FilmPoster.astro`), Kinoskilt (`CinemaSign.astro`), Ramme and Flyer (`FrameTop.astro`, on `Frame.astro`). Under each sits `SignUp.astro`: the course's sign-up or, between courses, the button to the short form and Åpent studio's days. The page between courses has no dates and no sign-up, and its sign says "Kommer snart" where the course's says "Vises nå". The two forms share their top and look (the components `toppen` and `utseende` in `.pages.yml`). The sections under the first screen are a later module (K3).
+Both pages are built the same way (`src/components/course/CoursePage.astro`): the first screen in one of four looks, all from the course page preview of 2026-11-27: Filmplakat (`FilmPoster.astro`), Kinoskilt (`CinemaSign.astro`), Ramme and Flyer (`FrameTop.astro`, on `Frame.astro`). Under each sits `SignUp.astro`: the course's sign-up or, between courses, the button to the short form and Åpent studio's days. The page between courses has no dates and no sign-up, and its sign says "Kommer snart" where the course's says "Vises nå". The two forms share their top and look (the components `toppen` and `utseende` in `.pages.yml`). Under the first screen come the parts (below).
 
 - **Course colour.** Five, each readable on black and each readable with black text on it (`COLOURS` in `src/lib/kurs.ts`). It is `--accent` on the course page: the buttons, the coloured line of each headline, the details. Everywhere else `--accent` is FilmLab orange, and the header and footer stay orange on the course page too.
 - **Heading style.** Block letters, spray or typewriter. The two extra fonts (`astro.config.mjs`) are loaded by the course page only, and only the one chosen.
@@ -159,7 +161,21 @@ Both pages are built the same way (`src/components/course/CoursePage.astro`): th
 - **Mistakes.** One that would break a page (no name or headline, no first day, the last day before the first, no picture or no description at the top) stops the build, but only in the page `/kurs/` shows, with a message saying which: "The course form (src/data/kurs.json): …". A save with it never goes live, and post@ gets the notice. It can't name the mistake yet, so it asks for the e-mail to be passed on. A picture that isn't there stops it as anywhere else ("No picture at …"), and the notice names the picture. On the hidden pages the same mistakes are listed in Norwegian instead of the page, so a draft never stops anyone's save.
 - **The draft stays out of the scripts.** Kalender and Hjem's tickets get the published course as data in the page (`data-kurs`); a script that runs in the browser never imports `src/lib/kurs.ts`.
 
-To try a look on the Mac: change `src/data/mellom-kursene.json` or `src/data/kurs.json`, run `npm run dev` and open `/kurs/forhandsvisning/`. The automatic checks test both hidden pages at every save, and `/kurs/` when it is built, as the files have them; the other looks were tried by hand when they were built (DECISIONS.md, 2026-11-27).
+To try a look on the Mac: change `src/data/mellom-kursene.json` or `src/data/kurs.json`, run `npm run dev` and open `/kurs/forhandsvisning/`. The automatic checks test both hidden pages at every save, and `/kurs/` when it is built, as the files have them; the other first screens were tried by hand when they were built (DECISIONS.md, 2026-11-27).
+
+### The parts
+
+Under the first screen, each course page is built of parts, "Delene på siden" in both forms: one list, the component `delene` in `.pages.yml`, so a kind of part added there is in both forms. Editors add, move, hide and remove parts; the page follows the list's order. The kinds so far (KURS_PLAN's K3, batch 1 of 4), each with its looks: Tekst (Vanlig, Stor ingress), Spørsmål og svar, Bilder (Store bilder, Kontaktark, Tørkesnor, Plakatvegg, Stillbilder med tekst). All are from the course page preview (K1).
+
+- **How a kind is built.** `src/lib/deler.ts` reads what the tool stored (`readParts`): it fills in the standard choices, accepts missing fields and unknown values (old saves keep working), and names the kinds, looks and switches in Norwegian as the form does (`KINDS`, `VIEW`). Each part is drawn in one shared frame, `parts/Section.astro`, and its kind's own file (`Text.astro`, `Questions.astro`, `Photos.astro` with one file per look in `photos/`). `parts/Parts.astro` lays them out in order.
+- **The frame ("Visning" in the form).** Bakgrunn (black, darkroom red, the page's colour, white, a photo behind, darkened), each with text colours of its own so words stay readable; Størrelse på overskriften (three fixed steps); Høyde; Inngang (none, fade in, slide up, "fremkalles": photos come up out of blank paper); for Bilder also black-and-white or colour, and film grain. Each kind takes the switches the preview gave it (`KINDS[…].view`); one it doesn't take keeps its standard. Entrances move only opacity and position, play once when scrolled to, and nothing waits hidden without scripts or for visitors who ask for less motion.
+- **The form.** Every part's form has the same order: Vis på siden, Utseende, the words and photos, then Visning. Folded, the list reads like a table of contents, "3. Vises · Lurer du på noe?", with a tag naming the kind: the tool prints stored values as they are, so "Vis på siden" stores the words Vises and Skjult, and every kind keeps its main line in `title`. The headline field takes one line per line on the page; the last line gets the colour.
+- **Placeholders.** A whole field in square brackets, "[Skriv svaret her]", is text still to be written, and visitors never see it. In a list (questions, photos) only that item is left out, question and answer both (Christopher, 2026-12-01); anywhere else the whole part is; a list with nothing finished leaves the part out. New parts start with some, so a part waits until it is written. On the hidden pages the waiting parts and items are shown with "Vises ikke ennå", and a list under the strip names them, numbered as in the form, with any hidden part.
+- **Mistakes.** The form refuses what it can (a photo without a description, too many characters). A photo without a description or a picture, from a hand edit, stops the build only in the page `/kurs/` shows, as for the first screen; on the hidden pages it is listed instead, and so is a photo that isn't there.
+- **Photos open large.** Each photo is a link to a 1600 px copy of itself; a script opens it in the browser's own dialog (Esc, the keyboard kept inside, focus back to the photo afterwards). Without scripts the link shows the picture. Each look's `sizes` matches its frames, so a phone fetches the copy it needs.
+- **The catalogue page**, `/kurs/forhandsvisning/alle-delene/` (`alle-delene.astro`, content in `src/data/katalog.json`): every part in every look, every background per kind, and the hard cases (one photo and twelve, the longest words the form allows, empty optional fields, a placeholder). The automatic checks test it at every save, so every look is tried even when no page uses it; the build stops if the catalogue leaves a part out. It is also the address for phone checks, and where editors can browse the looks.
+
+Adding a kind of part: its reader in `deler.ts` (and tests), its file in `parts/` (a look that needs a script or a font gets a file of its own, so they reach only pages that use it), one line in `Parts.astro`, its block and form in `.pages.yml` (same order and words as the others), and an example of every look in `katalog.json`.
 
 ## Swapping a photo
 
