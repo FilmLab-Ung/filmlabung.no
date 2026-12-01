@@ -1,0 +1,185 @@
+{
+  "sections": [
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "plain",
+      "label": "Om kurset",
+      "title": "Fra idé\ntil premiere",
+      "text": "På kurset lager dere en kortfilm sammen, fra den første idéen til ferdig film på lerretet.\n\nDu jobber i en fast gruppe, med en veileder som hjelper dere hele veien. Du trenger ikke kunne noe fra før, og du trenger ikke eget utstyr: kamera, lyd, lys og klippemaskiner låner du av oss.",
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "intro",
+      "label": "Mørkerommet",
+      "title": "Bildene\nkommer frem",
+      "text": "Den første dagen finner dere historien. Den siste dagen ser dere den på lerretet.\n\nImellom skriver dere manus, filmer, lager lyd og klipper. Alle prøver alle jobbene.",
+      "view": { "bg": "darkroom", "size": "large", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Filmproduksjonsverkstedet\nfor ungdom",
+      "text": "Det lengste ordet i overskriften bestemmer hvor stor den kan bli, så den alltid får plass på en telefon.\nDenne linja står på en egen linje i skjemaet, i samme avsnitt.",
+      "view": { "bg": "colour", "size": "small", "height": "compact", "entrance": "none" }
+    },
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "intro",
+      "label": "Etter kurset",
+      "title": "Og så?",
+      "text": "Filmen er deres. Den kan vises på festivaler, på UKM eller her på nettsiden.\n\nMange kommer tilbake på Åpent studio for å lage neste film.",
+      "view": { "bg": "white", "size": "normal", "height": "full", "entrance": "develop" }
+    },
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "plain",
+      "label": "Den lengste lille overskriften er førti",
+      "title": "Vi starter\nmed en lek",
+      "text": "Den første timen blir dere kjent. Ingen må si noe foran alle før de vil.",
+      "view": { "bg": "photo", "bgImage": "/src/assets/oppdrag_0382.jpg", "size": "normal", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "plain",
+      "text": "En del uten liten overskrift og uten overskrift: bare et avsnitt mellom to andre deler.",
+      "view": { "bg": "black", "size": "normal", "height": "compact", "entrance": "fade" }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "label": "Spørsmål og svar",
+      "title": "Lurer du\npå noe?",
+      "items": [
+        { "question": "Må jeg kunne noe fra før?", "answer": "Nei. Du lærer alt underveis, og veilederen hjelper gruppa hele uka." },
+        { "question": "Hva må jeg ha med?", "answer": "Ingenting. Kamera, lyd og lys låner du av oss.\n\nTa gjerne med en drikkeflaske." },
+        { "question": "Får vi mat?", "answer": "[Skriv svaret her]" },
+        { "question": "Kan jeg komme alene?", "answer": "Ja. De fleste kommer alene, og dere blir kjent allerede første dag." },
+        { "question": "Hva om jeg må være borte en dag?", "answer": "Si fra til oss på forhånd, så finner vi en løsning sammen med gruppa." }
+      ],
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "title": "Ett spørsmål",
+      "items": [
+        { "question": "Hva skjer hvis filmen ikke blir ferdig før premieren, og vi fortsatt har lyst til å jobbe videre med den etter kurset?", "answer": "Da viser dere det dere har. Etterpå kan dere gjøre den ferdig på Åpent studio." }
+      ],
+      "view": { "bg": "darkroom", "size": "normal", "height": "compact", "entrance": "fade" }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "label": "Foreldre spør",
+      "title": "For deg som er voksen",
+      "items": [
+        { "question": "Hva koster det?", "answer": "Ingenting. Kursene er gratis." },
+        { "question": "Hvem passer på?", "answer": "En voksen veileder er med gruppa hele tiden." }
+      ],
+      "view": { "bg": "colour", "size": "normal", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "title": "Praktisk",
+      "items": [
+        { "question": "Hvor er det?", "answer": "I Kulturkammeret i Arendal." },
+        { "question": "Når er det?", "answer": "Datoene står øverst på siden." }
+      ],
+      "view": { "bg": "white", "size": "large", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "label": "Foto bak uten valgt bilde",
+      "title": "Bildet øverst\nbrukes da",
+      "items": [
+        { "question": "Hvilket bilde vises bak?", "answer": "Når «Bildet bak» står tomt, brukes bildet øverst på siden." }
+      ],
+      "view": { "bg": "photo", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "photos",
+      "show": "Vises",
+      "look": "big",
+      "label": "Ett bilde",
+      "title": "Premieren",
+      "photos": [
+        { "image": "/src/assets/kurs/5_premiere_studio.jpg", "alt": "Deltakere viser filmen sin på lerretet for resten av gruppa.", "focus": { "x": 38, "y": 50 } }
+      ],
+      "view": { "bg": "white", "size": "normal", "height": "normal", "entrance": "fade", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "photos",
+      "show": "Vises",
+      "look": "contact",
+      "label": "Tolv bilder",
+      "title": "Kontaktarket",
+      "photos": [
+        { "image": "/src/assets/kurs/1_ide_0650.jpg", "alt": "Fire ungdommer og en voksen med kamera i gangen ved studioet." },
+        { "image": "/src/assets/kurs/2_manus_0536.jpg", "alt": "Ei jente gir et manus til ei annen jente.", "focus": { "x": 62, "y": 50 } },
+        { "image": "/src/assets/kurs/3_opptak_0432.jpg", "alt": "En gutt holder opp en filmklapper." },
+        { "image": "/src/assets/kurs/4_klipp_0677.jpg", "alt": "Tre jenter ved klippemaskinene i studio.", "focus": { "x": 16, "y": 50 } },
+        { "image": "/src/assets/kurs/5_premiere_studio.jpg", "alt": "Deltakere viser filmen sin på lerretet for resten av gruppa.", "focus": { "x": 38, "y": 50 } },
+        { "image": "/src/assets/kursside/jente_kamera.jpg", "alt": "Ei jente i profil holder et kamera.", "focus": { "x": 52, "y": 35 } },
+        { "image": "/src/assets/plakat_0521.jpg", "alt": "Ei jente med hodetelefoner holder et videokamera og smiler mot fotografen.", "focus": { "x": 66, "y": 38 } },
+        { "image": "/src/assets/hvem_0631.jpg", "alt": "En veileder viser ei jente hvordan videokameraet virker.", "focus": { "x": 85, "y": 30 } },
+        { "image": "/src/assets/oppdrag_0382.jpg", "alt": "Ungdommer og voksne i en stor ring i et svart studio, midt i en oppvarmingslek." },
+        { "image": "/src/assets/studio_action.jpg", "alt": "Opptak i studio: en gutt med briller holder et balltre, og en gutt i hettegenser står bak ham.", "focus": { "x": 28, "y": 35 } },
+        { "image": "/src/assets/film/fordomt_liv.jpg", "alt": "Fra filmen Et fordømt liv: en reke ligger alene på en tallerken foran en restaurantgjest.", "focus": { "x": 60, "y": 50 } },
+        { "image": "/src/assets/kalender/julefest_2026.jpg", "alt": "Plakat: Julefest, tirsdag 1. desember kl. 16.30–18, FilmLab Ung, Kulturkammeret. En ungdom i rød nissedrakt holder opp en filmklapper med «Julefest 01.12.2026», foran et juletre med lys og gullstjerne." }
+      ],
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "photos",
+      "show": "Vises",
+      "look": "line",
+      "label": "Bilder fra et kurs",
+      "title": "Slik ser\nen uke ut",
+      "photos": [
+        { "image": "/src/assets/kurs/1_ide_0650.jpg", "alt": "Fire ungdommer og en voksen med kamera i gangen ved studioet.", "name": "Idé" },
+        { "image": "/src/assets/kurs/2_manus_0536.jpg", "alt": "Ei jente gir et manus til ei annen jente.", "focus": { "x": 62, "y": 50 }, "name": "Manus" },
+        { "image": "/src/assets/kurs/3_opptak_0432.jpg", "alt": "En gutt holder opp en filmklapper.", "name": "Opptak" },
+        { "image": "/src/assets/kurs/4_klipp_0677.jpg", "alt": "Tre jenter ved klippemaskinene i studio.", "focus": { "x": 16, "y": 50 }, "name": "Klipp" },
+        { "image": "/src/assets/kurs/5_premiere_studio.jpg", "alt": "Deltakere viser filmen sin på lerretet for resten av gruppa.", "focus": { "x": 38, "y": 50 }, "name": "Premiere" }
+      ],
+      "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "develop", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "photos",
+      "show": "Vises",
+      "look": "wall",
+      "label": "Plakater",
+      "title": "Veggen\ni gangen",
+      "photos": [
+        { "image": "/src/assets/plakat_0521.jpg", "alt": "Ei jente med hodetelefoner holder et videokamera og smiler mot fotografen.", "focus": { "x": 66, "y": 38 }, "name": "Lyd" },
+        { "image": "/src/assets/hvem_0631.jpg", "alt": "En veileder viser ei jente hvordan videokameraet virker.", "focus": { "x": 85, "y": 30 }, "name": "Fotoveiledning" },
+        { "image": "/src/assets/kalender/julefest_2026.jpg", "alt": "Plakat: Julefest, tirsdag 1. desember kl. 16.30–18, FilmLab Ung, Kulturkammeret. En ungdom i rød nissedrakt holder opp en filmklapper med «Julefest 01.12.2026», foran et juletre med lys og gullstjerne." },
+        { "image": "/src/assets/kursside/jente_kamera.jpg", "alt": "Ei jente i profil holder et kamera.", "focus": { "x": 52, "y": 35 }, "name": "Foto" }
+      ],
+      "view": { "bg": "colour", "size": "normal", "height": "normal", "entrance": "rise", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "photos",
+      "show": "Vises",
+      "look": "stills",
+      "label": "Stillbilder, i farger og med filmkorn",
+      "title": "Fire bilder,\nén historie",
+      "photos": [
+        { "image": "/src/assets/oppdrag_0382.jpg", "alt": "Ungdommer og voksne i en stor ring i et svart studio, midt i en oppvarmingslek.", "subtitle": "Mandag. Ingen kjenner hverandre ennå." },
+        { "image": "/src/assets/studio_action.jpg", "alt": "Opptak i studio: en gutt med briller holder et balltre, og en gutt i hettegenser står bak ham.", "focus": { "x": 28, "y": 35 }, "subtitle": "– Ikke snu deg. Han står rett bak deg, og han har ikke sett at du har sett ham." },
+        { "image": "/src/assets/film/fordomt_liv.jpg", "alt": "Fra filmen Et fordømt liv: en reke ligger alene på en tallerken foran en restaurantgjest.", "focus": { "x": 60, "y": 50 }, "subtitle": "[Skriv en undertekst]" },
+        { "image": "/src/assets/kurs/5_premiere_studio.jpg", "alt": "Deltakere viser filmen sin på lerretet for resten av gruppa.", "focus": { "x": 38, "y": 50 }, "subtitle": "Fredag kveld. Salen er full." }
+      ],
+      "view": { "bg": "photo", "bgImage": "/src/assets/studio_action.jpg", "size": "large", "height": "normal", "entrance": "fade", "photo": "colour", "grain": true }
+    }
+  ]
+}

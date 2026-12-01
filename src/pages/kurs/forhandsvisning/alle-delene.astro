@@ -1,0 +1,32 @@
+---
+// /kurs/forhandsvisning/alle-delene/: every part a course page can be built of, in every look and on every background, filled with
+// example content from src/data/katalog.json (stored the way the editing tool stores parts, though the tool doesn't list the file).
+// Three jobs: the automatic checks try every look at every save (they find this page by themselves, checks/pages.ts); one address
+// for the phone checks; and editors can see what each part looks like before picking it. The hard cases are in it: one photo and
+// twelve, the longest words the form allows, empty optional fields, a placeholder. Hidden like the other pages under
+// /kurs/forhandsvisning/: not in the menu or the sitemap, and search engines are asked to leave it out.
+// A new kind or look goes into katalog.json in the same commit (README, "The course page").
+import Base from '../../../layouts/Base.astro';
+import Parts from '../../../components/course/parts/Parts.astro';
+import { readParts } from '../../../lib/deler';
+import katalog from '../../../data/katalog.json';
+
+const { parts, notes, problems } = readParts(katalog.sections);
+// The catalogue must show everything: a part it leaves out, or a mistake in it, stops the build here, on the Mac
+if (problems.length || parts.length !== katalog.sections.length) throw new Error(`The catalogue (src/data/katalog.json): ${[...problems.map(([en]) => en), ...notes].join('; ')}.`);
+---
+<Base title="Alle delene av kurssiden" noindex>
+  <section class="wrap intro">
+    <p class="lbl">Bare for dere som redigerer</p>
+    <h1 class="hl"><span>Alle</span> <span class="o">delene</span></h1>
+    <p>Alle delene kurssiden kan bygges av, i alle utseender og på alle bakgrunner, med eksempeltekst og bilder fra nettsiden. Over hver del står navnene slik de står i skjemaet, under «Delene på siden». Trykk på et bilde for å se det stort.</p>
+    <p>Tekst i [klammer] er ikke skrevet ennå. Den vises aldri for andre, og her er den merket «Vises ikke ennå».</p>
+    <a class="more" href="/kurs/forhandsvisning/">Til forhåndsvisningen →</a>
+  </section>
+  <Parts {parts} preview captions fallback="/src/assets/kursside/jente_kamera.jpg" />
+</Base>
+
+<style>
+  .intro { display: grid; gap: 18px; justify-items: start; max-width: 44rem; padding-block: 48px 24px; }
+  .intro .hl { font-size: min(17vw, 6rem); }
+</style>

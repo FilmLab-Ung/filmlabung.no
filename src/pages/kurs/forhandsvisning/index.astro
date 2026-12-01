@@ -1,6 +1,7 @@
 ---
-// /kurs/forhandsvisning/: one address for the sandbox. What filmlabung.no/kurs/ shows right now, and the way to both hidden
-// pages ([side].astro). Not in the menu or the sitemap; search engines are asked to leave it out.
+// /kurs/forhandsvisning/: one address for the sandbox. What filmlabung.no/kurs/ shows right now, the way to both hidden
+// pages ([side].astro), and to every part in every look (alle-delene.astro). Not in the menu or the sitemap; search engines are
+// asked to leave it out.
 import Base from '../../../layouts/Base.astro';
 import { show } from '../../../lib/kurs';
 
@@ -16,6 +17,7 @@ const NOW = { none: 'ingenting ennå («Kurs» i menyen går til Kurs på forsid
       <li><a class="btn" href="/kurs/forhandsvisning/mellom-kursene/">Siden mellom kursene <span aria-hidden="true">→</span></a></li>
       <li><a class="btn" href="/kurs/forhandsvisning/kurset/">Kurset <span aria-hidden="true">→</span></a></li>
     </ul>
+    <p>Alle delene du kan bygge sidene av, i alle utseender: <a class="more" href="/kurs/forhandsvisning/alle-delene/">Se alle delene →</a></p>
   </section>
 </Base>
 
