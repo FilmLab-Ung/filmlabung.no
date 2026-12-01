@@ -39,10 +39,9 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <meta property="og:image:alt" content="FilmLab Ung. Din idé. Din historie. Din film. Gratis, 13–20 år, Kulturkammeret, Arendal. Ei jente med hodetelefoner holder et videokamera og smiler.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0B0B0B">
-  <!-- The site's icon. Google's results don't take SVG, so they get the PNG; browsers that can show the SVG use it
-       (it is listed last: Firefox takes the last icon it can use). iPhones use apple-touch-icon on the home screen. -->
+  <!-- The site's icon: one square PNG and nothing beside it, so Google, whose results take no SVG, can't pick the wrong one
+       (DECISIONS.md, 2026-12-01). iPhones use apple-touch-icon on the home screen. -->
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <Font cssVariable="--display" preload={[{ weight: 900 }]} />
   <Font cssVariable="--body" />

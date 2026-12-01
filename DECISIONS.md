@@ -2,6 +2,13 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-12-01: only the PNG icon on the page
+
+| Decision | Why |
+|---|---|
+| The page lists one icon, the square PNG; the SVG is no longer offered | A week after the PNG went live, Google's results still showed the site without our icon. Google's own icon service held one made from the SVG, not the PNG (edge to edge, with a white corner where the SVG is see-through; the PNG has a black frame). Google doesn't say how it picks between several icons, and its results take neither SVG nor a non-square icon (the SVG is 155 × 153), so the page offers only the one it can use. Browser tabs now show the black square too. Replaces "The PNG is listed before the SVG" (2026-11-24) |
+| `public/favicon.svg` deleted | Nothing links to it any more, and it was a copy of `src/assets/symbol.svg` (the header's and footer's symbol), which stays as the source. Its old address now answers "not found", so Google can't fetch it again |
+
 ## 2026-11-24: the notice when a save is stopped
 
 | Decision | Why |
@@ -35,7 +42,7 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 |---|---|
 | PNG and ICO versions of the icon beside the SVG | Google showed the site without our icon: its favicon rules list BMP, GIF, ICO, PNG, JPEG, PPM and TIFF, not SVG, and want an exactly square icon (the SVG is 155 × 153) |
 | The orange symbol centred on a black square, with a margin | The site's own colours; the symbol fills its box edge to edge, and a margin keeps it clear at 16 px and inside an iPhone's rounded corners |
-| The PNG is listed before the SVG in the page head | Firefox takes the last icon it can use, so browsers that show SVG keep it; Google and older Safari, which don't take SVG, get the PNG |
+| The PNG is listed before the SVG in the page head | Firefox takes the last icon it can use, so browsers that show SVG keep it; Google and older Safari, which don't take SVG, get the PNG. Replaced 2026-12-01: only the PNG is listed (above) |
 | `favicon.ico` is in place but not linked | Some programs ask for `/favicon.ico` without looking at the page; it answered "not found" |
 
 ## 2026-11-24: the supporters in the editing tool
