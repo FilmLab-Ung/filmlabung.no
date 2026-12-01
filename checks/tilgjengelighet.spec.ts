@@ -26,5 +26,12 @@ for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
       await page.locator('#meny').evaluate(menu => Promise.all(menu.getAnimations().map(a => a.finished)));   // let it fade in first: half-shown text reads as weak contrast
       expect(await scan(page), 'with the menu open').toEqual([]);
     }
+    // The course page's parts wait, invisible, until they are scrolled to (src/components/course/parts/Section.astro), and the scan
+    // doesn't scroll, so it would pass over them. With "less motion" nothing waits: a page with parts is scanned once more that way.
+    if (await page.locator('[data-in]').count()) {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      expect(await scan(page), 'every part in its final state (as with less motion)').toEqual([]);
+    }
   });
 }
