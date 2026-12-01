@@ -152,6 +152,241 @@ components:
             - { value: spray, label: "Spray" }
             - { value: type, label: "Skrivemaskin" }
 
+  # "Delene på siden": the parts a course page is built of under its top. The same list in both course forms, written once here,
+  # and read by src/lib/deler.ts, which names the kinds and switches in code (KINDS, VIEW) and must agree with what is here.
+  # Every part's form in the same order: Vis på siden, Utseende, the words and photos, then "Visning" (the switches the parts
+  # share; each kind takes the set the course page preview's table gave it).
+  # Folded, the list reads like a table of contents, "3. Vises · Lurer du på noe?", with a tag naming the kind. The tool prints
+  # stored values as they are, so "Vis på siden" stores the words Vises and Skjult, and every kind keeps its main line in "title".
+  # A whole field in [square brackets] is a placeholder, never shown to visitors: a new part starts with some, so it waits until
+  # it is written. A list's starting items go in the field's own "default" (the tool refuses "default" inside "list").
+  delene:
+    label: Delene på siden
+    description: "Siden under toppen bygges av deler. Ny del: trykk «Add item», åpne den nye linja nederst og velg hva slags del. Flytt en del: dra i prikkene til venstre for den. Tekst i [klammer] er ikke skrevet ennå, og vises ikke før den er byttet ut. Alle delene i alle utseender: filmlabung.no/kurs/forhandsvisning/alle-delene/"
+    type: block
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{index}. {show} · {title}"
+    blocks:
+      - { name: text, component: del-tekst }
+      - { name: faq, component: del-sporsmal }
+      - { name: photos, component: del-bilder }
+
+  del-tekst:
+    label: Tekst
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Vanlig: overskrift og tekst. Stor ingress: det første avsnittet stort."
+        type: select
+        required: true
+        default: plain
+        options:
+          values:
+            - { value: plain, label: "Vanlig" }
+            - { value: intro, label: "Stor ingress" }
+      - { name: label, component: liten-overskrift }
+      - { name: title, component: overskrift, default: "[Skriv overskriften her]" }
+      - name: text
+        label: Tekst
+        description: "En tom linje mellom avsnittene."
+        type: text
+        default: "[Skriv teksten her]"
+      - { name: view, component: visning }
+
+  del-sporsmal:
+    label: Spørsmål og svar
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - { name: label, component: liten-overskrift, default: "Spørsmål og svar" }
+      - { name: title, component: overskrift, default: "Lurer du\npå noe?" }
+      - name: items
+        label: Spørsmålene
+        description: "Svaret foldes ut når man trykker på spørsmålet. Et spørsmål med svaret [Skriv svaret her] vises ikke, verken spørsmålet eller svaret, før svaret er skrevet."
+        type: object
+        list:
+          min: 1
+          collapsible:
+            collapsed: true
+            summary: "{question}"
+        default:
+          - { question: "Må jeg kunne noe om film fra før?", answer: "[Skriv svaret her]" }
+          - { question: "Trenger jeg eget utstyr?", answer: "[Skriv svaret her]" }
+          - { question: "Når pleier kursene å gå?", answer: "[Skriv svaret her]" }
+        fields:
+          - name: question
+            label: Spørsmål
+            type: string
+            required: true
+            options: { maxlength: 120 }
+          - name: answer
+            label: Svar
+            description: "En tom linje mellom avsnittene."
+            type: text
+            required: true
+      - { name: view, component: visning }
+
+  del-bilder:
+    label: Bilder
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Store bilder: hvert bilde over hele bredden. Kontaktark: små bilder på et ark fra mørkerommet. Tørkesnor: bilder som henger til tørk i rødt lys, med nummer og kort navn. Plakatvegg: plakater på en vegg, med kort navn. Stillbilder med tekst: bilder med en undertekst, som i en film."
+        type: select
+        required: true
+        default: big
+        options:
+          values:
+            - { value: big, label: "Store bilder" }
+            - { value: contact, label: "Kontaktark" }
+            - { value: line, label: "Tørkesnor" }
+            - { value: wall, label: "Plakatvegg" }
+            - { value: stills, label: "Stillbilder med tekst" }
+      - { name: label, component: liten-overskrift }
+      - { name: title, component: overskrift, default: "[Skriv overskriften her]" }
+      - name: photos
+        label: Bildene
+        description: "Ett til tolv. Trykk på et bilde på siden for å se det stort."
+        type: object
+        list:
+          min: 1
+          max: 12
+          collapsible:
+            collapsed: true
+            summary: "{index}. {alt}"
+        fields:
+          - name: image
+            label: Bilde
+            type: image
+            required: true
+            options:
+              path: src/assets/kursside
+          - { name: alt, component: beskrivelse }
+          - { name: focus, component: fokus }
+          - name: name
+            label: Kort navn
+            description: "Står på bildet i Tørkesnor og Plakatvegg, for eksempel Opptak. Høyst 14 tegn. Kan stå tomt."
+            type: string
+            options: { maxlength: 14 }
+          - name: subtitle
+            label: Undertekst
+            description: "Står nederst i bildet i Stillbilder med tekst, som teksting i en film. Høyst 80 tegn. Kan stå tomt."
+            type: string
+            options: { maxlength: 80 }
+      - { name: view, component: visning-med-foto }
+
+  # The words and switches the parts share
+  vis-pa-siden:
+    label: Vis på siden
+    description: "Skjult: delen blir liggende her i skjemaet, men vises ikke på siden."
+    type: select
+    required: true
+    default: Vises
+    options:
+      values:
+        - { value: Vises, label: "Vises" }
+        - { value: Skjult, label: "Skjult" }
+  liten-overskrift:
+    label: Liten overskrift
+    description: "Den lille linja over overskriften, for eksempel Om kurset. Høyst 40 tegn. Kan stå tomt."
+    type: string
+    options: { maxlength: 40 }
+  overskrift:
+    label: Overskrift
+    description: "Én linje per rad; den siste linja får sidens farge. Høyst 60 tegn, så den ikke fyller hele telefonskjermen. Kan stå tomt."
+    type: text
+    options: { maxlength: 60 }
+  visning:
+    label: Visning
+    type: object
+    fields:
+      - { name: bg, component: bakgrunn }
+      - { name: bgImage, component: bildet-bak }
+      - { name: size, component: storrelse }
+      - { name: height, component: hoyde }
+      - { name: entrance, component: inngang }
+  visning-med-foto:
+    label: Visning
+    type: object
+    fields:
+      - { name: bg, component: bakgrunn }
+      - { name: bgImage, component: bildet-bak }
+      - { name: size, component: storrelse }
+      - { name: height, component: hoyde }
+      - { name: entrance, component: inngang }
+      - { name: photo, component: foto }
+      - { name: grain, component: filmkorn }
+  bakgrunn:
+    label: Bakgrunn
+    description: "Hver bakgrunn har sine egne tekstfarger, så teksten alltid kan leses. Mørkerom: rødt lys nedenfra. Sidens farge: fargen under «Utseende på hele siden». Foto bak: bildet under, gjort mørkere."
+    type: select
+    required: true
+    default: black
+    options:
+      values:
+        - { value: black, label: "Svart" }
+        - { value: darkroom, label: "Mørkerom" }
+        - { value: colour, label: "Sidens farge" }
+        - { value: white, label: "Hvit" }
+        - { value: photo, label: "Foto bak" }
+  bildet-bak:
+    label: Bildet bak (bare ved Foto bak)
+    description: "Tomt = bildet øverst på siden. Bildet gjøres mørkere, så teksten kan leses, og trenger ingen beskrivelse."
+    type: image
+    options:
+      path: src/assets/kursside
+  storrelse:
+    label: Størrelse på overskriften
+    type: select
+    required: true
+    default: normal
+    options:
+      values:
+        - { value: small, label: "Mindre" }
+        - { value: normal, label: "Normal" }
+        - { value: large, label: "Større" }
+  hoyde:
+    label: Høyde
+    type: select
+    required: true
+    default: normal
+    options:
+      values:
+        - { value: compact, label: "Kompakt" }
+        - { value: normal, label: "Normal" }
+        - { value: full, label: "Full skjerm" }
+  inngang:
+    label: Inngang
+    description: "Hvordan delen kommer til syne når man blar dit. Fremkalles: bildene kommer frem som på fotopapir i mørkerommet. Står stille for den som har bedt telefonen om mindre bevegelse."
+    type: select
+    required: true
+    default: fade
+    options:
+      values:
+        - { value: none, label: "Ingen" }
+        - { value: fade, label: "Tones inn" }
+        - { value: rise, label: "Glir opp" }
+        - { value: develop, label: "Fremkalles" }
+  foto:
+    label: Foto
+    type: select
+    required: true
+    default: bw
+    options:
+      values:
+        - { value: bw, label: "Svart-hvitt" }
+        - { value: colour, label: "Farge" }
+  filmkorn:
+    label: Filmkorn
+    description: "Et lag med korn over bildene, som på gammel film."
+    type: boolean
+
 content:
   - name: aktiviteter
     label: Åpent studio og kalender
@@ -295,6 +530,7 @@ content:
         type: string
       - { name: top, component: toppen }
       - { name: look, component: utseende }
+      - { name: sections, component: delene }
   - name: kurs
     label: "Kurssiden: kurset"
     description: "Siden for ett kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/kurset/. Om alle skal se den, velger du i «Kurssiden: hva vises». Etter Lagre tar det et par minutter før endringen vises."
@@ -370,6 +606,7 @@ content:
             type: boolean
       - { name: top, component: toppen }
       - { name: look, component: utseende }
+      - { name: sections, component: delene }
   - name: hjem
     label: "Forsiden: bildene"
     type: file
