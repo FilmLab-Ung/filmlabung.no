@@ -1,12 +1,14 @@
 ---
-// Top "Kinoskilt": the course on a lit cinema sign ("Vises nå", from the sign tests of 13 Nov), over the course's photo, blurred
-// and dark. The lights flicker on once when the page opens (under 2 s, so it needs no pause button; none for less motion).
+// Top "Kinoskilt": the course on a lit cinema sign ("Vises nå", from the sign tests of 13 Nov; "Kommer snart" on the page
+// between courses), over the page's photo, blurred and dark. The lights flicker on once when the page opens (under 2 s, so it needs no pause button; none for less motion).
 // From the course page preview (K1, 2026-11-27).
 import { Image } from 'astro:assets';
 import { file, at } from '../../lib/bilder';
-import { kurs } from '../../lib/kurs';
 import SignUp from './SignUp.astro';
-const { top } = kurs;
+import type { Page } from '../../lib/kurs';
+
+interface Props { page: Page }
+const { page } = Astro.props, { top } = page;
 ---
 <section class="sign" aria-labelledby="h-kurs">
   <Image class="bg" src={file(top.image)} width={640} alt="" style={at(top)} loading="eager" />
@@ -14,13 +16,13 @@ const { top } = kurs;
     <div class="marquee">
       <p class="head">{top.signHead}</p>
       <div class="panel">
-        <h1 class="name" id="h-kurs" style={`--n: ${kurs.title.longest}`}>{kurs.name}</h1>
-        <p class="when"><span>{kurs.dates}</span>{kurs.time && <>{'\u00A0· '}<span>kl. {kurs.time}</span></>}</p>
-        <p class="facts">{[...kurs.facts, kurs.place.name].map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}</p>
+        <h1 class="name" id="h-kurs" style={`--n: ${page.title.longest}`}>{page.name}</h1>
+        {page.dates && <p class="when"><span>{page.dates}</span>{page.time && <>{'\u00A0· '}<span>kl. {page.time}</span></>}</p>}
+        <p class="facts">{[...page.facts, page.place.name].map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}</p>
       </div>
     </div>
-    {kurs.lead && <p class="lead">{kurs.lead}</p>}
-    <SignUp />
+    {page.lead && <p class="lead">{page.lead}</p>}
+    <SignUp {page} />
   </div>
 </section>
 

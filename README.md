@@ -25,7 +25,9 @@ Needs Node 22.23.4 or newer.
 | `src/data/` | The content files: everything an editor may change. Each has a form in the editing tool (below) |
 | `src/data/site.json` | Address, contact, menu. Stored once, used everywhere |
 | `src/data/aktiviteter.json` | Åpent studio's days and hours, special events, closed periods |
-| `src/data/kurs.json` | The course page: what `/kurs/` is (no course, a draft, or published), the course's facts, the first screen's look and words, the course colour and heading style (below, "The course page") |
+| `src/data/kurssiden.json` | What `/kurs/` shows: nothing yet, the page between courses, or the course (below, "The course page") |
+| `src/data/mellom-kursene.json` | The page between courses: its headline, short line and facts, the first screen's look and words, its colour and heading style |
+| `src/data/kurs.json` | The course page: the course's facts, the first screen's look and words, the course colour and heading style |
 | `src/data/hjem.json` | The photos on Hjem: the poster, Åpent studio, the five course steps, Hvem du møter her |
 | `src/data/filmer.json` | The films shown on Hjem |
 | `src/data/om-oss.json` | Om oss: mission, vision and the photo behind them, the team and the board |
@@ -34,7 +36,7 @@ Needs Node 22.23.4 or newer.
 | `src/lib/bilder.ts` | Finds a photo named in a content file, and turns its focus point into a crop |
 | `src/lib/aktiviteter.ts` | The date logic: the next things on, public holidays. Tested in `aktiviteter.test.ts` |
 | `src/lib/innhold.ts` | Reads `aktiviteter.json` once and tidies it for the rest of the code |
-| `src/lib/kurs.ts` | Reads `kurs.json`, checks it, and works out the course's dates, its sign-up button and line, and what the rest of the site shows of it. Tested in `kurs.test.ts` |
+| `src/lib/kurs.ts` | Reads the three course files, checks the page `/kurs/` shows, and works out the course's dates, its sign-up button and line, and what the rest of the site shows of it, down to where the menu's "Kurs" leads. Tested in `kurs.test.ts` |
 | `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
 | `src/lib/skjema.ts` | The short form: the rules for its fields (used by the page and by the server code) and the e-mail it becomes. Tested in `skjema.test.ts` |
 | `src/lib/varsel.ts` | The notice: why a save was stopped, and the e-mail that says so. Tested in `varsel.test.ts` |
@@ -42,10 +44,10 @@ Needs Node 22.23.4 or newer.
 | `src/layouts/Base.astro` | The frame around every page: `<head>`, header, footer |
 | `src/layouts/Text.astro` | The look of a page of plain text (Personvern, Tilgjengelighet) |
 | `src/components/` | Header (with the phone menu), footer, and the sections of each page |
-| `src/components/course/` | The course page: its four first screens, the sign-up, the page for no course. `Prints.astro`, one level up, is the drying line of course steps it shares with Hjem |
+| `src/components/course/` | The two course pages: their four first screens, and the sign-up under them |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It sends itself (below, "The short form"); the site stores nothing |
-| `src/pages/kurs/` | `/kurs/` (`index.astro`) and its hidden preview `/kurs/forhandsvisning/` (`forhandsvisning.astro`) |
+| `src/pages/kurs/` | `/kurs/` (`[...rest].astro`, built only while the switch shows a page) and the hidden pages: `/kurs/forhandsvisning/` (`index.astro`), `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/` (`[side].astro`) |
 | `src/pages/neste-kurs/` | The two pages after Send: `takk.md` ("Takk!") and `ikke-sendt.md`. Kept out of search results and the sitemap |
 | `worker/index.ts` | The site's only server code: sends the short form and the notice to post@ as e-mails. Runs only for `/skjema/…` and `/varsel` |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`, the course page's photo or flyer in `kursside/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
@@ -121,7 +123,7 @@ What happens when an editor saves:
 2. GitHub runs the automatic checks.
 3. If they pass, GitHub uploads the site to Cloudflare, a couple of minutes after the save. If one fails, nothing is uploaded and the site stays as it was: look for the red cross next to the commit on github.com.
 
-The forms cover: Åpent studio's days and hours, events and closed days, the course page, the photos on Hjem, the films' texts, Om oss, the supporters, contact and address. Left out on purpose: the menu, the headlines and texts on Hjem, the film files, Personvern and Tilgjengelighet.
+The forms cover: Åpent studio's days and hours, events and closed days, the course pages, the photos on Hjem, the films' texts, Om oss, the supporters, contact and address. Left out on purpose: the menu, the headlines and texts on Hjem, the film files, Personvern and Tilgjengelighet.
 
 Setting it up (once):
 
@@ -137,27 +139,27 @@ When changing `.pages.yml` or a content file, keep these in step:
 
 ## The course page
 
-`/kurs/` always exists. The form "Kurs" in the editing tool (`src/data/kurs.json`) decides what it shows, with its first field, "Kurssiden":
+Three forms in the editing tool decide `/kurs/`. "Kurssiden: hva vises" (`src/data/kurssiden.json`) is the switch; "Kurssiden: mellom kursene" (`src/data/mellom-kursene.json`) and "Kurssiden: kurset" (`src/data/kurs.json`) are the two pages it can show. The switch starts on "Ingenting ennå": until an editor picks a page, the site is as it was before the course page was built.
 
-| Kurssiden | `/kurs/` | `/kurs/forhandsvisning/` | The rest of the site |
+| The switch | `/kurs/` | The menu's "Kurs" | The rest of the site |
 |---|---|---|---|
-| Ingen kurs (`none`) | "Neste kurs fremkalles": a button to the short form, Åpent studio, how a course goes | A note that there is no draft | As without a course |
-| Kladd (`draft`) | Still "Neste kurs fremkalles" | The course page, under the strip "Forhåndsvisning – ikke publisert" | As without a course |
-| Publisert (`published`) | The course page | The same, under a strip saying so | The course is in Kalender and among Hjem's tickets; while its sign-up is open or full, Hjem's Kurs section, the top film's button and the header's "Bli med" lead to it |
+| Ingenting ennå (`none`) | Not built ("not found") | Hjem's Kurs section (`/#kurs`) | As without a course |
+| Siden mellom kursene (`between`) | The page between courses | `/kurs/` | As without a course |
+| Kurset (`course`) | The course page | `/kurs/` | The course is in Kalender and among Hjem's tickets; while its sign-up is open or full, Hjem's Kurs section, the top film's button and the header's "Bli med" lead to it |
 
-The hidden address is the editors' sandbox: not in the menu or the sitemap, and search engines are asked to leave it out. Anyone who has the address can open it; it is unlisted, not secret.
+Both pages can always be seen, whatever the switch says, at `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/`, under a strip that says whether `/kurs/` shows it. `/kurs/forhandsvisning/` says what `/kurs/` shows now and leads to both. This is the editors' sandbox: not in the menu or the sitemap, and search engines are asked to leave it out. Anyone who has the address can open it; it is unlisted, not secret.
 
-The course page (`src/components/course/CoursePage.astro`) is the first screen in one of four looks, all from the course page preview of 2026-11-27: Filmplakat (`FilmPoster.astro`), Kinoskilt (`CinemaSign.astro`), Ramme and Flyer (`FrameTop.astro`, on `Frame.astro`, which the page for no course uses too). The sign-up sits under each (`SignUp.astro`). The sections under the first screen are a later module (K3).
+Both pages are built the same way (`src/components/course/CoursePage.astro`): the first screen in one of four looks, all from the course page preview of 2026-11-27: Filmplakat (`FilmPoster.astro`), Kinoskilt (`CinemaSign.astro`), Ramme and Flyer (`FrameTop.astro`, on `Frame.astro`). Under each sits `SignUp.astro`: the course's sign-up or, between courses, the button to the short form and Åpent studio's days. The page between courses has no dates and no sign-up, and its sign says "Kommer snart" where the course's says "Vises nå". The two forms share their top and look (the components `toppen` and `utseende` in `.pages.yml`). The sections under the first screen are a later module (K3).
 
 - **Course colour.** Five, each readable on black and each readable with black text on it (`COLOURS` in `src/lib/kurs.ts`). It is `--accent` on the course page: the buttons, the coloured line of each headline, the details. Everywhere else `--accent` is FilmLab orange, and the header and footer stay orange on the course page too.
 - **Heading style.** Block letters, spray or typewriter. The two extra fonts (`astro.config.mjs`) are loaded by the course page only, and only the one chosen.
 - **The name.** As big as the look allows, and smaller when its longest word would not fit across a phone (`--n`, the word's length, and `--cw`, the style's letter width). The form refuses names over 22 characters; no name can make the page wider than the screen.
 - **Signing up.** Until the sign-up is settled, "Meld deg på" and "Sett meg på venteliste" open an e-mail to post@ with the course in the subject. "Stengt" leads to the short form.
 - **The share card.** Made from the first screen's picture when the site is built, 1200 × 630: a photo cut around its focus point (to the nearest of nine positions), a flyer's top band. A picture smaller than that is not enlarged.
-- **Mistakes.** One that would break the page (no name, no first day, the last day before the first, no picture or no description at the top) stops the build with a message saying which: "The course form (src/data/kurs.json): …". A save with it never goes live, and post@ gets the notice. It can't name the mistake yet, so it asks for the e-mail to be passed on.
+- **Mistakes.** One that would break a page (no name or headline, no first day, the last day before the first, no picture or no description at the top) stops the build, but only in the page `/kurs/` shows, with a message saying which: "The course form (src/data/kurs.json): …". A save with it never goes live, and post@ gets the notice. It can't name the mistake yet, so it asks for the e-mail to be passed on. A picture that isn't there stops it as anywhere else ("No picture at …"), and the notice names the picture. On the hidden pages the same mistakes are listed in Norwegian instead of the page, so a draft never stops anyone's save.
 - **The draft stays out of the scripts.** Kalender and Hjem's tickets get the published course as data in the page (`data-kurs`); a script that runs in the browser never imports `src/lib/kurs.ts`.
 
-To try a look on the Mac: change `src/data/kurs.json` and run `npm run dev`. The automatic checks test the course page as the file has it; the other looks were tried by hand when they were built (DECISIONS.md, 2026-11-27).
+To try a look on the Mac: change `src/data/mellom-kursene.json` or `src/data/kurs.json`, run `npm run dev` and open `/kurs/forhandsvisning/`. The automatic checks test both hidden pages at every save, and `/kurs/` when it is built, as the files have them; the other looks were tried by hand when they were built (DECISIONS.md, 2026-11-27).
 
 ## Swapping a photo
 

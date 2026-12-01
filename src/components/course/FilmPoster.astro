@@ -1,13 +1,15 @@
 ---
-// Top "Filmplakat": the course's photo fills the first screen like a cinema poster. At the top the line over the name
+// Top "Filmplakat": the page's photo fills the first screen like a cinema poster. At the top the line over the name
 // ("FilmLab Ung presenterer") and the short line; at the bottom the name, the billing block where every job is DEG,
 // the premiere, the facts and the sign-up. From the course page preview (K1, 2026-11-27).
 // Each fact stays whole on its line, and the dots between them are tied to the fact before (\u00A0), so a line never starts with one.
 import { Picture } from 'astro:assets';
 import { file, at } from '../../lib/bilder';
-import { kurs } from '../../lib/kurs';
 import SignUp from './SignUp.astro';
-const { top, title } = kurs;
+import type { Page } from '../../lib/kurs';
+
+interface Props { page: Page }
+const { page } = Astro.props, { top, title } = page;
 ---
 <section class="poster" aria-labelledby="h-kurs">
   <Picture class="bg" src={file(top.image)} formats={['avif', 'webp']} widths={[480, 800, 1080, 1440, 1920]} sizes="100vw"
@@ -15,7 +17,7 @@ const { top, title } = kurs;
   <div class="wrap in">
     <div>
       {top.presents && <p class="pre">{top.presents}</p>}
-      {kurs.lead && <p class="tag">{kurs.lead}</p>}
+      {page.lead && <p class="tag">{page.lead}</p>}
     </div>
     <div class="bottom">
       <h1 class="hl title" id="h-kurs" style={`--n: ${title.longest}`}>{title.first && <span>{title.first}</span>} <span class="o">{title.last}</span></h1>
@@ -24,10 +26,10 @@ const { top, title } = kurs;
       )}
       {top.premiere && <p class="premiere">{top.premiere}</p>}
       <p class="facts">
-        {kurs.facts.length > 0 && <>{kurs.facts.map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}<br></>}
-        <span>{kurs.dates}</span>{kurs.time && <>{'\u00A0· '}<span>kl. {kurs.time}</span></>}{'\u00A0· '}<a href={kurs.place.map} target="_blank" rel="noopener">{kurs.place.name}</a>
+        {page.facts.length > 0 && <>{page.facts.map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}<br></>}
+        {page.dates && <><span>{page.dates}</span>{page.time && <>{'\u00A0· '}<span>kl. {page.time}</span></>}{'\u00A0· '}</>}<a href={page.place.map} target="_blank" rel="noopener">{page.place.name}</a>
       </p>
-      <SignUp />
+      <SignUp {page} />
     </div>
   </div>
 </section>

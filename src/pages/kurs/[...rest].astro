@@ -1,0 +1,11 @@
+---
+// filmlabung.no/kurs/: the page the switch in "Kurssiden: hva vises" picks, the course or the page between courses
+// (src/lib/kurs.ts). While the switch says "Ingenting ennå", the page is not built at all: /kurs/ is "not found" and the menu's
+// "Kurs" leads to Hjem's Kurs section, as before the page existed. That is why this file takes the form of an address with a
+// part of its own ([...rest]): only such a file can leave its page out (getStaticPaths). The part is always empty.
+import CoursePage from '../../components/course/CoursePage.astro';
+import { shown } from '../../lib/kurs';
+
+export const getStaticPaths = () => shown ? [{ params: { rest: undefined } }] : [];
+---
+{shown && <CoursePage page={shown} />}

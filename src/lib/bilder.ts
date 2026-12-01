@@ -18,3 +18,6 @@ export function file(image: string) {
 // The focus point as CSS (object-position): that point of the photo is laid on the same point of its frame,
 // so it stays inside the frame on every screen.
 export const at = ({ focus }: Photo) => focus && `object-position: ${focus.x}% ${focus.y}%`;
+
+// Is there a file behind this name? For the hidden course pages, which list a missing picture instead of stopping the build.
+export const exists = (image: string) => image in files;

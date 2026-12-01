@@ -1,0 +1,22 @@
+{
+  "name": "Neste kurs",
+  "lead": "Lag film sammen med andre unge, med utstyr og folk som hjelper deg i gang.",
+  "age": "13–20 år",
+  "price": "Gratis",
+  "top": {
+    "look": "sign",
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "alt": "Ei jente i profil holder et kamera.",
+    "focus": {
+      "x": 52,
+      "y": 35
+    },
+    "sign": {
+      "head": "Kommer snart"
+    }
+  },
+  "look": {
+    "colour": "orange",
+    "headings": "block"
+  }
+}

@@ -1,12 +1,14 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { read, joinable, toCourse, asEvent, type Stored } from './kurs.ts';
+import { readCourse, readBetween, check, joinable, toCourse, asEvent, type StoredCourse, type StoredBetween } from './kurs.ts';
 
 const home = { name: 'Kulturkammeret', map: 'https://kart.example/kk' };
 const top = { image: '/src/assets/kursside/jente_kamera.jpg', alt: 'Ei jente med kamera.' };
 const course = { name: 'Vinterkurs 2027', lead: 'Fem dager.', start: '2027-02-22', end: '2027-02-26', time: '10–15', age: '13–20 år', price: 'Gratis', seats: 15 };
-const k = (data: Partial<Stored>) => read({ page: 'published', course, top, ...data }, home, 'post@example.no');
+// The course as /kurs/ shows it (shown), or only on its hidden page
+const k = (data: Partial<StoredCourse>, shown = true) => readCourse({ course, top, ...data }, shown, home, 'post@example.no');
+const b = (data: Partial<StoredBetween>, shown = true) => readBetween({ name: 'Neste kurs', age: '13–20 år', price: 'Gratis', top, ...data }, shown, home);
 
 test('the facts, the dates and the place', () => {
   const c = k({});
@@ -33,24 +35,41 @@ test('signing up: open, full, closed', () => {
   assert.deepEqual([closed.signup.text, closed.signup.href], ['Gi meg beskjed om neste kurs', '/neste-kurs/']);
 });
 
-test('elsewhere on the site: a button to the course, and the course in Kalender, only once it is published', () => {
+test('the page between courses: no dates and no sign-up, a button to be told about the next course', () => {
+  const p = b({ lead: ' Lag film. ' });
+  assert.deepEqual([p.kind, p.name, p.lead, p.dates, p.short, p.time], ['between', 'Neste kurs', 'Lag film.', '', '', '']);
+  assert.deepEqual(p.facts, ['Gratis', '13–20 år']);
+  assert.deepEqual(p.place, home);
+  assert.deepEqual([p.signup.text, p.signup.href, p.signup.status], ['Gi meg beskjed om neste kurs', '/neste-kurs/', 'Ingen kurs med påmelding akkurat nå']);
+  assert.equal(p.top.signHead, 'Kommer snart');   // the sign's standard words; the course's are "Vises nå"
+  assert.deepEqual(b({ age: '', price: undefined }).facts, []);
+});
+
+test('elsewhere on the site: a button to the course, and the course in Kalender, only while /kurs/ shows it', () => {
   assert.equal(joinable(k({})), true);
-  assert.equal(joinable(k({ page: 'draft' })), false);
+  assert.equal(joinable(k({}, false)), false);
   assert.equal(joinable(k({ course: { ...course, signup: 'closed' } })), false);
+  assert.equal(joinable(b({})), false);   // the page between courses has no course to join
   assert.deepEqual(toCourse(k({ course: { ...course, signup: 'full' } })), { text: 'Sett meg på venteliste', href: '/kurs/' });
   assert.deepEqual(asEvent(k({})), { start: '2027-02-22', end: '2027-02-26', title: 'Vinterkurs 2027', text: 'Fem dager.', time: '10–15',
     replacesStudio: false, href: '/kurs/', link: 'Meld deg på' });
   assert.equal(asEvent(k({ course: { ...course, signup: 'closed' } }))!.link, 'Les om kurset');
-  assert.equal(asEvent(k({ page: 'draft' })), null);
-  assert.equal(asEvent(k({ page: 'none' })), null);
+  assert.equal(asEvent(k({}, false)), null);
+  assert.equal(asEvent(b({})), null);
 });
 
-test('a mistake in the form stops the build, but only when the course can be seen', () => {
-  assert.throws(() => k({ course: { ...course, end: '2027-02-20' } }), /the last day is before the first/);
-  assert.throws(() => k({ page: 'draft', course: { ...course, name: ' ' } }), /no name/);
-  assert.throws(() => k({ top: { image: top.image } }), /no description/);
-  assert.throws(() => k({ course: { ...course, start: undefined } }), /no first day/);
-  assert.doesNotThrow(() => k({ page: 'none', course: {}, top: {} }));
+test('a mistake in a form stops the build only when /kurs/ shows that page; the hidden page lists it instead', () => {
+  assert.throws(() => check(k({ course: { ...course, end: '2027-02-20' } })), /the last day is before the first/);
+  assert.throws(() => check(k({ course: { ...course, name: ' ' } })), /course form .* no name/);
+  assert.throws(() => check(k({ top: { image: top.image } })), /no description/);
+  assert.throws(() => check(k({ course: { ...course, start: undefined } })), /no first day/);
+  assert.throws(() => check(b({ name: '' })), /page between courses .* no headline/);
+  assert.doesNotThrow(() => check(k({})));
+  assert.doesNotThrow(() => check(null));   // the switch says "Ingenting ennå": nothing is shown
+  // Not shown: the same mistakes are only listed, in Norwegian, for the hidden page
+  const draft = k({ course: {}, top: {} }, false);
+  assert.deepEqual(draft.problems.map(([, no]) => no), ['kurset mangler navn', 'første dag mangler', 'bildet eller flyeren øverst mangler', 'bildet øverst mangler beskrivelse']);
+  assert.deepEqual(b({ name: undefined }, false).problems.map(([, no]) => no), ['overskriften mangler']);
 });
 
 test('the looks fall back to the standard ones', () => {
@@ -63,5 +82,4 @@ test('the looks fall back to the standard ones', () => {
   // Anything else in the file (only a hand edit could put it there) gives the standard choice
   const odd = k({ course: { ...course, signup: '' as 'open' }, top: { ...top, look: 'plakat' as 'poster' }, look: { colour: 'lilla' as 'red', headings: 'graffiti' as 'spray' } });
   assert.deepEqual([odd.signup.state, odd.top.look, odd.colour, odd.headings], ['open', 'poster', '#FF5600', 'block']);
-  assert.equal(k({ page: 'publisert' as 'published' }).published, false);
 });

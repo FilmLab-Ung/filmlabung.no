@@ -1,0 +1,27 @@
+---
+// /kurs/forhandsvisning/: one address for the sandbox. What filmlabung.no/kurs/ shows right now, and the way to both hidden
+// pages ([side].astro). Not in the menu or the sitemap; search engines are asked to leave it out.
+import Base from '../../../layouts/Base.astro';
+import { show } from '../../../lib/kurs';
+
+const NOW = { none: 'ingenting ennå («Kurs» i menyen går til Kurs på forsiden)', between: 'siden mellom kursene', course: 'kurset' };
+---
+<Base title="Forhåndsvisning av kurssiden" noindex>
+  <section class="wrap hub">
+    <p class="lbl">Bare for dere som redigerer</p>
+    <h1 class="hl"><span>Forhånds-</span><span class="o">visning</span></h1>
+    <p>Her ser du begge kurssidene slik de er nå, også før de er publisert. Etter Lagre i redigeringsverktøyet tar det et par minutter før endringen vises.</p>
+    <p class="now">filmlabung.no/kurs/ viser nå: <b>{NOW[show]}</b>. Det velger du i «Kurssiden: hva vises».</p>
+    <ul class="go">
+      <li><a class="btn" href="/kurs/forhandsvisning/mellom-kursene/">Siden mellom kursene <span aria-hidden="true">→</span></a></li>
+      <li><a class="btn" href="/kurs/forhandsvisning/kurset/">Kurset <span aria-hidden="true">→</span></a></li>
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .hub { display: grid; gap: 20px; justify-items: start; max-width: 40rem; padding-block: 48px 72px; }
+  .hub .hl { font-size: min(15vw, 6rem); }
+  .now b { color: var(--orange); }
+  .go { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; }
+</style>

@@ -1,8 +1,0 @@
----
-// /kurs/: the course page once a course is published in the course form (src/data/kurs.json, "Kurssiden"), otherwise the page
-// that says the next course is coming. src/lib/kurs.ts.
-import CoursePage from '../../components/course/CoursePage.astro';
-import NoCourse from '../../components/course/NoCourse.astro';
-import { kurs } from '../../lib/kurs';
----
-{kurs.published ? <CoursePage /> : <NoCourse />}

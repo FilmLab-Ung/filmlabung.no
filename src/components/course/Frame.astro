@@ -1,7 +1,7 @@
 ---
-// The look of Hjem's poster: the photo on a block of the course colour that sticks out below and to the right, one corner cut.
-// Or, with "flyer", the course's own flyer, always shown whole (its words must not be cut). The words beside it (under it on
-// phones) are the slot. Used by the course page's tops "Ramme" and "Flyer" (FrameTop.astro) and by the page for no course.
+// The look of Hjem's poster: the photo on a block of the page's colour that sticks out below and to the right, one corner cut.
+// Or, with "flyer", the page's own flyer, always shown whole (its words must not be cut). The words beside it (under it on
+// phones) are the slot. Used by the course pages' tops "Ramme" and "Flyer" (FrameTop.astro).
 import { Image, Picture } from 'astro:assets';
 import { file, at, type Photo } from '../../lib/bilder';
 
@@ -26,7 +26,7 @@ const { flyer, ...photo } = Astro.props;
   .flyer { display: grid; justify-items: center; }
   .flyer :global(img) { width: auto; max-width: min(100%, 420px); max-height: 80svh; box-shadow: 0 18px 40px rgb(0 0 0 / .55); rotate: -1.2deg; }
 
-  /* The words: shared by the course's tops and the page for no course */
+  /* The words beside the picture */
   .t { --avail: calc(100vw - var(--gl) - var(--gr)); display: grid; gap: 18px; justify-items: start; align-content: end; }
   /* The name: as big as a phone allows; a long word makes it smaller, so it never runs off the screen (--n, --cw: CoursePage.astro) */
   .t :global(.hl) { font-size: min(calc(var(--k, 1) * min(17vw, 6rem)), calc(var(--avail) / (var(--n, 1) * var(--cw, .5)))); }

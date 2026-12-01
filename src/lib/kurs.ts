@@ -1,11 +1,15 @@
-// The course page, filmlabung.no/kurs/ (src/pages/kurs/). Its content is the form "Kurs" in the editing tool (.pages.yml),
-// stored in src/data/kurs.json, read here once, checked, and handed on with what the rest of the site needs to know about it.
-//   page: what /kurs/ is. "none": the page that says the next course is coming. "draft": /kurs/ still says that, and the
-//         course page can be seen at the hidden address /kurs/forhandsvisning/ (the sandbox). "published": the course page is
-//         /kurs/, the course is in Kalender and among Hjem's tickets, and the buttons on Hjem and in the header lead to it.
-//   course: the facts. top: the first screen, in one of four looks. look: the course colour and the heading style.
+// The course page, filmlabung.no/kurs/ (src/pages/kurs/). Three forms in the editing tool (.pages.yml), three files:
+//   src/data/kurssiden.json       "show": what /kurs/ shows. "none": nothing yet, as before the page existed: /kurs/ is not
+//                                 built and the menu's "Kurs" leads to Hjem's Kurs section. "between": the page between
+//                                 courses. "course": the course page; the course is also in Kalender and among Hjem's
+//                                 tickets, and the buttons on Hjem and in the header lead to it.
+//   src/data/mellom-kursene.json  the page between courses: a headline, a short line, a few facts, its top and its look.
+//   src/data/kurs.json            the course page: the course's facts, its top and its look.
+// Both pages can always be seen at the hidden addresses under /kurs/forhandsvisning/, whatever the switch says (the sandbox).
 // For the build only. Never import this in a script that runs in the browser: it would carry a draft to every visitor.
 // Tested in kurs.test.ts.
+import storedShow from '../data/kurssiden.json' with { type: 'json' };
+import storedBetween from '../data/mellom-kursene.json' with { type: 'json' };
 import stored from '../data/kurs.json' with { type: 'json' };
 import site from '../data/site.json' with { type: 'json' };
 import { DAYS_LONG, MONTHS_LONG, dates, day, type Event } from './aktiviteter.ts';
@@ -15,15 +19,16 @@ export const COLOURS = { orange: '#FF5600', red: '#FF6B6B', gold: '#F5B82E', ice
 
 type Signup = 'open' | 'full' | 'closed';
 interface Place { name: string; map: string }
-// As the editing tool stores it: an empty field is left out
-export interface Stored {
-  page: 'none' | 'draft' | 'published';
+// As the editing tool stores them: an empty field is left out
+interface StoredTop { look?: 'poster' | 'sign' | 'frame' | 'flyer'; image?: string; alt?: string; focus?: { x: number; y: number };
+  poster?: { presents?: string; credits?: { job: string; name: string }[]; premiere?: string }; sign?: { head?: string }; frame?: { label?: string } }
+interface StoredLook { colour?: keyof typeof COLOURS; headings?: 'block' | 'spray' | 'type' }
+export interface StoredCourse {
   course?: { name?: string; lead?: string; start?: string; end?: string; time?: string; place?: string; age?: string; price?: string;
     seats?: number; deadline?: string; signup?: Signup; replacesStudio?: boolean };
-  top?: { look?: 'poster' | 'sign' | 'frame' | 'flyer'; image?: string; alt?: string; focus?: { x: number; y: number };
-    poster?: { presents?: string; credits?: { job: string; name: string }[]; premiere?: string }; sign?: { head?: string }; frame?: { label?: string } };
-  look?: { colour?: keyof typeof COLOURS; headings?: 'block' | 'spray' | 'type' };
+  top?: StoredTop; look?: StoredLook;
 }
+export interface StoredBetween { name?: string; lead?: string; age?: string; price?: string; top?: StoredTop; look?: StoredLook }
 
 // Until the sign-up is settled, signing up (or joining the waiting list) opens an e-mail to us with the course in its subject
 const SIGNUP: Record<Signup, (name: string, email: string, deadline: string) => { text: string; href: string; status: string }> = {
@@ -34,51 +39,99 @@ const SIGNUP: Record<Signup, (name: string, email: string, deadline: string) => 
 const mail = (email: string, subject: string) => `mailto:${email}?subject=${encodeURIComponent(subject)}`;
 const longDay = (s: string) => { const d = day(s); return `${DAYS_LONG[d.getDay()]} ${d.getDate()}. ${MONTHS_LONG[d.getMonth()]}`; };   // 'fredag 12. februar'
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const words = (...fields: (string | undefined)[]) => fields.map(f => f?.trim() ?? '').filter(Boolean);
 // A choice from a list in the form, or the standard one if the file holds anything else (only a hand edit could)
 const pick = <T extends string>(value: string | undefined, choices: readonly T[]) => (choices as readonly string[]).includes(value ?? '') ? value as T : choices[0];
 
-export function read(data: Stored, home: Place = site.place, email = site.email) {
-  const c = data.course ?? {}, t = data.top ?? {}, name = c.name?.trim() ?? '', start = c.start ?? '', end = c.end || start;
-  // Checked whenever the course can be seen (a draft too). A mistake stops the save, with this message (README, "The course page").
-  if (data.page !== 'none') {
-    const wrong = [!name && 'no name', !isDate(start) && 'no first day', isDate(start) && !isDate(end) && 'the last day is not a date',
-      end < start && 'the last day is before the first', !t.image && 'no picture or flyer at the top', !t.alt?.trim() && 'the picture at the top has no description']
-      .filter(Boolean);
-    if (wrong.length) throw new Error(`The course form (src/data/kurs.json): ${wrong.join('; ')}.`);
-  }
-  const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim(), words = name.split(/\s+/);
-  const page = pick(data.page, ['none', 'draft', 'published'] as const);
+// A mistake that would break a page, in English (the build's message) and in Norwegian (shown on the hidden page)
+type Problem = readonly [en: string, no: string];
+const found = (...problems: (Problem | false)[]) => problems.filter((p): p is Problem => !!p);
+
+// What both pages share: the headline, the top in one of four looks, the colour and the heading style
+function shared(name: string, t: StoredTop = {}, look: StoredLook = {}, signHead: string) {
+  const w = name.split(/\s+/);
   return {
-    page,
-    published: page === 'published',
-    name, lead: c.lead?.trim() ?? '', start, end, time: c.time?.trim() ?? '', replacesStudio: !!c.replacesStudio,
-    // The name as a headline: the last word on a line of its own in the course colour. longest: its longest word, in letters,
+    name,
+    // The name as a headline: the last word on a line of its own in the page's colour. longest: its longest word, in letters,
     // which sets how far the headline shrinks to fit across a phone.
-    title: { first: words.slice(0, -1).join(' '), last: words.at(-1) ?? '', longest: Math.max(...words.map(w => w.length)) },
-    dates: start && dates({ start, end }, MONTHS_LONG),   // '22.–26. februar'
-    short: start && dates({ start, end }),                // '22.–26. feb'
-    place: place ? { name: place, map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home,
-    facts: [c.price, c.age, c.seats && `${c.seats} ${c.seats === 1 ? 'plass' : 'plasser'}`].map(f => typeof f === 'string' ? f.trim() : '').filter(Boolean),
-    signup: { state, ...SIGNUP[state](name, email, isDate(c.deadline) ? longDay(c.deadline!) : '') },
+    title: { first: w.slice(0, -1).join(' '), last: w.at(-1) ?? '', longest: Math.max(...w.map(x => x.length)) },
     top: {
       look: pick(t.look, ['poster', 'sign', 'frame', 'flyer'] as const), image: t.image ?? '', alt: t.alt?.trim() ?? '', focus: t.focus,
       presents: t.poster?.presents?.trim() ?? '', credits: t.poster?.credits ?? [], premiere: t.poster?.premiere?.trim() ?? '',
-      signHead: t.sign?.head?.trim() || 'Vises nå', label: t.frame?.label?.trim() ?? '',
+      signHead: t.sign?.head?.trim() || signHead, label: t.frame?.label?.trim() ?? '',
     },
-    colour: COLOURS[pick(data.look?.colour, Object.keys(COLOURS) as (keyof typeof COLOURS)[])],
-    headings: pick(data.look?.headings, ['block', 'spray', 'type'] as const),
+    colour: COLOURS[pick(look.colour, Object.keys(COLOURS) as (keyof typeof COLOURS)[])],
+    headings: pick(look.headings, ['block', 'spray', 'type'] as const),
   };
 }
-export type Course = ReturnType<typeof read>;
+const topProblems = (t: StoredTop = {}) => [
+  !t.image && ['no picture or flyer at the top', 'bildet eller flyeren øverst mangler'] as const,
+  !t.alt?.trim() && ['the picture at the top has no description', 'bildet øverst mangler beskrivelse'] as const,
+];
+
+// The course page. shown: it is what /kurs/ shows (the switch says "course").
+export function readCourse(data: StoredCourse, shown = false, home: Place = site.place, email = site.email) {
+  const c = data.course ?? {}, name = c.name?.trim() ?? '', start = c.start ?? '', end = c.end || start;
+  const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim();
+  return {
+    kind: 'course' as const,
+    published: shown,
+    ...shared(name, data.top, data.look, 'Vises nå'),
+    lead: c.lead?.trim() ?? '', start, end, time: c.time?.trim() ?? '', replacesStudio: !!c.replacesStudio,
+    dates: start && dates({ start, end }, MONTHS_LONG),   // '22.–26. februar'
+    short: start && dates({ start, end }),                // '22.–26. feb'
+    place: place ? { name: place, map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home,
+    facts: [...words(c.price, c.age), ...(c.seats ? [`${c.seats} ${c.seats === 1 ? 'plass' : 'plasser'}`] : [])],
+    signup: { state, ...SIGNUP[state](name, email, isDate(c.deadline) ? longDay(c.deadline!) : '') },
+    problems: found(
+      !name && ['no name', 'kurset mangler navn'],
+      !isDate(start) && ['no first day', 'første dag mangler'],
+      isDate(start) && !isDate(end) && ['the last day is not a date', 'siste dag er ikke en dato'],
+      end < start && ['the last day is before the first', 'siste dag er før første dag'],
+      ...topProblems(data.top),
+    ),
+  };
+}
+
+// The page between courses: no dates and no sign-up; its button asks to be told when the next course opens (the short form).
+// shown: it is what /kurs/ shows (the switch says "between").
+export function readBetween(data: StoredBetween, shown = false, home: Place = site.place) {
+  const name = data.name?.trim() ?? '';
+  return {
+    kind: 'between' as const,
+    published: shown,
+    ...shared(name, data.top, data.look, 'Kommer snart'),
+    lead: data.lead?.trim() ?? '', start: '', end: '', time: '', replacesStudio: false, dates: '', short: '',
+    place: home,
+    facts: words(data.price, data.age),
+    signup: { state: 'closed' as Signup, ...SIGNUP.closed('', '', ''), status: 'Ingen kurs med påmelding akkurat nå' },
+    problems: found(!name && ['no headline', 'overskriften mangler'], ...topProblems(data.top)),
+  };
+}
+export type Page = ReturnType<typeof readCourse> | ReturnType<typeof readBetween>;
+
+// A mistake in the page /kurs/ shows stops the build, naming the field (the editing tool can't check all of it itself, e.g. the
+// last day before the first). On the hidden pages the mistakes are listed instead, so a draft never stops anyone's save.
+const FORM = { course: 'The course form (src/data/kurs.json)', between: 'The form for the page between courses (src/data/mellom-kursene.json)' };
+export function check(page: Page | null) {
+  if (page?.problems.length) throw new Error(`${FORM[page.kind]}: ${page.problems.map(([en]) => en).join('; ')}.`);
+}
 
 // Elsewhere on the site (Hjem, the header), a published course that can still be joined is a button that leads to its page
-export const joinable = (k: Course) => k.published && k.signup.state !== 'closed';
-export const toCourse = (k: Course) => ({ text: k.signup.state === 'full' ? 'Sett meg på venteliste' : 'Meld deg på', href: '/kurs/' });
+export const joinable = (k: Page) => k.kind === 'course' && k.published && k.signup.state !== 'closed';
+export const toCourse = (k: Page) => ({ text: k.signup.state === 'full' ? 'Sett meg på venteliste' : 'Meld deg på', href: '/kurs/' });
 
 // The course as one of the events in Kalender and among Hjem's tickets, while it is published: its dates are entered once, in its form
-export const asEvent = (k: Course): Event | null => k.published
+export const asEvent = (k: Page): Event | null => k.kind === 'course' && k.published
   ? { start: k.start, end: k.end, title: k.name, text: k.lead, ...(k.time ? { time: k.time } : {}), replacesStudio: k.replacesStudio,
     href: '/kurs/', link: joinable(k) ? toCourse(k).text : 'Les om kurset' }
   : null;
 
-export const kurs = read(stored as Stored);
+export const show = pick(storedShow.show, ['none', 'between', 'course'] as const);
+export const kurs = readCourse(stored as StoredCourse, show === 'course');
+export const between = readBetween(storedBetween as StoredBetween, show === 'between');
+// What /kurs/ shows; null: nothing, and the page is not built
+export const shown = show === 'course' ? kurs : show === 'between' ? between : null;
+check(shown);
+// The menu's "Kurs": the course page once it shows something, otherwise Hjem's Kurs section, as before the page existed
+export const menuLink = shown ? '/kurs/' : '/#kurs';

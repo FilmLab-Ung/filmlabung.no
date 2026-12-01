@@ -11,8 +11,8 @@ export default defineConfig({
   // (a test copy), every page asks search engines to stay away (src/layouts/Base.astro).
   site: 'https://filmlabung.no',
   // The list of pages for search engines (sitemap-index.xml), written at every build, so a new page is listed by itself.
-  // Left out: the two pages shown after the short form is sent, and the course page's hidden preview, which have no place in search results.
-  integrations: [sitemap({ filter: page => !/\/(neste-kurs\/(takk|ikke-sendt)|kurs\/forhandsvisning)\/$/.test(page) })],
+  // Left out: the two pages shown after the short form is sent, and the course page's hidden pages, which have no place in search results.
+  integrations: [sitemap({ filter: page => !/\/neste-kurs\/(takk|ikke-sendt)\/$|\/kurs\/forhandsvisning\//.test(page) })],
   // The last two are the course page's other heading styles (src/data/kurs.json, "look"); only the course page loads them, and only the one chosen.
   fonts: [
     font('Archivo', '--body', [400, 600], ['Helvetica Neue', 'Arial', 'sans-serif']),

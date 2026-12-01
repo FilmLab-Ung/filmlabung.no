@@ -9,15 +9,34 @@ Why the site is built the way it is. Newest first. One line of reasoning per dec
 | The page lists one icon, the square PNG; the SVG is no longer offered | A week after the PNG went live, Google's results still showed the site without our icon. Google's own icon service held one made from the SVG, not the PNG (edge to edge, with a white corner where the SVG is see-through; the PNG has a black frame). Google doesn't say how it picks between several icons, and its results take neither SVG nor a non-square icon (the SVG is 155 × 153), so the page offers only the one it can use. Browser tabs now show the black square too. Replaces "The PNG is listed before the SVG" (2026-11-24) |
 | `public/favicon.svg` deleted | Nothing links to it any more, and it was a copy of `src/assets/symbol.svg` (the header's and footer's symbol), which stays as the source. Its old address now answers "not found", so Google can't fetch it again |
 
+## 2026-12-01: the course page starts switched off, and the page between courses is Bilge's (K2, before it went live)
+
+Christopher, on seeing K2 on the Mac: the page for no course was "just a mirror of the kurs section on homepage, in both looks and info". His answer the same day: "we just build a nice generic and make it fully editable for bilge, she can design the generic as a sort of tutorial", and "until she publishes the website will stay as is, where clicking kurs scrolls to kurs on hjem. Then, when she publishes, the isolated page goes active and is linked in the menu."
+
+| Decision | Why |
+|---|---|
+| A switch of its own, "Kurssiden: hva vises", with three positions: Ingenting ennå, Siden mellom kursene, Kurset. It starts on Ingenting ennå | Christopher's words above; the three positions are Claude's (his answer: "yeah") |
+| With Ingenting ennå, `/kurs/` is not built at all and the menu's "Kurs" leads to Hjem's Kurs section | The site stays as it is until an editor publishes. Checked: every built page's words and links are the same as the live site's |
+| The page between courses is a course page of its own, with its own form and the course's building blocks (four first screens, colour, heading style; the sections in K3). The fixed "Neste kurs fremkalles" page and its darkroom band are gone | It copied Hjem's Kurs section. Bilge designs this page herself; when a course ends, the switch goes back to it, still as she left it |
+| Its first version: Kinoskilt with "Kommer snart" over "Neste kurs", the site's own description as the short line, the facts the site already states (Gratis, 13–20 år, Kulturkammeret), the button to the short form and Åpent studio's days | Claude's choices, a start for her to change. Kinoskilt so it looks like neither Hjem's poster nor the course page, which starts on Filmplakat |
+| Both pages can always be seen at hidden addresses, whatever the switch says; `/kurs/forhandsvisning/` says what `/kurs/` shows and leads to both. No Kladd position any more | She can prepare either page at any time; the switch only says what everyone sees (proposed by Claude, "yeah" from Christopher) |
+| A mistake on a hidden page is listed there, in Norwegian; only the page `/kurs/` shows stops the build | The hidden pages are built and checked at every save, so a draft must never stop someone else's change from going live |
+| The two forms share their top and look through components in `.pages.yml` (`toppen`, `utseende`) | One definition, so the two forms can't drift apart. Pages CMS expands components inside components (its code, read 2026-12-01) |
+| `/kurs/` is `src/pages/kurs/[...rest].astro` | Only an address with a part of its own can leave its page out of the build (an empty `getStaticPaths`). A page that answers "not found" instead is still listed in the sitemap |
+
+Tried before it went in: the site built with each of the three positions and all checks run on each (47, 50 and 50 passed); every public page with the switch off compared with the live site; a broken draft (no headline, a picture that isn't there) with the switch off builds and lists both on its hidden page; the same with the switch on stops the build, and a missing picture alone stops it with "No picture at", as elsewhere.
+
 ## 2026-11-27: the course page (Kurs module K2)
+
+Parts of this were changed on 2026-12-01, before it went live; those rows are marked.
 
 Built from the course page preview (K1), which Christopher approved ("looks great") and Bilge saw ("she loves it", per Christopher). His wrap the same day: "no questions just build on next session. more options for her to play with is better."
 
 | Decision | Why |
 |---|---|
-| `/kurs/` always exists: the course page when one is published, otherwise "Neste kurs fremkalles" | Christopher, 2026-11-24: no course is a real page, not a hidden one. The menu's "Kurs" now leads there instead of to Hjem's Kurs section |
-| One switch in the course form with three positions: Ingen kurs, Kladd, Publisert. Kladd shows the course page only at `/kurs/forhandsvisning/` | The draft switch Christopher confirmed on 2026-11-24: a sandbox Bilge can work in for days while visitors see nothing. The hidden address is out of the menu and the sitemap and asks search engines to stay away |
-| With Ingen kurs, the hidden address shows a note saying how to make a draft, not "not found" | Whoever opens a saved link to it learns what to do instead of meeting an error |
+| (Replaced 2026-12-01.) `/kurs/` always exists: the course page when one is published, otherwise "Neste kurs fremkalles" | Christopher, 2026-11-24: no course is a real page, not a hidden one. The menu's "Kurs" now leads there instead of to Hjem's Kurs section |
+| (Replaced 2026-12-01.) One switch in the course form with three positions: Ingen kurs, Kladd, Publisert. Kladd shows the course page only at `/kurs/forhandsvisning/` | The draft switch Christopher confirmed on 2026-11-24: a sandbox Bilge can work in for days while visitors see nothing. The hidden address is out of the menu and the sitemap and asks search engines to stay away |
+| (Replaced 2026-12-01.) With Ingen kurs, the hidden address shows a note saying how to make a draft, not "not found" | Whoever opens a saved link to it learns what to do instead of meeting an error |
 | All four first screens from the preview: Filmplakat, Kinoskilt, Ramme, Flyer. The page opens on Filmplakat | Christopher's "more options for her to play with is better". Filmplakat and Kinoskilt were made for his note that v1's top looked too much like Hjem's poster |
 | Kinoskilt fills the first screen, the sign in the middle (in the preview it was only as tall as the sign) | Without sections under it yet, the footer showed right under the sign. Claude's choice; easy to undo |
 | The course colour runs through the course page (buttons, headline colour, details); the buttons keep their shape; header and footer stay orange | Christopher's note on v1 ("if the course color changes, shouldnt the rest of the site kurs page follow suit? buttons and all?"), shown in v2 |
@@ -25,13 +44,13 @@ Built from the course page preview (K1), which Christopher approved ("looks grea
 | The name shrinks to fit its longest word; the form takes at most 22 characters | The guard rail "a title too long for a phone". Tried with "Dokumentarfilmkurs" in every look and style |
 | A flyer is always shown whole and in colour; photos are black and white | A flyer's words must not be cut, and it is the file she prints from. Photos follow the site's rule |
 | The share card is made from the first screen's picture: a photo cut around its focus point, a flyer's top band | The plan's "the course's own share card". A whole upright flyer would be under 600 px wide, which chat apps show as a small thumbnail |
-| While a course is published and its sign-up open or full, Hjem's Kurs section, the top film's button and "Bli med" lead to `/kurs/`. With sign-up closed they lead where they do without a course; the menu always leads to `/kurs/` | The plan's "pointing to the course page while a course is published"; a closed course has nothing to sign up for, so "Bli med" goes back to the short form |
+| While a course is published and its sign-up open or full, Hjem's Kurs section, the top film's button and "Bli med" lead to `/kurs/`. With sign-up closed they lead where they do without a course; the menu always leads to `/kurs/` (the menu part replaced 2026-12-01) | The plan's "pointing to the course page while a course is published"; a closed course has nothing to sign up for, so "Bli med" goes back to the short form |
 | The published course joins Kalender and Hjem's tickets by itself, its row and ticket leading to the course page | Christopher, 2026-11-24: the calendars are linked, the dates entered once |
 | The scripts in the browser get the course as data in the page, never from the course form | A draft must not reach every visitor's downloads, and the course form will grow with the sections |
 | Sign-up is still an e-mail to post@ with the course in the subject; "Stengt" leads to the short form | Sign-up is not settled (Christopher, 2026-11-24: "Don't worry about it now") |
 | A mistake that would break the page stops the build, naming the field | The guard rail "the form refuses what would break the page", for what the editing tool can't check itself (the last day before the first) |
-| The drying line of course steps moved into `Prints.astro`, served as AVIF | The page for no course shows it just under the first screen, so phones fetch it at once: that page weighed 290 of 300 kB, now 208 |
-| The form holds the preview's example course (Vinterkurs 2027, invented dates and numbers) with the switch on Ingen kurs | A filled-in form to start from; nothing of it shows until someone picks Kladd |
+| The drying line of course steps moved into `Prints.astro`, served as AVIF | The page for no course showed it just under the first screen, so phones fetched it at once: that page weighed 290 of 300 kB, then 208. Since 2026-12-01 only Hjem shows it, still half the weight |
+| The form holds the preview's example course (Vinterkurs 2027, invented dates and numbers) | A filled-in form to start from; nothing of it shows until the switch says Kurset (since 2026-12-01) |
 | Left for K3: the sections, the ready-made templates, the button on a course-colour background (A decided, B kept as an option) | They belong with the sections; none of the four first screens has a course-colour background |
 
 Tried before it went in: every look, heading style, colour and sign-up state at phone and laptop size in Chrome, the spray letters and the sign also in WebKit (the engine of Safari); axe found nothing; with Filmplakat and spray letters the course page weighs 142 kB on a phone. Not tried: a real phone.

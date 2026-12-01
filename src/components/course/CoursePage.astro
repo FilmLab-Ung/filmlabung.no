@@ -1,8 +1,8 @@
 ---
-// The course page (src/lib/kurs.ts): the first screen in the look chosen in the course form ("Toppen"). The sections Bilge
-// builds the rest of the page from come under it (module K3). Built as /kurs/ once the course is published, and always at the
-// hidden address /kurs/forhandsvisning/, which shows a strip across the top (src/pages/kurs/).
-// The whole page takes the course colour (--accent: buttons, the coloured line of each headline, details) and the heading style;
+// A course page (src/lib/kurs.ts): the course, or the page between courses. The first screen in the look chosen in its form
+// ("Toppen"); the sections Bilge builds the rest of the page from come under it (module K3). Built as /kurs/ when the switch
+// shows it, and always at its hidden address under /kurs/forhandsvisning/, with a strip across the top (src/pages/kurs/).
+// The whole page takes its colour (--accent: buttons, the coloured line of each headline, details) and its heading style;
 // the header and footer stay FilmLab orange.
 import { Font, getImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
@@ -10,10 +10,10 @@ import FilmPoster from './FilmPoster.astro';
 import CinemaSign from './CinemaSign.astro';
 import FrameTop from './FrameTop.astro';
 import { file } from '../../lib/bilder';
-import { kurs } from '../../lib/kurs';
+import type { Page } from '../../lib/kurs';
 
-interface Props { strip?: string }   // the words on the strip at the hidden address
-const { strip } = Astro.props, { top } = kurs;
+interface Props { page: Page; strip?: string }   // strip: the words on the strip at the hidden address
+const { page, strip } = Astro.props, { top } = page;
 
 // The share card (the picture when the link is shared in a chat), 1200 × 630: the course's photo cut around its focus point, as
 // nearly as the cutting allows (nine positions); a flyer's top band, where its headline usually is. (A whole upright flyer
@@ -25,19 +25,21 @@ const position = top.look === 'flyer' ? 'top'
 const photo = file(top.image);
 const card = await getImage({ src: photo, width: 1200, height: 630, fit: 'cover', position, format: 'jpg', background: '#0B0B0B' });
 const share = { src: card.src, width: Math.min(1200, photo.width), height: Math.min(630, photo.height), alt: top.alt };
-const description = [kurs.lead, `${kurs.dates} på ${kurs.place.name}.`, kurs.facts.length > 0 && `${kurs.facts.join(', ')}.`].filter(Boolean).join(' ');
+// In search results and share cards: the course by its name and dates; the page between courses as "Kurs", like the menu
+const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${page.place.name}.` : `Kurs på ${page.place.name}.`,
+  page.facts.length > 0 && `${page.facts.join(', ')}.`].filter(Boolean).join(' ');
 ---
-<Base title={kurs.name} {description} {share} noindex={!!strip}>
+<Base title={page.kind === 'course' ? page.name : 'Kurs'} {description} {share} noindex={!!strip}>
   <Fragment slot="head">
-    {kurs.headings === 'spray' && <Font cssVariable="--spray" preload />}
-    {kurs.headings === 'type' && <Font cssVariable="--type" preload />}
+    {page.headings === 'spray' && <Font cssVariable="--spray" preload />}
+    {page.headings === 'type' && <Font cssVariable="--type" preload />}
   </Fragment>
-  <div class="course" data-headings={kurs.headings} style={`--accent: ${kurs.colour}`}>
+  <div class="course" data-headings={page.headings} style={`--accent: ${page.colour}`}>
     {strip && <p class="strip"><span>{strip}</span></p>}
-    {top.look === 'poster' ? <FilmPoster /> : top.look === 'sign' ? <CinemaSign /> : <FrameTop />}
+    {top.look === 'poster' ? <FilmPoster {page} /> : top.look === 'sign' ? <CinemaSign {page} /> : <FrameTop {page} />}
   </div>
   <!-- Heading style "Spray": the spray paint (from the sign tests, 12 Nov), rough edges and a haze of specks in the letters' own colour -->
-  {kurs.headings === 'spray' && (
+  {page.headings === 'spray' && (
     <svg class="filters" width="0" height="0" aria-hidden="true" focusable="false">
       <filter id="spray" x="-6%" y="-30%" width="112%" height="190%">
         <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n" />

@@ -1,0 +1,35 @@
+---
+// The two hidden pages, as they are now, whatever the switch says: the page between courses and the course. Bilge's sandbox.
+// Not in the menu or the sitemap (astro.config.mjs), and search engines are asked to leave them out. A mistake in a form
+// (no headline, a picture that isn't there) is listed here instead of stopping the build, so a draft never stops anyone's save.
+import Base from '../../../layouts/Base.astro';
+import CoursePage from '../../../components/course/CoursePage.astro';
+import { exists } from '../../../lib/bilder';
+import { kurs, between, type Page } from '../../../lib/kurs';
+
+export const getStaticPaths = () => [
+  { params: { side: 'mellom-kursene' }, props: { page: between, name: 'siden mellom kursene' } },
+  { params: { side: 'kurset' }, props: { page: kurs, name: 'kurset' } },
+];
+const { page, name } = Astro.props as { page: Page; name: string };
+const problems = [...page.problems.map(([, no]) => no), page.top.image && !exists(page.top.image) && `bildet øverst finnes ikke (${page.top.image})`]
+  .filter(Boolean);
+const strip = `Forhåndsvisning av ${name} – ${page.published ? 'publisert, dette er filmlabung.no/kurs/' : 'ikke publisert'}`;
+---
+{problems.length > 0
+  ? <Base title="Forhåndsvisning av kurssiden" noindex>
+      <section class="wrap note">
+        <p class="lbl">Forhåndsvisning av {name}</p>
+        <h1 class="hl"><span>Noe</span> <span class="o">mangler</span></h1>
+        <p>Siden kan ikke vises før dette er rettet i redigeringsverktøyet:</p>
+        <ul>{problems.map(p => <li>{p}</li>)}</ul>
+        <a class="more" href="/kurs/forhandsvisning/">Til forhåndsvisningen →</a>
+      </section>
+    </Base>
+  : <CoursePage {page} {strip} />}
+
+<style>
+  .note { display: grid; gap: 20px; justify-items: start; max-width: 40rem; padding-block: 48px 72px; }
+  .note .hl { font-size: min(17vw, 6rem); }
+  .note ul { margin: 0; padding-left: 1.2em; font-weight: 600; }
+</style>

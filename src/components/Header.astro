@@ -1,15 +1,17 @@
 ---
 // Header on every page: logo, menu, "Bli med" (to the short form, the way in for anyone curious: a question, "tell me
 // about the next course", or just hello; Åpent studio keeps its own button on the poster, and the form page opens with it).
-// While a published course can still be joined, "Bli med" leads to the course page instead (src/lib/kurs.ts).
+// While a published course can still be joined, "Bli med" leads to the course page instead (src/lib/kurs.ts). The menu's
+// "Kurs" (Hjem's Kurs section in site.json) leads to the course page once the switch shows one of its pages.
 // One menu list serves both sizes. Desktop: a row in the header. Phone: the browser's own pop-up panel
 // (the "popover" attribute), which opens from the three-line button, closes on Escape or a tap outside,
 // and works without any script.
 import symbol from '../assets/symbol.svg';
 import site from '../data/site.json';
-import { kurs, joinable } from '../lib/kurs';
+import { kurs, joinable, menuLink } from '../lib/kurs';
 
 const here = Astro.url.pathname;
+const menu = site.menu.map(item => item.href === '/#kurs' ? { ...item, href: menuLink } : item);
 ---
 <header class="bar">
   <div class="wrap">
@@ -19,7 +21,7 @@ const here = Astro.url.pathname;
     </a>
     <nav class="nav" id="meny" popover aria-label="Hovedmeny">
       <ul>
-        {site.menu.map(({ text, href }) => (
+        {menu.map(({ text, href }) => (
           <li><a href={href} aria-current={href === here ? 'page' : undefined}>{text}</a></li>
         ))}
       </ul>
