@@ -1,0 +1,43 @@
+---
+// Bilder, look "Tørkesnor": the photos as prints pegged on a line in the darkroom's red light, each with its number and short name,
+// like Hjem's Kurs section (Prints.astro). Two across on phones, five on wide screens. From the course page preview (K1).
+import Zoom from './Zoom.astro';
+import type { Photo } from '../../../../lib/deler';
+
+interface Props { photos: Photo[]; bw: boolean }
+const { photos, bw } = Astro.props;
+---
+<ol class="prints">
+  {photos.map((photo, i) => (
+    <li>
+      <div class="print">
+        <Zoom {photo} {bw} widths={[240, 400, 640]} sizes="(min-width: 1280px) 220px, (min-width: 900px) 17vw, 45vw" />
+        <p><small>{String(i + 1).padStart(2, '0')}</small>{photo.name && ` ${photo.name}`}</p>
+      </div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .prints { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; }
+  /* The line: each print carries a piece of it, reaching across the gap; the peg sits on top */
+  li { position: relative; padding-top: 18px; }
+  li::before { content: ""; position: absolute; top: 6px; inset-inline: -7px; height: 1px; background: #D9A99D; opacity: .7; }
+  li::after { content: ""; position: absolute; top: 0; left: 50%; width: 8px; height: 22px; margin-left: -4px; background: #C9B8A6; border-radius: 2px; box-shadow: 0 1px 0 rgb(0 0 0 / .4); }
+  li:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - 7px); justify-self: center; }
+  .print { background: #EDE3DA; padding: 6px 6px 8px; box-shadow: 0 10px 18px -8px rgb(0 0 0 / .7); rotate: -1.6deg; }
+  li:nth-child(even) .print { rotate: 1.8deg; }
+  li:nth-child(3n) .print { rotate: -.6deg; }
+  .print :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+  /* The safelight casts red over every print */
+  .print :global(.ph)::after { content: ""; position: absolute; inset: 0; background: #B42A17; mix-blend-mode: multiply; opacity: .55; pointer-events: none; }
+  .print p { padding-top: 7px; color: #2A0805; font: 800 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .print small { font-size: inherit; color: #9A2A15; }
+  @media (min-width: 900px) {
+    .prints { grid-template-columns: repeat(5, 1fr); gap: 22px; margin-top: 20px; }
+    li::before { inset-inline: -11px; }
+    li:last-child:nth-child(odd) { grid-column: auto; width: auto; }
+    .print { padding: 8px 8px 12px; }
+    .print p { font-size: 1.25rem; padding-top: 10px; }
+  }
+</style>

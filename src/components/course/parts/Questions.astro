@@ -1,0 +1,32 @@
+---
+// Spørsmål og svar: questions whose answers fold out when tapped. The browser's own <details>, so it works without scripts, with a
+// keyboard and with screen readers. A question still waiting for its answer (a placeholder, src/lib/deler.ts) is left out, question
+// and answer both; on the hidden pages it is shown, marked. From the course page preview (K1).
+import Head from './Head.astro';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'faq' }>; preview: boolean }
+const { part, preview } = Astro.props;
+const items = preview ? part.items : part.items.filter(q => !q.unfinished);
+---
+<Head {part} />
+<div class="qa">
+  {items.map(q => (
+    <details>
+      <summary><span>{q.question}{q.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</span></summary>
+      <div class="ans">{q.answer.map(p => <p>{p}</p>)}</div>
+    </details>
+  ))}
+</div>
+
+<style>
+  .qa { border-top: 1px solid var(--ln); max-width: 52rem; }
+  details { border-bottom: 1px solid var(--ln); }
+  summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; font: 600 1.125rem/1.3 var(--body); cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  /* The plus turns into a cross when open. "/ ''" keeps screen readers from reading it out as part of the question. */
+  summary::after { content: "+"; content: "+" / ""; flex: none; font: 400 1.75rem/.8 var(--body); color: var(--a); transition: rotate .2s; }
+  details[open] summary::after { rotate: 45deg; }
+  .ans { display: grid; gap: .8em; padding: 0 0 20px; max-width: 36em; color: var(--mut); }
+  .ans p { white-space: pre-line; }
+</style>

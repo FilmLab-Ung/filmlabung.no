@@ -1,0 +1,36 @@
+---
+// The parts of a course page under its first screen, in the form's order (src/lib/deler.ts), each in the frame they share
+// (Section.astro). preview: a hidden page, where unfinished parts are shown, marked; the page /kurs/ shows leaves them out.
+// captions: the catalogue page, where a line above each part names it, its look and its switches as the form does.
+// A new kind of part: its reader in deler.ts, its file here, one line below, and its block in .pages.yml (README, "The course page").
+import Section from './Section.astro';
+import Text from './Text.astro';
+import Questions from './Questions.astro';
+import Photos from './Photos.astro';
+import { KINDS, VIEW, type Part } from '../../../lib/deler';
+
+interface Props { parts: Part[]; preview?: boolean; fallback: string; captions?: boolean }   // fallback: the picture for "Foto bak" when none is chosen
+const { parts, preview = false, fallback, captions = false } = Astro.props;
+
+const caption = (part: Part) => {
+  const { name, looks, view } = KINDS[part.kind];
+  return {
+    title: [`${part.n}. ${name}`, 'look' in part && (looks as Record<string, string>)[part.look]].filter(Boolean).join(' · '),
+    switches: view.flatMap(s => s === 'grain' ? (part.view.grain ? [VIEW.grain.name] : [])
+      : [`${VIEW[s].name}: ${(VIEW[s].choices as Record<string, string>)[part.view[s]]}`]).join(' · '),
+  };
+};
+---
+{(preview ? parts : parts.filter(p => !p.unfinished)).map(part => (
+  <>
+    {captions && <p class="cap wrap"><b>{caption(part).title}</b> <span>{caption(part).switches}</span></p>}
+    <Section {part} {preview} {fallback}>
+      {part.kind === 'text' ? <Text {part} /> : part.kind === 'faq' ? <Questions {part} {preview} /> : <Photos {part} {preview} />}
+    </Section>
+  </>
+))}
+
+<style>
+  .cap { display: grid; gap: 4px; padding-block: 40px 14px; font: 600 .875rem/1.3 var(--body); color: var(--grey); }
+  .cap b { font: 800 1.125rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--white); }
+</style>

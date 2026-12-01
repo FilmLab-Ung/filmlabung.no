@@ -12,7 +12,8 @@ export const getStaticPaths = () => [
   { params: { side: 'kurset' }, props: { page: kurs, name: 'kurset' } },
 ];
 const { page, name } = Astro.props as { page: Page; name: string };
-const problems = [...page.problems.map(([, no]) => no), page.top.image && !exists(page.top.image) && `bildet øverst finnes ikke (${page.top.image})`]
+const problems = [...page.problems.map(([, no]) => no), page.top.image && !exists(page.top.image) && `bildet øverst finnes ikke (${page.top.image})`,
+  ...page.sections.images.filter(image => !exists(image)).map(image => `et bilde i delene på siden finnes ikke (${image})`)]
   .filter(Boolean);
 const strip = `Forhåndsvisning av ${name} – ${page.published ? 'publisert, dette er filmlabung.no/kurs/' : 'ikke publisert'}`;
 ---

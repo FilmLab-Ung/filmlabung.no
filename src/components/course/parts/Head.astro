@@ -1,0 +1,27 @@
+---
+// The small label and the headline that open a part. The headline keeps the form's lines, the last one in the colour (--a, set by
+// the background in Section.astro). It is as big as the part's size step allows, and smaller when its longest word would not fit
+// across the screen: --n is that word's length in letters, --cw the heading style's letter width (CoursePage.astro).
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Part }
+const { part } = Astro.props, { lines, longest } = part.title;
+---
+{(part.label || lines.length > 0) && (
+  <div class="head">
+    {part.label && <p class="lbl">{part.label}</p>}
+    {lines.length > 0 && (
+      <h2 class="hl" id={`del-${part.n}`} style={`--n: ${longest}`}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
+    )}
+  </div>
+)}
+
+<style>
+  .head { display: grid; gap: 12px; margin-bottom: 30px; }
+  .hl { --avail: calc(min(100vw, 1280px) - var(--gl) - var(--gr));
+    font-size: min(calc(var(--k, 1) * var(--ks, 1) * (11vw + .75rem)), calc(var(--avail) / (var(--n) * var(--cw, .55)))); }
+  @media (min-width: 900px) {
+    .head { margin-bottom: 44px; }
+    .hl { font-size: min(calc(var(--k, 1) * var(--ks, 1) * min(5.6vw + 1rem, 7rem)), calc(var(--avail) / (var(--n) * var(--cw, .55)))); }
+  }
+</style>

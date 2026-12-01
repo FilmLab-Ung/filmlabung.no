@@ -1,0 +1,88 @@
+---
+// The frame every part of a course page shares (src/lib/deler.ts, VIEW; "Visning" in the form): the background, each with text
+// colours of its own; the height; the headline's size; the entrance; black and white or colour; film grain. The part's own look
+// goes in the slot. On the hidden pages an unfinished part is shown under a strip saying visitors don't see it yet.
+// From the course page preview (K1), with one change for the motion rules (KURS_PLAN, "The frame: the code"): "Fremkalles" fades the
+// photos in from blank paper instead of animating filters.
+import { Image } from 'astro:assets';
+import { file } from '../../../lib/bilder';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Part; preview: boolean; fallback: string }   // fallback: the picture for "Foto bak" when none is chosen
+const { part, preview, fallback } = Astro.props, { view } = part;
+---
+<section class="s" data-bg={view.bg} data-h={view.height} data-size={view.size} data-in={view.entrance} data-ph={view.photo}
+  data-grain={view.grain ? '' : undefined} aria-labelledby={part.title.lines.length ? `del-${part.n}` : undefined}>
+  {view.bg === 'photo' && (
+    <div class="bgp ph"><Image src={file(view.bgImage || fallback)} widths={[640, 1080, 1600]} sizes="100vw" alt="" /></div>
+  )}
+  {preview && part.unfinished && <p class="mark"><span>Vises ikke ennå: bytt ut teksten i [klammer]</span></p>}
+  <div class="s-in wrap"><slot /></div>
+</section>
+
+<script>
+  // Inngang: a part further down the page waits, hidden, until it is scrolled to, then appears. Nothing waits without scripts or
+  // for visitors who ask for less motion. Each part appears once.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seen = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.replace('pre', 'go'); seen.unobserve(e.target); }
+    }, { rootMargin: '0px 0px -12% 0px' });
+    for (const part of document.querySelectorAll('.s[data-in]:not([data-in="none"])')) {
+      if (part.getBoundingClientRect().top > innerHeight) { part.classList.add('pre'); seen.observe(part); }
+    }
+  }
+</script>
+
+<style>
+  /* Each background with its own text colours: --fg words, --mut quieter words, --ln lines, --a the coloured last line of a headline
+     and the details. On the page's colour and on white that is black: the colours are made to be read on black, not on white. */
+  .s { --fg: var(--white); --mut: var(--grey); --ln: var(--line); --a: var(--accent); --ks: 1;
+    position: relative; isolation: isolate; background: var(--black); color: var(--fg); border-top: 1px solid var(--line); padding-block: 72px; }
+  .s[data-bg="darkroom"] { background: var(--safelight); --fg: #F6E7E1; --mut: #D9A99D; --ln: rgb(246 231 225 / .2); }
+  .s[data-bg="colour"] { background: var(--accent); --fg: var(--black); --mut: rgb(11 11 11 / .78); --ln: rgb(11 11 11 / .3); --a: var(--black); border-top-color: transparent; }
+  .s[data-bg="white"] { background: var(--white); --fg: var(--black); --mut: #55554F; --ln: #D4D4CC; --a: var(--black); }
+  .s:is([data-bg="colour"], [data-bg="white"]) :global(:focus-visible) { outline-color: var(--black); }
+  .s :global(.lbl) { color: var(--mut); }
+  .s :global(.hl .o) { color: var(--a); }
+
+  /* Høyde */
+  .s[data-h="compact"] { padding-block: 36px; }
+  .s[data-h="full"] { min-height: calc(100svh - var(--bar)); display: grid; align-content: center; }
+  .s[data-h="full"] > .s-in { width: 100%; }   /* a grid item with auto margins would otherwise shrink to its content */
+  /* Størrelse på overskriften: fixed steps, never free numbers (free sizes are what break pages on phones) */
+  .s[data-size="small"] { --ks: .78; }
+  .s[data-size="large"] { --ks: 1.22; }
+
+  /* Foto bak: the picture fills the part, darkened so the words stay readable on it */
+  .bgp { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .bgp :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .bgp::after { content: ""; position: absolute; inset: 0; background: rgb(11 11 11 / .64); }
+  .s[data-ph="bw"] .bgp :global(img) { filter: grayscale(1) contrast(1.1); }
+  /* Filmkorn: a still layer of grain over every photo in the part (still, so nothing moves for longer than it may) */
+  .s[data-grain] :global(.ph)::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: var(--grain); mix-blend-mode: overlay; opacity: .5; }
+
+  /* Inngang. Only opacity and position move, never sizes or filters (the motion rules, from the Iris on 2026-11-19). */
+  .s.pre > .s-in, .s.pre[data-in="develop"] > .bgp { opacity: 0; }   /* a background stays, like the plain ones, except when it develops */
+  .s.go[data-in="fade"] > .s-in { animation: del-fade 1s ease-out both; }
+  .s.go[data-in="rise"] > .s-in { animation: del-rise .9s cubic-bezier(.2, .7, .3, 1) both; }
+  .s.go[data-in="develop"] > .s-in { animation: del-fade 1.8s ease-out both; }
+  /* Fremkalles: each photo comes up out of the blank paper, slowly at first, like a print in the developer */
+  .s[data-in="develop"] :global(.ph:not(.bgp)) { background: #EDE3DA; }
+  .s.go[data-in="develop"] :global(.ph img) { animation: del-fade 3.2s ease-in both; }
+  @keyframes del-fade { from { opacity: 0; } }
+  @keyframes del-rise { from { opacity: 0; translate: 0 56px; } }
+  @media print { .s.pre > :is(.s-in, .bgp) { opacity: 1; } }   /* printed before it was scrolled to */
+
+  /* Only on the hidden pages: tape across the top of a part that visitors don't see yet */
+  .mark { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 5px var(--gr) 5px var(--gl); text-align: center;
+    background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); }
+  .mark span { display: inline-block; padding: 4px 10px; background: var(--white); color: var(--black); font: 800 .875rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .08em; }
+  /* The same words on a single question or photo that waits */
+  .s :global(.wait) { display: inline-block; padding: 4px 7px 3px; background: var(--white); color: var(--black); border: 1px dashed var(--black);
+    font: 800 .75rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+
+  @media (min-width: 900px) {
+    .s { padding-block: 112px; }
+    .s[data-h="compact"] { padding-block: 48px; }
+  }
+</style>

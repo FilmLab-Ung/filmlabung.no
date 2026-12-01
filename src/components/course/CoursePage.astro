@@ -1,7 +1,8 @@
 ---
 // A course page (src/lib/kurs.ts): the course, or the page between courses. The first screen in the look chosen in its form
-// ("Toppen"); the sections Bilge builds the rest of the page from come under it (module K3). Built as /kurs/ when the switch
-// shows it, and always at its hidden address under /kurs/forhandsvisning/, with a strip across the top (src/pages/kurs/).
+// ("Toppen"), then the parts the rest of the page is built from ("Delene på siden": parts/Parts.astro). Built as /kurs/ when the
+// switch shows it, and always at its hidden address under /kurs/forhandsvisning/, with a strip across the top (src/pages/kurs/)
+// and a list of what visitors don't see yet (the parts' placeholders, hidden parts).
 // The whole page takes its colour (--accent: buttons, the coloured line of each headline, details) and its heading style;
 // the header and footer stay FilmLab orange.
 import { Font, getImage } from 'astro:assets';
@@ -9,6 +10,7 @@ import Base from '../../layouts/Base.astro';
 import FilmPoster from './FilmPoster.astro';
 import CinemaSign from './CinemaSign.astro';
 import FrameTop from './FrameTop.astro';
+import Parts from './parts/Parts.astro';
 import { file } from '../../lib/bilder';
 import type { Page } from '../../lib/kurs';
 
@@ -36,7 +38,14 @@ const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${pa
   </Fragment>
   <div class="course" data-headings={page.headings} style={`--accent: ${page.colour}`}>
     {strip && <p class="strip"><span>{strip}</span></p>}
+    {strip && page.sections.notes.length > 0 && (
+      <section class="wrap notes" aria-labelledby="h-ikke-ferdig">
+        <h2 class="lbl" id="h-ikke-ferdig">Vises ikke for andre ennå</h2>
+        <ul>{page.sections.notes.map(note => <li>{note}</li>)}</ul>
+      </section>
+    )}
     {top.look === 'poster' ? <FilmPoster {page} /> : top.look === 'sign' ? <CinemaSign {page} /> : <FrameTop {page} />}
+    <Parts parts={page.sections.parts} preview={!!strip} fallback={top.image} />
   </div>
   <!-- Heading style "Spray": the spray paint (from the sign tests, 12 Nov), rough edges and a haze of specks in the letters' own colour -->
   {page.headings === 'spray' && (
@@ -71,4 +80,8 @@ const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${pa
   /* The strip at the hidden address: tape across the top, so nobody takes the draft for the real page */
   .strip { padding: 6px var(--gr) 6px var(--gl); background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); text-align: center; }
   .strip span { display: inline-block; padding: 5px 12px; background: var(--white); color: var(--black); font: 800 .9375rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .1em; }
+  /* Under the strip: what the parts hold that visitors don't see yet, numbered as in the form */
+  .notes { display: grid; gap: 10px; padding-block: 18px 20px; border-bottom: 1px solid var(--line); }
+  .notes h2 { margin: 0; }
+  .notes ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: .9375rem; line-height: 1.45; }
 </style>

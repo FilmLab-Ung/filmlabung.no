@@ -6,6 +6,8 @@
   --quiet: rgb(244 244 240 / .35);   /* thin outlines and resting underlines */
   --accent: var(--orange); --accent-hover: #FF6A1F;   /* buttons and the coloured last line of a headline: the course colour on the course page */
   --safelight: radial-gradient(130% 75% at 50% 100%, #5C120B, #2A0805 50%, var(--black));   /* the darkroom's red light: Kurs, and the start of the films' title sequence */
+  /* Film grain, laid over photos with mix-blend-mode: overlay (the course page's Filmplakat, and its parts' "Filmkorn") */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   /* --body (Archivo) and --display (Big Shoulders Display) are set by astro.config.mjs */
   --gl: max(20px, env(safe-area-inset-left, 0px)); --gr: max(20px, env(safe-area-inset-right, 0px));
   --bar: 58px;   /* header height */

@@ -1,0 +1,55 @@
+---
+// Bilder: one to twelve photos in one of five looks (src/lib/deler.ts), each look in a file of its own (photos/). A photo still
+// waiting for its words is left out; on the hidden pages it is shown, marked. Each photo is a link to a large copy of itself
+// (photos/Zoom.astro), which the script below opens over the page. From the course page preview (K1).
+import Head from './Head.astro';
+import BigPhotos from './photos/BigPhotos.astro';
+import ContactSheet from './photos/ContactSheet.astro';
+import DryingLine from './photos/DryingLine.astro';
+import PosterWall from './photos/PosterWall.astro';
+import Stills from './photos/Stills.astro';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'photos' }>; preview: boolean }
+const { part, preview } = Astro.props;
+const photos = preview ? part.photos : part.photos.filter(p => !p.unfinished);
+const Look = { big: BigPhotos, contact: ContactSheet, line: DryingLine, wall: PosterWall, stills: Stills }[part.look];
+---
+<Head {part} />
+<Look {photos} bw={part.view.photo === 'bw'} />
+
+<script>
+  // A tap on a photo opens it large in a dialog over the page: the browser's own modal dialog, so Esc closes it, the keyboard stays
+  // inside it, and focus goes back to the photo afterwards. "Lukk" or a tap beside the photo closes it too. A click meant for a
+  // new tab or window is left alone. The dialog is made at the first tap: without scripts there is none, and the link shows the
+  // large picture instead.
+  let dialog: HTMLDialogElement | undefined;
+  document.addEventListener('click', e => {
+    const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[data-zoom]');
+    if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.className = 'zoom';
+      dialog.setAttribute('aria-label', 'Bildet i stort format');
+      dialog.innerHTML = '<img alt=""><button class="ctl" type="button">Lukk</button>';
+      dialog.addEventListener('click', ev => { if (ev.target === dialog || (ev.target as Element).closest('button')) dialog!.close(); });
+      dialog.querySelector('img')!.addEventListener('load', ev => { (ev.target as HTMLImageElement).hidden = false; });
+      document.body.append(dialog);
+    }
+    const big = dialog.querySelector('img')!;
+    big.hidden = true;   // until it has loaded, so the last photo opened never shows in its place
+    big.src = link.href;
+    big.alt = link.querySelector('img')?.alt ?? '';
+    big.classList.toggle('bw', link.hasAttribute('data-bw'));
+    dialog.showModal();
+  });
+</script>
+
+<style is:global>
+  /* Made by the script above, so its styles can't be scoped to this file */
+  dialog.zoom { max-width: none; max-height: none; padding: 0; border: 0; background: none; overflow: visible; }
+  dialog.zoom::backdrop { background: rgb(11 11 11 / .9); }
+  dialog.zoom img { width: auto; max-width: min(92vw, 1100px); max-height: 86svh; }
+  dialog.zoom .ctl { top: 8px; right: 8px; }
+</style>

@@ -1,0 +1,35 @@
+---
+// Bilder, look "Kontaktark": the photos as frames on a contact sheet, the film's sprocket edge above and below each, frame numbers
+// under them. Two across on phones, three on wide screens. From the course page preview (K1).
+import Zoom from './Zoom.astro';
+import type { Photo } from '../../../../lib/deler';
+
+interface Props { photos: Photo[]; bw: boolean }
+const { photos, bw } = Astro.props;
+---
+<ol class="sheet">
+  {photos.map((photo, i) => (
+    <li>
+      <Zoom {photo} {bw} widths={[240, 400, 640, 800]} sizes="(min-width: 1280px) 370px, (min-width: 900px) 30vw, 46vw" />
+      <span class="fn" aria-hidden="true"><span>▸ {14 + i}</span><span>{14 + i}A</span></span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  /* The sheet runs to the screen's edges on phones */
+  .sheet { list-style: none; margin: 0 calc(var(--gr) * -1) 0 calc(var(--gl) * -1); padding: 26px var(--gr) 26px var(--gl); background: #1C1611;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 8px; }
+  li { position: relative; padding-block: 12px 18px; }
+  li::before, li::after { content: ""; position: absolute; inset-inline: 0; height: 7px;
+    background: repeating-linear-gradient(90deg, transparent 0 6px, var(--black) 6px 15px, transparent 15px 21px); }
+  li::before { top: 0; }
+  li::after { bottom: 0; }
+  .sheet :global(img) { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  /* Printed on the film's edge, over its sprocket holes (z-index), as on real film; under them the first digit was lost */
+  .fn { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; display: flex; justify-content: space-between; padding-inline: 2px;
+    font: 600 .625rem/1 var(--display); letter-spacing: .2em; color: #C98B3E; translate: 0 100%; }
+  @media (min-width: 900px) {
+    .sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 12px; margin-inline: 0; padding-inline: 24px; }
+  }
+</style>

@@ -1,0 +1,18 @@
+---
+// Bilder, look "Store bilder": each photo across the whole width, one under the other. The preview (K1) showed one, as
+// "Ett stort bilde"; with more photos, all of them are shown.
+import Zoom from './Zoom.astro';
+import type { Photo } from '../../../../lib/deler';
+
+interface Props { photos: Photo[]; bw: boolean }
+const { photos, bw } = Astro.props;
+---
+<ul class="big">
+  {photos.map(photo => <li><Zoom {photo} {bw} widths={[640, 960, 1280, 1920]} sizes="(min-width: 1280px) 1184px, (min-width: 900px) calc(100vw - 96px), calc(100vw - 40px)" /></li>)}
+</ul>
+
+<style>
+  .big { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .big :global(img) { width: 100%; max-height: 82svh; object-fit: cover; }
+  @media (min-width: 900px) { .big { gap: 22px; } }
+</style>

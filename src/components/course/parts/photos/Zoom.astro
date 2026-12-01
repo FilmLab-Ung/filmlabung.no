@@ -1,0 +1,25 @@
+---
+// One photo in a Bilder part, as a link to a large copy of itself. Photos.astro opens it in a dialog over the page; without scripts
+// the browser shows the large picture. Read out as "Vis stort:", the photo's description, then any words laid over the photo (the
+// slot), so what is seen is also what is heard.
+// widths and sizes: as the look's frames, so a phone fetches the copy it needs and not the biggest one (learned 2026-11-26).
+import { Picture, getImage } from 'astro:assets';
+import { file, at } from '../../../../lib/bilder';
+import type { Photo } from '../../../../lib/deler';
+
+interface Props { photo: Photo; bw: boolean; widths: number[]; sizes: string }
+const { photo, bw, widths, sizes } = Astro.props, src = file(photo.image);
+const large = await getImage({ src, width: Math.min(1600, src.width), format: 'webp' });
+---
+<a class="ph" href={large.src} data-zoom data-bw={bw ? '' : undefined}>
+  <span class="sr">Vis stort:</span>
+  <Picture class:list={{ bw }} {src} formats={['avif', 'webp']} {widths} {sizes} alt={photo.alt} style={at(photo)} />
+  <slot />
+  {photo.unfinished && <span class="wait">Vises ikke ennå</span>}
+</a>
+
+<style>
+  .ph { position: relative; display: block; overflow: hidden; cursor: zoom-in; }
+  .ph :global(picture) { display: contents; }
+  .wait { position: absolute; z-index: 3; top: 8px; left: 8px; }
+</style>
