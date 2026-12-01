@@ -3,8 +3,9 @@
 //                                 built and the menu's "Kurs" leads to Hjem's Kurs section. "between": the page between
 //                                 courses. "course": the course page; the course is also in Kalender and among Hjem's
 //                                 tickets, and the buttons on Hjem and in the header lead to it.
-//   src/data/mellom-kursene.json  the page between courses: a headline, a short line, a few facts, its top and its look.
-//   src/data/kurs.json            the course page: the course's facts, its top and its look.
+//   src/data/mellom-kursene.json  the page between courses: a headline, a short line, a few facts, its top, its look and its parts.
+//   src/data/kurs.json            the course page: the course's facts, its top, its look and its parts.
+// The parts under the first screen ("sections") are read by readParts (deler.ts), the same for both pages.
 // Both pages can always be seen at the hidden addresses under /kurs/forhandsvisning/, whatever the switch says (the sandbox).
 // For the build only. Never import this in a script that runs in the browser: it would carry a draft to every visitor.
 // Tested in kurs.test.ts.
@@ -13,6 +14,7 @@ import storedBetween from '../data/mellom-kursene.json' with { type: 'json' };
 import stored from '../data/kurs.json' with { type: 'json' };
 import site from '../data/site.json' with { type: 'json' };
 import { DAYS_LONG, MONTHS_LONG, dates, day, type Event } from './aktiviteter.ts';
+import { readParts, pick, type Problem, type StoredPart } from './deler.ts';
 
 // The course colours: each is readable on black, and black text is readable on each (the buttons)
 export const COLOURS = { orange: '#FF5600', red: '#FF6B6B', gold: '#F5B82E', ice: '#8CCBFF', green: '#57D98B' } as const;
@@ -26,9 +28,9 @@ interface StoredLook { colour?: keyof typeof COLOURS; headings?: 'block' | 'spra
 export interface StoredCourse {
   course?: { name?: string; lead?: string; start?: string; end?: string; time?: string; place?: string; age?: string; price?: string;
     seats?: number; deadline?: string; signup?: Signup; replacesStudio?: boolean };
-  top?: StoredTop; look?: StoredLook;
+  top?: StoredTop; look?: StoredLook; sections?: StoredPart[];
 }
-export interface StoredBetween { name?: string; lead?: string; age?: string; price?: string; top?: StoredTop; look?: StoredLook }
+export interface StoredBetween { name?: string; lead?: string; age?: string; price?: string; top?: StoredTop; look?: StoredLook; sections?: StoredPart[] }
 
 // Until the sign-up is settled, signing up (or joining the waiting list) opens an e-mail to us with the course in its subject
 const SIGNUP: Record<Signup, (name: string, email: string, deadline: string) => { text: string; href: string; status: string }> = {
@@ -40,15 +42,12 @@ const mail = (email: string, subject: string) => `mailto:${email}?subject=${enco
 const longDay = (s: string) => { const d = day(s); return `${DAYS_LONG[d.getDay()]} ${d.getDate()}. ${MONTHS_LONG[d.getMonth()]}`; };   // 'fredag 12. februar'
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const words = (...fields: (string | undefined)[]) => fields.map(f => f?.trim() ?? '').filter(Boolean);
-// A choice from a list in the form, or the standard one if the file holds anything else (only a hand edit could)
-const pick = <T extends string>(value: string | undefined, choices: readonly T[]) => (choices as readonly string[]).includes(value ?? '') ? value as T : choices[0];
 
-// A mistake that would break a page, in English (the build's message) and in Norwegian (shown on the hidden page)
-type Problem = readonly [en: string, no: string];
+// A mistake that would break a page (Problem: in English for the build, in Norwegian for the hidden page)
 const found = (...problems: (Problem | false)[]) => problems.filter((p): p is Problem => !!p);
 
-// What both pages share: the headline, the top in one of four looks, the colour and the heading style
-function shared(name: string, t: StoredTop = {}, look: StoredLook = {}, signHead: string) {
+// What both pages share: the headline, the top in one of four looks, the colour, the heading style and the parts under the top
+function shared(name: string, t: StoredTop = {}, look: StoredLook = {}, signHead: string, sections?: StoredPart[]) {
   const w = name.split(/\s+/);
   return {
     name,
@@ -62,6 +61,7 @@ function shared(name: string, t: StoredTop = {}, look: StoredLook = {}, signHead
     },
     colour: COLOURS[pick(look.colour, Object.keys(COLOURS) as (keyof typeof COLOURS)[])],
     headings: pick(look.headings, ['block', 'spray', 'type'] as const),
+    sections: readParts(sections),
   };
 }
 const topProblems = (t: StoredTop = {}) => [
@@ -72,11 +72,11 @@ const topProblems = (t: StoredTop = {}) => [
 // The course page. shown: it is what /kurs/ shows (the switch says "course").
 export function readCourse(data: StoredCourse, shown = false, home: Place = site.place, email = site.email) {
   const c = data.course ?? {}, name = c.name?.trim() ?? '', start = c.start ?? '', end = c.end || start;
-  const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim();
+  const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim(), page = shared(name, data.top, data.look, 'Vises nå', data.sections);
   return {
     kind: 'course' as const,
     published: shown,
-    ...shared(name, data.top, data.look, 'Vises nå'),
+    ...page,
     lead: c.lead?.trim() ?? '', start, end, time: c.time?.trim() ?? '', replacesStudio: !!c.replacesStudio,
     dates: start && dates({ start, end }, MONTHS_LONG),   // '22.–26. februar'
     short: start && dates({ start, end }),                // '22.–26. feb'
@@ -89,6 +89,7 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
       isDate(start) && !isDate(end) && ['the last day is not a date', 'siste dag er ikke en dato'],
       end < start && ['the last day is before the first', 'siste dag er før første dag'],
       ...topProblems(data.top),
+      ...page.sections.problems,
     ),
   };
 }
@@ -96,16 +97,16 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
 // The page between courses: no dates and no sign-up; its button asks to be told when the next course opens (the short form).
 // shown: it is what /kurs/ shows (the switch says "between").
 export function readBetween(data: StoredBetween, shown = false, home: Place = site.place) {
-  const name = data.name?.trim() ?? '';
+  const name = data.name?.trim() ?? '', page = shared(name, data.top, data.look, 'Kommer snart', data.sections);
   return {
     kind: 'between' as const,
     published: shown,
-    ...shared(name, data.top, data.look, 'Kommer snart'),
+    ...page,
     lead: data.lead?.trim() ?? '', start: '', end: '', time: '', replacesStudio: false, dates: '', short: '',
     place: home,
     facts: words(data.price, data.age),
     signup: { state: 'closed' as Signup, ...SIGNUP.closed('', '', ''), status: 'Ingen kurs med påmelding akkurat nå' },
-    problems: found(!name && ['no headline', 'overskriften mangler'], ...topProblems(data.top)),
+    problems: found(!name && ['no headline', 'overskriften mangler'], ...topProblems(data.top), ...page.sections.problems),
   };
 }
 export type Page = ReturnType<typeof readCourse> | ReturnType<typeof readBetween>;

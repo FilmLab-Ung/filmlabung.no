@@ -83,3 +83,13 @@ test('the looks fall back to the standard ones', () => {
   const odd = k({ course: { ...course, signup: '' as 'open' }, top: { ...top, look: 'plakat' as 'poster' }, look: { colour: 'lilla' as 'red', headings: 'graffiti' as 'spray' } });
   assert.deepEqual([odd.signup.state, odd.top.look, odd.colour, odd.headings], ['open', 'poster', '#FF5600', 'block']);
 });
+
+test('both pages read their parts the same way; a broken part stops the build only in the page /kurs/ shows', () => {
+  const sections = [{ _block: 'text', title: 'Hei' }, { _block: 'photos', photos: [{ image: '/src/assets/a.jpg' }] }];
+  assert.deepEqual(k({ sections }).sections.parts.map(p => p.kind), ['text', 'photos']);
+  assert.deepEqual(b({ sections }).sections.parts.map(p => p.kind), ['text', 'photos']);
+  assert.throws(() => check(k({ sections })), /course form .* part 2 \(photos\): photo 1 has no description/);
+  assert.throws(() => check(b({ sections })), /page between courses .* part 2 \(photos\)/);
+  assert.deepEqual(k({ sections }, false).problems.map(([, no]) => no), ['Del 2, Bilder: bilde 1 mangler beskrivelse']);
+  assert.deepEqual(k({}).sections, { parts: [], notes: [], problems: [], images: [] });   // a form saved before the parts existed
+});
