@@ -68,7 +68,7 @@
     {
       "_block": "faq",
       "show": "Vises",
-      "title": "Ett spørsmål",
+      "title": "Lurer du\npå noe?",
       "items": [
         { "question": "Hva skjer hvis filmen ikke blir ferdig før premieren, og vi fortsatt har lyst til å jobbe videre med den etter kurset?", "answer": "Da viser dere det dere har. Etterpå kan dere gjøre den ferdig på Åpent studio." }
       ],
@@ -180,6 +180,17 @@
         { "image": "/src/assets/kurs/5_premiere_studio.jpg", "alt": "Deltakere viser filmen sin på lerretet for resten av gruppa.", "focus": { "x": 38, "y": 50 }, "subtitle": "Fredag kveld. Salen er full." }
       ],
       "view": { "bg": "photo", "bgImage": "/src/assets/studio_action.jpg", "size": "large", "height": "normal", "entrance": "fade", "photo": "colour", "grain": true }
+    },
+    {
+      "_block": "photos",
+      "show": "Vises",
+      "look": "big",
+      "label": "Et høyt bilde",
+      "title": "Plakaten\nvises hel",
+      "photos": [
+        { "image": "/src/assets/kalender/julefest_2026.jpg", "alt": "Plakat: Julefest, tirsdag 1. desember kl. 16.30–18, FilmLab Ung, Kulturkammeret. En ungdom i rød nissedrakt holder opp en filmklapper med «Julefest 01.12.2026», foran et juletre med lys og gullstjerne." }
+      ],
+      "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "fade", "photo": "colour", "grain": false }
     }
   ]
 }

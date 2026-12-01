@@ -11,7 +11,7 @@ const { part } = Astro.props, { lines, longest } = part.title;
   <div class="head">
     {part.label && <p class="lbl">{part.label}</p>}
     {lines.length > 0 && (
-      <h2 class="hl" id={`del-${part.n}`} style={`--n: ${longest}`}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
+      <h2 class="hl" style={`--n: ${longest}`}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
     )}
   </div>
 )}

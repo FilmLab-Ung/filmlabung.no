@@ -237,7 +237,7 @@ components:
       - { name: show, component: vis-pa-siden }
       - name: look
         label: Utseende
-        description: "Store bilder: hvert bilde over hele bredden. Kontaktark: små bilder på et ark fra mørkerommet. Tørkesnor: bilder som henger til tørk i rødt lys, med nummer og kort navn. Plakatvegg: plakater på en vegg, med kort navn. Stillbilder med tekst: bilder med en undertekst, som i en film."
+        description: "Store bilder: hvert bilde så stort som skjermen tillater, og alltid helt, også en flyer. Kontaktark: små bilder på et ark fra mørkerommet. Tørkesnor: bilder som henger til tørk i rødt lys, med nummer og kort navn. Plakatvegg: plakater på en vegg, med kort navn. Stillbilder med tekst: bilder med en undertekst, som i en film."
         type: select
         required: true
         default: big

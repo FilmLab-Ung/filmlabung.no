@@ -4,6 +4,8 @@
 // goes in the slot. On the hidden pages an unfinished part is shown under a strip saying visitors don't see it yet.
 // From the course page preview (K1), with one change for the motion rules (KURS_PLAN, "The frame: the code"): "Fremkalles" fades the
 // photos in from blank paper instead of animating filters.
+// A part is a plain <section>, not a named region: two parts may have the same headline (every new part starts with the same
+// placeholder), and two regions with one name fail the accessibility check, which would stop every save. Its <h2> gives the outline.
 import { Image } from 'astro:assets';
 import { file } from '../../../lib/bilder';
 import type { Part } from '../../../lib/deler';
@@ -12,7 +14,7 @@ interface Props { part: Part; preview: boolean; fallback: string }   // fallback
 const { part, preview, fallback } = Astro.props, { view } = part;
 ---
 <section class="s" data-bg={view.bg} data-h={view.height} data-size={view.size} data-in={view.entrance} data-ph={view.photo}
-  data-grain={view.grain ? '' : undefined} aria-labelledby={part.title.lines.length ? `del-${part.n}` : undefined}>
+  data-grain={view.grain ? '' : undefined}>
   {view.bg === 'photo' && (
     <div class="bgp ph"><Image src={file(view.bgImage || fallback)} widths={[640, 1080, 1600]} sizes="100vw" alt="" /></div>
   )}

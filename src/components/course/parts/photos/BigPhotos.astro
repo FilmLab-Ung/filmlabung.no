@@ -1,18 +1,28 @@
 ---
-// Bilder, look "Store bilder": each photo across the whole width, one under the other. The preview (K1) showed one, as
-// "Ett stort bilde"; with more photos, all of them are shown.
+// Bilder, look "Store bilder": each photo as big as the screen allows, and always whole, one under the other. A wide photo spans the
+// width; a tall photo or a flyer is as tall as most of the screen, so on a laptop it is narrower. From the course page preview (K1),
+// "Ett stort bilde", which the plan described as "a photo filling the screen, or a flyer shown whole" and which showed one photo.
+// Each photo's frame takes the photo's own shape (--r, width over height): as wide as the column, but never taller than 82 % of the
+// screen. Its sizes comes from the same shape (for a laptop window about 900 px high), or a laptop would fetch a file for the
+// whole width to show a tall photo half as wide.
 import Zoom from './Zoom.astro';
+import { file } from '../../../../lib/bilder';
 import type { Photo } from '../../../../lib/deler';
 
 interface Props { photos: Photo[]; bw: boolean }
 const { photos, bw } = Astro.props;
+const shape = (image: string) => { const { width, height } = file(image); return width / height; };
+const sizes = (r: number) => `(min-width: 900px) ${Math.min(1184, Math.round(740 * r))}px, calc(100vw - 40px)`;
 ---
 <ul class="big">
-  {photos.map(photo => <li><Zoom {photo} {bw} widths={[640, 960, 1280, 1920]} sizes="(min-width: 1280px) 1184px, (min-width: 900px) calc(100vw - 96px), calc(100vw - 40px)" /></li>)}
+  {photos.map(photo => { const r = shape(photo.image); return (
+    <li style={`--r: ${r.toFixed(4)}`}><Zoom {photo} {bw} widths={[640, 960, 1280, 1920]} sizes={sizes(r)} /></li>
+  ); })}
 </ul>
 
 <style>
   .big { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-  .big :global(img) { width: 100%; max-height: 82svh; object-fit: cover; }
+  .big :global(.ph) { width: min(100%, calc(82vh * var(--r))); width: min(100%, calc(82svh * var(--r))); }
+  .big :global(img) { width: 100%; }
   @media (min-width: 900px) { .big { gap: 22px; } }
 </style>
