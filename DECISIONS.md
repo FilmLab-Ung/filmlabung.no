@@ -2,6 +2,17 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-12-02: the course page's parts are drawn only when near the screen
+
+Christopher, 2026-12-02, after asking whether the looks together are "a recipe for disaster": option A ("philosophically" the phone/PC weight thinking already on the site), no weight tracker for Bilge ("it would only serve to confuse"). Built by Claude on the branch `vekt-deler`.
+
+| Decision | Why |
+|---|---|
+| Every part of a course page has `content-visibility: auto` (with `contain-intrinsic-size: auto 800px` as its height until drawn) | A phone fetched every font the page used before scrolling, wherever the part was: each look with its own letters added 14–51 kB, and a page using many could pass 300 kB, which stops that save and every later one (the hidden pages are checked too). Now only the first screen counts. Measured on a phone: course page 164 → 123 kB, catalogue page 294 → 175, Ferieuke 212 → 161. Long pages are also lighter to draw |
+| Checked before keeping it: nothing visible reaches past a part's edges (measured on the catalogue page and the templates at 360, 390 and 1280; the one exception, a one-word band in the largest size standing still, runs past the screen's edge either way); everything that moves still works in Chrome and WebKit, with and without "less motion" | Drawing a part only when near also cuts off whatever reaches past it |
+| The accessibility check draws every part before each scan, and waits two frames | It doesn't scroll, and on a part not drawn yet it read black text on black (contrast 1.06), so every part below the screen failed. Setting it once at page load was not enough: it still failed now and then when the checks ran many pages at once |
+| No weight tracker on the hidden pages | Christopher's call: with only the first screen counting, it would confuse more than help |
+
 ## 2026-12-02: the course page's parts, batch 4, second half (Kurs module K3: Manus, Hva du får prøve, Film fra oss)
 
 Christopher, 2026-12-02 evening: "execute filmlabung batch 4" (the second half, as BUILD_START had it next). Built by Claude on the branch `k3-4-deler-2`, up to the editing-tool test, which is Christopher's. Everything below is Claude's, settled while building, as the plan asks.
