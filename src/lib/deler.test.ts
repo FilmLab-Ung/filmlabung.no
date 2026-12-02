@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readParts, isPlaceholder, type Part, type StoredPart } from './deler.ts';
+import { readParts, isPlaceholder, sprayed, shownOn, type Part, type StoredPart } from './deler.ts';
 
 const photo = (n: number) => ({ image: `/src/assets/kurs/${n}.jpg`, alt: `Bilde ${n}.` });
 const one = (part: StoredPart) => readParts([part]);
@@ -218,4 +218,67 @@ test('Sted og oppmøte: the text and the door\'s photo; the fonts a page\'s part
     { _block: 'programme', look: 'call', days: [{ title: 'Idé' }] }, { _block: 'programme', look: 'list', days: [{ title: 'Idé' }] }, { _block: 'text', title: 'C' }], team);
   assert.deepEqual([...fonts(all)].sort(), ['--hand', '--spray', '--stencil', '--type']);
   assert.deepEqual([...fonts(all.slice(4))], []);
+});
+
+// Batch 4 (KURS_PLAN, K3)
+const COURSE = { start: '2027-02-22', end: '2027-02-26', time: '10–15', deadline: '2027-02-12' };
+
+test('a title card: the small line and the big words; Blokkbokstaver unless Sprayet, which needs the spray letters', () => {
+  const p = as(only({ _block: 'title', label: 'Del 2', title: 'Uka,\ndag for dag' }), 'title');
+  assert.deepEqual([p.label, p.title.lines, p.look], ['Del 2', ['Uka,', 'dag for dag'], 'block']);
+  assert.deepEqual(p.view, { bg: 'black', bgImage: '', size: 'normal', height: 'normal', entrance: 'fade', photo: 'bw', grain: false });
+  const spray = only({ _block: 'title', look: 'spray', title: 'Din.' });
+  assert.deepEqual([...fonts([spray])], ['--spray']);
+  assert.equal(sprayed([spray]), true);
+  assert.equal(sprayed([p]), false);
+  assert.match(one({ _block: 'title', title: ' ' }).notes[0], /Del 1, Tittelkort: tom, vises ikke/);
+});
+
+test('a ticker: one word per line, its own size; with no words it waits for none', () => {
+  const p = as(only({ _block: 'ticker', title: 'Gratis\n\n 13–20 år \nLån utstyr', scale: 'large', view: { bg: 'colour', size: 'large', entrance: 'rise' } }), 'ticker');
+  assert.deepEqual([p.words, p.scale], [['Gratis', '13–20 år', 'Lån utstyr'], 'large']);
+  // it takes only the background: no headline size, no entrance (a band shouldn't wait to appear)
+  assert.deepEqual([p.view.bg, p.view.size, p.view.entrance], ['colour', 'normal', 'none']);
+  assert.equal(as(only({ _block: 'ticker', title: 'Gratis', scale: 'xl' }), 'ticker').scale, 'medium');
+  assert.match(one({ _block: 'ticker', title: '' }).notes[0], /Løpebånd: ingen ord, vises ikke/);
+  assert.equal(only({ _block: 'ticker', title: '[Skriv ordene her, ett per rad]' }).unfinished, true);
+});
+
+test('a countdown counts to the moment the course form gives, in local time, and says it in words', () => {
+  const read = (part: StoredPart, dates = COURSE) => { const { parts, notes } = readParts([{ _block: 'countdown', ...part }], undefined, dates); return { p: as(parts[0], 'countdown'), notes }; };
+  assert.deepEqual(read({}).p.target, { at: '2027-02-22T10:00', label: 'Til kursstart', date: 'Mandag 22. februar kl. 10' });
+  assert.deepEqual(read({ to: 'deadline' }).p.target, { at: '2027-02-12T23:59', label: 'Til påmeldingsfristen', date: 'Fredag 12. februar' });
+  assert.deepEqual(read({ to: 'premiere', time: '18.30' }).p.target, { at: '2027-02-26T18:30', label: 'Til premieren', date: 'Fredag 26. februar kl. 18.30' });
+  assert.deepEqual(read({ to: 'premiere', time: 'kl. 18' }).p.target?.at, '2027-02-26T18:00');
+  // no time, or one that isn't a time: the day itself, from midnight
+  assert.deepEqual(read({ to: 'premiere' }).p.target, { at: '2027-02-26T00:00', label: 'Til premieren', date: 'Fredag 26. februar' });
+  assert.deepEqual(read({ to: 'premiere', time: '25' }).p.target?.date, 'Fredag 26. februar');
+  assert.deepEqual(read({}, { ...COURSE, time: 'Etter skolen' }).p.target?.at, '2027-02-22T00:00');
+  // the course's time is only for the start, the part's own only for the premiere
+  assert.deepEqual(read({ time: '18' }).p.target?.at, '2027-02-22T10:00');
+  assert.deepEqual([read({ look: 'leader' }).p.look, read({ look: 'xx' }).p.look, read({ to: 'xx' }).p.to], ['leader', 'numbers', 'start']);
+});
+
+test('a countdown with nothing to count to waits, saying why: the page between courses, or a course with no deadline', () => {
+  const between = readParts([{ _block: 'countdown' }]);
+  assert.deepEqual([between.parts[0].unfinished, between.parts[0].wait], [true, 'ingen dato å telle ned til']);
+  assert.match(between.notes[0], /Del 1, Nedtelling: ingen dato å telle ned til \(første dag i skjemaet for kurset\), vises ikke/);
+  const noDeadline = readParts([{ _block: 'countdown', to: 'deadline' }], undefined, { ...COURSE, deadline: '' });
+  assert.equal(as(noDeadline.parts[0], 'countdown').target, null);
+  assert.match(noDeadline.notes[0], /påmeldingsfrist i skjemaet/);
+  // and it leaves the page /kurs/ shows
+  assert.deepEqual(shownOn(between.parts, false), []);
+});
+
+test('side by side: waits for its photo; a photo needs a description; the photo goes left unless asked', () => {
+  const none = one({ _block: 'side', title: 'Premiere', alt: '[Beskriv bildet her]' });
+  assert.deepEqual([none.parts[0].unfinished, none.parts[0].wait], [true, 'velg et bilde']);
+  assert.match(none.notes.join(' '), /Side om side «Premiere»: vises ikke før bildet er valgt/);
+  assert.deepEqual(none.images, []);
+  const done = one({ _block: 'side', image: '/src/assets/kurs/p.jpg', alt: 'Deltakere ser filmen sin.', focus: { x: 38, y: 50 }, title: 'Premiere', text: 'En.\n\nTo.' });
+  const p = as(done.parts[0], 'side');
+  assert.deepEqual([p.unfinished, p.side, p.alt, p.focus, p.paragraphs, done.images], [false, 'left', 'Deltakere ser filmen sin.', { x: 38, y: 50 }, ['En.', 'To.'], ['/src/assets/kurs/p.jpg']]);
+  assert.equal(as(only({ _block: 'side', image: 'x', alt: 'y', side: 'right' }), 'side').side, 'right');
+  assert.equal(only({ _block: 'side', image: 'x', alt: '[Beskriv bildet her]' }).unfinished, true);
+  assert.deepEqual(one({ _block: 'side', image: 'x' }).problems, [['part 1 (side by side): the photo has no description', 'Del 1, Side om side: bildet mangler beskrivelse']]);
 });

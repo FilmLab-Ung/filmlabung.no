@@ -14,7 +14,7 @@ import storedBetween from '../data/mellom-kursene.json' with { type: 'json' };
 import stored from '../data/kurs.json' with { type: 'json' };
 import site from '../data/site.json' with { type: 'json' };
 import { DAYS_LONG, MONTHS_LONG, dates, day, type Event } from './aktiviteter.ts';
-import { readParts, pick, type Problem, type StoredPart } from './deler.ts';
+import { readParts, pick, type Dates, type Problem, type StoredPart } from './deler.ts';
 
 // The course colours: each is readable on black, and black text is readable on each (the buttons)
 export const COLOURS = { orange: '#FF5600', red: '#FF6B6B', gold: '#F5B82E', ice: '#8CCBFF', green: '#57D98B' } as const;
@@ -48,7 +48,8 @@ const words = (...fields: (string | undefined)[]) => fields.map(f => f?.trim() ?
 const found = (...problems: (Problem | false)[]) => problems.filter((p): p is Problem => !!p);
 
 // What both pages share: the headline, the top in one of four looks, the colour, the heading style and the parts under the top
-function shared(name: string, t: StoredTop = {}, look: StoredLook = {}, signHead: string, sections?: StoredPart[]) {
+// (dates: what the course form knows, for Nedtelling; none between courses)
+function shared(name: string, t: StoredTop = {}, look: StoredLook = {}, signHead: string, sections?: StoredPart[], dates?: Dates) {
   const w = name.split(/\s+/);
   return {
     name,
@@ -62,7 +63,7 @@ function shared(name: string, t: StoredTop = {}, look: StoredLook = {}, signHead
     },
     colour: COLOURS[pick(look.colour, Object.keys(COLOURS) as (keyof typeof COLOURS)[])],
     headings: pick(look.headings, ['block', 'spray', 'type'] as const),
-    sections: readParts(sections),
+    sections: readParts(sections, undefined, dates),
   };
 }
 const topProblems = (t: StoredTop = {}) => [
@@ -73,12 +74,14 @@ const topProblems = (t: StoredTop = {}) => [
 // The course page. shown: it is what /kurs/ shows (the switch says "course").
 export function readCourse(data: StoredCourse, shown = false, home: Place = site.place) {
   const c = data.course ?? {}, name = c.name?.trim() ?? '', start = c.start ?? '', end = c.end || start;
-  const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim(), page = shared(name, data.top, data.look, 'Vises nå', data.sections);
+  const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim(), time = c.time?.trim() ?? '';
+  const deadline = isDate(c.deadline) ? c.deadline! : '';
+  const page = shared(name, data.top, data.look, 'Vises nå', data.sections, { start, end, time, deadline });
   return {
     kind: 'course' as const,
     published: shown,
     ...page,
-    lead: c.lead?.trim() ?? '', start, end, time: c.time?.trim() ?? '', replacesStudio: !!c.replacesStudio,
+    lead: c.lead?.trim() ?? '', start, end, time, deadline, replacesStudio: !!c.replacesStudio,
     dates: start && dates({ start, end }, MONTHS_LONG),   // '22.–26. februar'
     short: start && dates({ start, end }),                // '22.–26. feb'
     place: place ? { name: place, address: '', map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home,
@@ -86,7 +89,7 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
     // One by one, for the parts that show them (Fakta, Oppfordring). days: from the first to the last, both counted
     age: c.age?.trim() ?? '', price: c.price?.trim() ?? '', seats: c.seats ?? 0,
     days: isDate(start) && isDate(end) && end >= start ? Math.round((day(end).getTime() - day(start).getTime()) / 864e5) + 1 : 0,
-    signup: { state, ...SIGNUP[state](shown ? SIGNUP_FORM.published : SIGNUP_FORM.preview, isDate(c.deadline) ? longDay(c.deadline!) : '') },
+    signup: { state, ...SIGNUP[state](shown ? SIGNUP_FORM.published : SIGNUP_FORM.preview, deadline && longDay(deadline)) },
     problems: found(
       !name && ['no name', 'kurset mangler navn'],
       !isDate(start) && ['no first day', 'første dag mangler'],
@@ -106,7 +109,7 @@ export function readBetween(data: StoredBetween, shown = false, home: Place = si
     kind: 'between' as const,
     published: shown,
     ...page,
-    lead: data.lead?.trim() ?? '', start: '', end: '', time: '', replacesStudio: false, dates: '', short: '',
+    lead: data.lead?.trim() ?? '', start: '', end: '', time: '', deadline: '', replacesStudio: false, dates: '', short: '',
     place: home,
     facts: words(data.price, data.age),
     age: data.age?.trim() ?? '', price: data.price?.trim() ?? '', seats: 0, days: 0,

@@ -10,7 +10,12 @@
 // else the whole part is. The hidden pages show them marked, and list them.
 //
 // Some parts show what the page itself already knows, so it is typed once, in the course form: Fakta (the facts), Oppfordring
-// (the sign-up), Sted og oppmøte (the place). Hvem leder kurset finds the team's portraits on Om oss (src/data/om-oss.json).
+// (the sign-up), Sted og oppmøte (the place), Nedtelling (the dates). Hvem leder kurset finds the team's portraits on Om oss
+// (src/data/om-oss.json).
+//
+// A part can also wait for something other than words: Side om side until its photo is chosen (photos are chosen with the team,
+// never guessed, so a new one starts without), Nedtelling while the page has no date for it. The same rule as for brackets: the
+// hidden pages show it marked, saying what it waits for; the page /kurs/ shows leaves it out.
 import om from '../data/om-oss.json' with { type: 'json' };
 import { DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, day } from './aktiviteter.ts';
 
@@ -43,6 +48,11 @@ export const KINDS = {
   cta: { name: 'Oppfordring', looks: { plain: 'Enkel', ticket: 'Kinobillett' }, view: ['bg', 'size', 'height', 'entrance'] },
   spray: { name: 'Spraytekst', looks: { spray: 'Sprayet', drips: 'Sprayet med drypp', stencil: 'Sjablong' }, view: ['entrance'] },
   place: { name: 'Sted og oppmøte', looks: { video: 'Med video', door: 'Med bilde av døra' }, view: ['bg', 'size', 'height', 'entrance'] },
+  // Batch 4 (KURS_PLAN, K3): the ones that move
+  title: { name: 'Tittelkort', looks: { block: 'Blokkbokstaver', spray: 'Sprayet' }, view: ['bg', 'size', 'height', 'entrance', 'photo', 'grain'] },
+  ticker: { name: 'Løpebånd', looks: {}, view: ['bg'] },
+  countdown: { name: 'Nedtelling', looks: { numbers: 'Store tall', leader: 'Filmstart 5-4-3-2-1' }, view: ['bg', 'height', 'entrance'] },
+  side: { name: 'Side om side', looks: {}, view: ['bg', 'size', 'height', 'entrance', 'photo', 'grain'] },
 } as const satisfies Record<string, { name: string; looks: object; view: readonly Switch[] }>;
 type Kind = keyof typeof KINDS;
 type Look<K extends Kind> = keyof typeof KINDS[K]['looks'];
@@ -52,6 +62,13 @@ export const SPRAY = {
   side: { name: 'Side', choices: { left: 'Venstre', middle: 'Midten', right: 'Høyre' } },
   tilt: { name: 'Skråstilling', choices: { some: 'Litt skrå', slight: 'Nesten rett', much: 'Mye skrå', other: 'Andre veien' } },
   scale: { name: 'Størrelse', choices: { medium: 'Middels', small: 'Liten', large: 'Stor' } },
+} as const;
+// The other kinds' switches of their own, as the preview has them: Løpebånd's size (it has no headline), what Nedtelling counts
+// down to, and which side Side om side's photo stands on (on big screens; on phones it comes first)
+export const OWN = {
+  ticker: { scale: SPRAY.scale },
+  countdown: { to: { name: 'Teller ned til', choices: { start: 'Kursstart', deadline: 'Påmeldingsfrist', premiere: 'Premiere' } } },
+  side: { side: { name: 'Bildet står (på store skjermer)', choices: { left: 'Til venstre', right: 'Til høyre' } } },
 } as const;
 
 // A mistake that would break a page, in English (the build's message) and in Norwegian (shown on the hidden page)
@@ -88,6 +105,8 @@ export interface StoredPart {
   share?: boolean; button?: string;                                           // Oppfordring
   side?: string; tilt?: string; scale?: string;                               // Spraytekst
   door?: { image?: string; alt?: string; focus?: Focus };                     // Sted og oppmøte
+  to?: string; time?: string;                                                 // Nedtelling
+  image?: string; alt?: string; focus?: Focus;                                // Side om side
 }
 
 export interface Photo { image: string; alt: string; focus?: Focus; name: string; subtitle: string; unfinished: boolean }
@@ -109,7 +128,13 @@ interface Shared {
   title: { lines: string[]; longest: number };   // the headline, one line per line in the form; longest: its longest word, in letters
   view: { bg: Choice<'bg'>; bgImage: string; size: Choice<'size'>; height: Choice<'height'>; entrance: Choice<'entrance'>; photo: Choice<'photo'>; grain: boolean };
   unfinished: boolean;   // a placeholder in the part itself, or nothing finished in its list: only on the hidden pages, marked
+  wait?: string;         // what it waits for, if not words in brackets (on its mark on the hidden pages)
 }
+// What Nedtelling counts down to: at, the moment as local time ("2027-02-22T10:00"); label, the line above the number; date, the
+// moment in words, which is all it shows without scripts
+export interface Target { at: string; label: string; date: string }
+// The dates the page knows, from the course form (empty on the page between courses)
+export interface Dates { start: string; end: string; time: string; deadline: string }
 export type Part = Shared & (
   | { kind: 'text'; look: Look<'text'>; paragraphs: string[] }
   | { kind: 'facts'; look: Look<'facts'> }
@@ -121,13 +146,18 @@ export type Part = Shared & (
   | { kind: 'cta'; look: Look<'cta'>; text: string; share: boolean; button: 'a' | 'b' }
   | { kind: 'spray'; look: Look<'spray'>; side: keyof typeof SPRAY.side.choices; tilt: keyof typeof SPRAY.tilt.choices; scale: keyof typeof SPRAY.scale.choices }
   | { kind: 'place'; look: Look<'place'>; paragraphs: string[]; door: { image: string; alt: string; focus?: Focus } }
+  | { kind: 'title'; look: Look<'title'> }
+  | { kind: 'ticker'; words: string[]; scale: keyof typeof SPRAY.scale.choices }
+  | { kind: 'countdown'; look: Look<'countdown'>; to: keyof typeof OWN.countdown.to.choices; target: Target | null }
+  | { kind: 'side'; side: keyof typeof OWN.side.side.choices; image: string; alt: string; focus?: Focus; paragraphs: string[] }
 );
 
 function view(kind: Kind, stored: StoredView = {}): Shared['view'] {
   const takes = (s: Switch) => (KINDS[kind].view as readonly Switch[]).includes(s), v = (s: Switch) => takes(s) ? stored[s as keyof StoredView] as string : undefined;
   return {
     bg: pick(v('bg'), keys(VIEW.bg.choices)), bgImage: takes('bg') ? clean(stored.bgImage) : '', size: pick(v('size'), keys(VIEW.size.choices)),
-    height: pick(v('height'), keys(VIEW.height.choices)), entrance: pick(v('entrance'), keys(VIEW.entrance.choices)),
+    // A kind without Inngang (Løpebånd: a band shouldn't wait to appear) is simply there; any other switch it lacks keeps its standard
+    height: pick(v('height'), keys(VIEW.height.choices)), entrance: takes('entrance') ? pick(v('entrance'), keys(VIEW.entrance.choices)) : 'none',
     photo: pick(v('photo'), keys(VIEW.photo.choices)), grain: takes('grain') && stored.grain === true,
   };
 }
@@ -137,6 +167,25 @@ function when(date: string | undefined, i: number): Day['when'] {
   if (!isDate(date)) return { wd: 'Dag', n: String(i + 1), month: '', long: '' };
   const d = day(date!);
   return { wd: DAYS[d.getDay()], n: String(d.getDate()), month: MONTHS[d.getMonth()], long: `${DAYS_LONG[d.getDay()]} ${d.getDate()}. ${MONTHS_LONG[d.getMonth()]}` };
+}
+
+// Nedtelling's moment: the first day at the course's starting time, the end of the sign-up's last day, or the last day (the
+// premiere) at the time typed in the part. A time is read from its start ("10–15" is 10:00, "18.30" is 18:30); none, the day itself.
+const clock = (s: string) => {
+  const m = s.match(/^\s*(?:kl\.?\s*)?(\d{1,2})(?:[.:](\d{2}))?/i);
+  if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return null;
+  return { hm: `${m[1].padStart(2, '0')}:${m[2] ?? '00'}`, text: m[2] ? `${m[1]}.${m[2]}` : m[1] };
+};
+const TO = {
+  start: { label: 'Til kursstart', date: (d: Dates) => d.start, time: (d: Dates) => d.time, missing: 'første dag' },
+  deadline: { label: 'Til påmeldingsfristen', date: (d: Dates) => d.deadline, time: () => '23.59', missing: 'påmeldingsfrist' },
+  premiere: { label: 'Til premieren', date: (d: Dates) => d.end || d.start, time: (_: Dates, own: string) => own, missing: 'siste dag' },
+} as const;
+export function target(to: keyof typeof TO, dates: Dates, own = ''): Target | null {
+  const t = TO[to], date = t.date(dates);
+  if (!isDate(date)) return null;
+  const c = clock(t.time(dates, own)), long = when(date, 0).long;
+  return { at: `${date}T${c?.hm ?? '00:00'}`, label: t.label, date: `${long[0].toUpperCase()}${long.slice(1)}${c && to !== 'deadline' ? ` kl. ${c.text}` : ''}` };
 }
 
 // Someone on the team, by full name or first name ("Rawad"), whatever the capitals. Two with the same first name: the full name is needed.
@@ -149,7 +198,9 @@ export function member(name: string, team: readonly Member[]) {
 // stored: the list as the form saved it. parts: what is shown ("Vis på siden": Vises), the unfinished ones included, marked;
 // the page /kurs/ shows leaves those out (Parts.astro). notes: for the hidden pages, in Norwegian. images: every picture the
 // shown parts name, so the hidden pages can say which are missing instead of stopping the build. team: the people on Om oss.
-export function readParts(stored: unknown, team: readonly Member[] = om.team) {
+// dates: what the page knows from the course form, for Nedtelling.
+const NO_DATES: Dates = { start: '', end: '', time: '', deadline: '' };
+export function readParts(stored: unknown, team: readonly Member[] = om.team, dates: Dates = NO_DATES) {
   const parts: Part[] = [], notes: string[] = [], problems: Problem[] = [], images: string[] = [];
   (Array.isArray(stored) ? stored : []).forEach((raw: StoredPart | null, i) => {
     const n = i + 1;
@@ -161,7 +212,7 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team) {
     const empty = (why = 'tom') => notes.push(`${named}: ${why}, vises ikke.`);
 
     // Fields outside a list: one placeholder holds back the whole part
-    const marked = [raw.label, raw.title, raw.text, raw.by, raw.call?.note, raw.credits?.small, raw.credits?.big, raw.door?.alt].some(isPlaceholder);
+    const marked = [raw.label, raw.title, raw.text, raw.by, raw.call?.note, raw.credits?.small, raw.credits?.big, raw.door?.alt, raw.alt, raw.time].some(isPlaceholder);
     const shared: Shared = {
       n, label: clean(raw.label), title: { lines, longest: longest(lines) },
       view: view(kind, raw.view), unfinished: marked,
@@ -232,6 +283,30 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team) {
       if (!lines.length) return empty();
       part = { ...shared, kind, look: look(kind, raw.look), side: pick(raw.side, keys(SPRAY.side.choices)), tilt: pick(raw.tilt, keys(SPRAY.tilt.choices)),
         scale: pick(raw.scale, keys(SPRAY.scale.choices)) };
+    } else if (kind === 'title') {
+      if (!lines.length && !shared.label) return empty();
+      part = { ...shared, kind, look: look(kind, raw.look) };
+    } else if (kind === 'ticker') {
+      if (!lines.length) return empty('ingen ord');
+      part = { ...shared, kind, words: lines, scale: pick(raw.scale, keys(OWN.ticker.scale.choices)) };
+    } else if (kind === 'countdown') {
+      const to = pick(raw.to, keys(OWN.countdown.to.choices)), at = target(to, dates, clean(raw.time));
+      part = { ...shared, kind, look: look(kind, raw.look), to, target: at };
+      if (!at) {
+        Object.assign(part, { unfinished: true, wait: 'ingen dato å telle ned til' });
+        notes.push(`${named}: ingen dato å telle ned til (${TO[to].missing} i skjemaet for kurset), vises ikke.`);
+      }
+    } else if (kind === 'side') {
+      const image = clean(raw.image), alt = clean(raw.alt);
+      part = { ...shared, kind, side: pick(raw.side, keys(OWN.side.side.choices)), image, alt, ...(raw.focus ? { focus: raw.focus } : {}),
+        paragraphs: paragraphs(raw.text) };
+      if (!image) {
+        Object.assign(part, { unfinished: true, wait: 'velg et bilde' });
+        notes.push(`${named}: vises ikke før bildet er valgt.`);
+      } else {
+        images.push(image);
+        if (!alt) problems.push([`part ${n} (side by side): the photo has no description`, `${named}: bildet mangler beskrivelse`]);
+      }
     } else {
       const image = clean(raw.door?.image);
       if (image) images.push(image);
@@ -257,11 +332,16 @@ export type Parts = ReturnType<typeof readParts>;
 export const shownOn = (parts: Part[], preview: boolean) => preview ? parts : parts.filter(p => !p.unfinished);
 
 // The fonts a page's parts need beyond its own: a look that needs a font gets it only on the pages that use that look
-// (astro.config.mjs). Spraytekst: spray letters, or stencil letters for Sjablong; Castingbilder: handwriting; Dagsplan: a typewriter.
+// (astro.config.mjs). Spraytekst: spray letters, or stencil letters for Sjablong; Castingbilder: handwriting; Dagsplan: a typewriter;
+// Tittelkort, Sprayet: spray letters.
 export const fonts = (parts: Part[]) => new Set(parts.flatMap(p =>
   p.kind === 'spray' ? [p.look === 'stencil' ? '--stencil' : '--spray'] as const
+  : p.kind === 'title' && p.look === 'spray' ? ['--spray'] as const
   : p.kind === 'people' && p.look === 'casting' ? ['--hand'] as const
   : p.kind === 'programme' && p.look === 'call' ? ['--type'] as const : []));
+
+// Does the page need the spray paint (SprayFilter.astro)? Spraytekst, and Tittelkort's look Sprayet.
+export const sprayed = (parts: Part[]) => parts.some(p => p.kind === 'spray' || p.kind === 'title' && p.look === 'spray');
 
 // Fakta: the facts the page already knows, in its three looks. Typed once, in the course form (src/lib/kurs.ts); the page
 // between courses knows fewer (no dates, time or seats).
