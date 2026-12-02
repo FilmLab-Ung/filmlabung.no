@@ -179,6 +179,10 @@ components:
       - { name: cta, component: del-oppfordring }
       - { name: spray, component: del-spray }
       - { name: place, component: del-sted }
+      - { name: title, component: del-tittelkort }
+      - { name: ticker, component: del-lopebaand }
+      - { name: countdown, component: del-nedtelling }
+      - { name: side, component: del-side-om-side }
 
   del-tekst:
     label: Tekst
@@ -723,6 +727,146 @@ components:
             type: text
           - { name: focus, component: fokus }
       - { name: view, component: visning }
+
+  del-tittelkort:
+    label: Tittelkort
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Store ord, som tittelen i starten av en film, eller et kapittelkort mellom delene. Blokkbokstaver: alltid blokkbokstaver, uansett overskriftstil. Sprayet: sprayet på. Velg Foto bak under Bakgrunn for et bilde bak ordene."
+        type: select
+        required: true
+        default: block
+        options:
+          values:
+            - { value: block, label: "Blokkbokstaver" }
+            - { value: spray, label: "Sprayet" }
+      - name: label
+        label: Liten linje over
+        description: "For eksempel FilmLab Ung presenterer, eller Del 2. Høyst 40 tegn. Kan stå tomt."
+        type: string
+        options: { maxlength: 40 }
+      - name: title
+        label: Store ord
+        description: "Én linje per rad; den siste linja får sidens farge. Høyst 40 tegn: ordene er store, så færre ord er bedre."
+        type: text
+        default: "[Skriv de store ordene her]"
+        options: { maxlength: 40 }
+      - { name: view, component: visning-med-foto }
+
+  # Løpebånd has no headline and no height of its own: it is a band
+  del-lopebaand:
+    label: Løpebånd
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: title
+        label: Ordene i båndet
+        description: "Ett ord eller en kort linje per rad, for eksempel Gratis. Ordene glir forbi med en stjerne mellom; båndet kan stoppes, og står stille for den som har bedt telefonen om mindre bevegelse. Høyst 200 tegn."
+        type: text
+        required: true
+        default: "[Skriv ordene her, ett per rad]"
+        options: { maxlength: 200 }
+      - name: scale
+        label: Størrelse
+        type: select
+        required: true
+        default: medium
+        options:
+          values:
+            - { value: small, label: "Liten" }
+            - { value: medium, label: "Middels" }
+            - { value: large, label: "Stor" }
+      - name: view
+        label: Visning
+        type: object
+        fields:
+          - { name: bg, component: bakgrunn }
+          - { name: bgImage, component: bildet-bak }
+
+  del-nedtelling:
+    label: Nedtelling
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Store tall: dager, timer og minutter. Filmstart 5-4-3-2-1: teller ned som starten på en gammel film når man blar dit, og viser så dagene. Uten skript viser den bare datoen, og det gjør den også når datoen er passert."
+        type: select
+        required: true
+        default: numbers
+        options:
+          values:
+            - { value: numbers, label: "Store tall" }
+            - { value: leader, label: "Filmstart 5-4-3-2-1" }
+      - name: to
+        label: Teller ned til
+        description: "Datoene hentes fra skjemaet for kurset. Kursstart: første dag, fra klokkeslettet. Påmeldingsfrist: til midnatt. Premiere: siste dag, fra klokkeslettet under. Siden mellom kursene har ingen datoer, så der vises ikke nedtellingen."
+        type: select
+        required: true
+        default: start
+        options:
+          values:
+            - { value: start, label: "Kursstart" }
+            - { value: deadline, label: "Påmeldingsfrist" }
+            - { value: premiere, label: "Premiere" }
+      - name: title
+        label: Linja over tallet
+        description: "Tomt = Til kursstart, Til påmeldingsfristen eller Til premieren. Høyst 40 tegn."
+        type: string
+        options: { maxlength: 40 }
+      - name: time
+        label: Klokkeslett for premieren
+        description: "Bare for Premiere. For eksempel 18 eller 18.30. Tomt = bare datoen."
+        type: string
+        options: { maxlength: 5 }
+      - name: view
+        label: Visning
+        type: object
+        fields:
+          - { name: bg, component: bakgrunn }
+          - { name: bgImage, component: bildet-bak }
+          - { name: height, component: hoyde }
+          - { name: entrance, component: inngang }
+
+  del-side-om-side:
+    label: Side om side
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: image
+        label: Bilde
+        description: "Delen vises ikke før et bilde er valgt."
+        type: image
+        options:
+          path: src/assets/kursside
+      - name: alt
+        label: Beskrivelse av bildet
+        description: "For dem som ikke kan se bildet: hva det viser, for eksempel Deltakere ser filmen sin på lerretet."
+        type: text
+        required: true
+        default: "[Beskriv bildet her]"
+      - { name: focus, component: fokus }
+      - { name: label, component: liten-overskrift }
+      - { name: title, component: overskrift, default: "[Skriv overskriften her]" }
+      - name: text
+        label: Tekst
+        description: "En tom linje mellom avsnittene."
+        type: text
+        default: "[Skriv teksten her]"
+      - name: side
+        label: Bildet står (på store skjermer)
+        description: "På telefon står bildet alltid øverst."
+        type: select
+        required: true
+        default: left
+        options:
+          values:
+            - { value: left, label: "Til venstre" }
+            - { value: right, label: "Til høyre" }
+      - { name: view, component: visning-med-foto }
 
   # The words and switches the parts share
   vis-pa-siden:
