@@ -2,6 +2,17 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-02: films can be jumped forward in, in Chrome too
+
+Christopher's go, 2026-12-02 (the open "Chrome film bug"). Built by Claude on the branch `film-hopp`.
+
+| Decision | Why |
+|---|---|
+| Film addresses (`/video/*`) go through the site's server code, which keeps each whole film in Cloudflare's cache and lets the cache answer the part a browser asks for ("206 Partial Content") | Cloudflare's static files always sent the whole film, even when asked for a part. Chrome then couldn't jump in any film on the site: "Se hele filmen", Film fra oss, the door film's chapters (measured: Chrome could seek to 0 s; with the fix, to the 60 s asked for). Safari coped |
+| The cached copy is kept under the film's version (its ETag); browsers get the same caching rules as every other file | A film replaced under the same name is never served stale |
+| Not Cloudflare's "Workers Caching" setting, which would do it without code | With it on, every request on the site (pages, photos, fonts) counts against the free plan's 100,000 a day, where static files are free and unlimited today. Only the films go through the code now |
+| An automatic check asks for parts of a film and compares the bytes | So it can't quietly break again |
+
 ## 2026-12-02: the notes and docs as a log
 
 Decided by Christopher, 2026-12-02, to be done once the course page's parts were built.
