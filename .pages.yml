@@ -947,10 +947,29 @@ content:
             - { value: course, label: "Kurset" }
   - name: mellom-kursene
     label: "Kurssiden: mellom kursene"
-    description: "Siden filmlabung.no/kurs/ kan vise når det ikke er noe kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/mellom-kursene/. Om alle skal se den, velger du i «Kurssiden: hva vises»."
+    description: "Siden filmlabung.no/kurs/ kan vise når det ikke er noe kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/mellom-kursene/. Om alle skal se den, velger du i «Kurssiden: hva vises». Vil du begynne på nytt fra en ferdig side: trykk «Start fra en mal»."
     type: file
     path: src/data/mellom-kursene.json
     format: json
+    # "Start fra en mal": replaces the parts with a template's (src/lib/maler.ts; .github/workflows/mal.yml). Pages CMS can't take a
+    # description here, so the dialog's message says what it does. The options must match the templates (maler.test.ts checks).
+    actions:
+      - name: mal
+        label: Start fra en mal
+        workflow: mal.yml
+        cancelable: false   # stopped halfway, the parts would be saved but not checked or put live
+        confirm:
+          title: Start fra en mal
+          message: "Alle delene under «Delene på siden» byttes ut med malens deler, og det som står der nå, blir borte. Alt annet i skjemaet blir som det er. Lagre det du holder på med først. Etter et par minutter er malen på plass: last inn siden på nytt. Malene kan ses først på filmlabung.no/kurs/forhandsvisning/."
+          button: Bytt ut delene
+        fields:
+          - name: mal
+            label: Malen
+            type: select
+            required: true
+            default: mellom-kursene
+            options:
+              - { label: "Mellom kursene: startversjonen, med hint om hva du kan skrive", value: mellom-kursene }
     fields:
       - name: name
         label: Overskrift
@@ -976,10 +995,30 @@ content:
       - { name: sections, component: delene }
   - name: kurs
     label: "Kurssiden: kurset"
-    description: "Siden for ett kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/kurset/. Om alle skal se den, velger du i «Kurssiden: hva vises». Etter Lagre tar det et par minutter før endringen vises."
+    description: "Siden for ett kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/kurset/. Om alle skal se den, velger du i «Kurssiden: hva vises». Etter Lagre tar det et par minutter før endringen vises. Vil du begynne fra en ferdig side: trykk «Start fra en mal»."
     type: file
     path: src/data/kurs.json
     format: json
+    # "Start fra en mal": replaces the parts with a template's (src/lib/maler.ts; .github/workflows/mal.yml). Pages CMS can't take a
+    # description here, so the dialog's message says what it does. The options must match the templates (maler.test.ts checks).
+    actions:
+      - name: mal
+        label: Start fra en mal
+        workflow: mal.yml
+        cancelable: false   # stopped halfway, the parts would be saved but not checked or put live
+        confirm:
+          title: Start fra en mal
+          message: "Alle delene under «Delene på siden» byttes ut med malens deler, og det som står der nå, blir borte. Alt annet i skjemaet blir som det er. Lagre det du holder på med først. Etter et par minutter er malen på plass: last inn siden på nytt. Malene kan ses først på filmlabung.no/kurs/forhandsvisning/."
+          button: Bytt ut delene
+        fields:
+          - name: mal
+            label: Malen
+            type: select
+            required: true
+            default: ferieuke
+            options:
+              - { label: "Ferieuke: hele uka, dag for dag", value: ferieuke }
+              - { label: "Kort og enkelt: bare det viktigste", value: kort }
     fields:
       - name: course
         label: Kurset

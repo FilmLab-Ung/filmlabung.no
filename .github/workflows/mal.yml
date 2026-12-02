@@ -1,0 +1,77 @@
+# "Start fra en mal", the button in the two course forms of the editing tool (.pages.yml), runs this. It replaces the parts on
+# that course page with a template's (src/lib/maler.ts), saves the change on the branch the tool has open, and then runs the same
+# checks and upload as any save, by calling sjekk.yml: a save made by a workflow doesn't start other workflows (GitHub's rule).
+# So the button's run in the tool ends green only when the template has passed the checks (and, on main, gone live).
+#
+# Pages CMS sends one value, "payload": JSON with the template chosen, the form the button was pressed in, and who pressed it.
+# All of it counts as typed by whoever pressed: it is only ever handed over as environment values, never written into a
+# command, and only a template from the fixed list, in the form it is made for, is accepted (.github/mal.ts).
+# README, "The templates".
+name: Mal
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: What Pages CMS sends (JSON)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Two presses close together: the second waits for the first
+concurrency:
+  group: mal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bytt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # this job only: it saves the change
+    outputs:
+      sha: ${{ steps.lagre.outputs.sha }}
+      melding: ${{ steps.lagre.outputs.melding }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Bytt delene
+        id: bytt
+        run: node .github/mal.ts
+        env:
+          PAYLOAD: ${{ inputs.payload }}
+      # The same first line as a save in the tool, so a template the checks stop gets the same notice to post@ (src/lib/varsel.ts)
+      - name: Lagre
+        id: lagre
+        run: |
+          if git diff --quiet; then echo "The page already has these parts: nothing to save."; exit 0; fi
+          MELDING="Update $FIL (via Pages CMS)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --all -m "$MELDING" -m "Startet fra malen «$MAL» med knappen «Start fra en mal» (.github/workflows/mal.yml). Trykket av: ${NAVN:-ukjent}."
+          # A save from the tool may have come in since the button was pressed: then this one goes on top of it
+          git push --quiet origin "HEAD:$GITHUB_REF_NAME" || { git pull --rebase --quiet origin "$GITHUB_REF_NAME" && git push --quiet origin "HEAD:$GITHUB_REF_NAME"; }
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "melding=$MELDING" >> "$GITHUB_OUTPUT"
+        env:
+          FIL: ${{ steps.bytt.outputs.fil }}
+          MAL: ${{ steps.bytt.outputs.mal }}
+          NAVN: ${{ fromJSON(inputs.payload).triggeredBy.name }}
+
+  sjekk:
+    needs: bytt
+    if: needs.bytt.outputs.sha != ''
+    uses: ./.github/workflows/sjekk.yml
+    with:
+      ref: ${{ needs.bytt.outputs.sha }}
+      lagring: ${{ needs.bytt.outputs.melding }}
+      lagret_av: ${{ fromJSON(inputs.payload).triggeredBy.name }}
+      lagret: ${{ fromJSON(inputs.payload).triggeredAt }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VARSEL_NOKKEL: ${{ secrets.VARSEL_NOKKEL }}

@@ -1,0 +1,102 @@
+{
+  "name": "Ferieuke",
+  "about": "hele uka, dag for dag",
+  "for": "kurs",
+  "sections": [
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "intro",
+      "label": "Om kurset",
+      "title": "Fra idé\ntil premiere",
+      "text": "[Skriv hva dere skal lage, og hvordan uka blir]",
+      "view": { "bg": "black", "size": "large", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "slate",
+      "label": "Kort fortalt",
+      "view": { "bg": "darkroom", "size": "normal", "height": "compact", "entrance": "fade" }
+    },
+    {
+      "_block": "programme",
+      "show": "Vises",
+      "look": "list",
+      "label": "Program",
+      "title": "Uka\ndag for dag",
+      "days": [
+        { "title": "[Skriv hva som skjer]" },
+        { "title": "[Skriv hva som skjer]" },
+        { "title": "[Skriv hva som skjer]" },
+        { "title": "[Skriv hva som skjer]" },
+        { "title": "[Skriv hva som skjer]" }
+      ],
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "spray",
+      "show": "Vises",
+      "look": "drips",
+      "title": "[Skriv teksten her]",
+      "side": "right",
+      "tilt": "some",
+      "scale": "medium",
+      "view": { "entrance": "fade" }
+    },
+    {
+      "_block": "people",
+      "show": "Vises",
+      "look": "casting",
+      "label": "Hvem leder kurset",
+      "title": "Disse\nmøter du",
+      "people": [
+        { "name": "Rawad", "job": "[Skriv jobben på kurset]" },
+        { "name": "Bilge", "job": "[Skriv jobben på kurset]" },
+        { "name": "Eirik", "job": "[Skriv jobben på kurset]" }
+      ],
+      "credits": { "small": "Og i hovedrollen", "big": "Deg" },
+      "view": { "bg": "white", "size": "normal", "height": "normal", "entrance": "fade", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "quote",
+      "show": "Vises",
+      "look": "review",
+      "title": "[Skriv sitatet her]",
+      "by": "[Skriv hvem som sa det]",
+      "review": { "stars": "5" },
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "label": "Spørsmål og svar",
+      "title": "Lurer du\npå noe?",
+      "items": [
+        { "question": "Må jeg kunne noe om film fra før?", "answer": "[Skriv svaret her]" },
+        { "question": "Trenger jeg eget utstyr?", "answer": "[Skriv svaret her]" },
+        { "question": "Hva må jeg ha med meg?", "answer": "[Skriv svaret her]" }
+      ],
+      "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "place",
+      "show": "Vises",
+      "look": "video",
+      "label": "Sted og oppmøte",
+      "title": "Her møtes\nvi",
+      "text": "[Skriv når dere møtes, og hva man gjør hvis døra er låst]",
+      "door": { "focus": { "x": 50, "y": 50 } },
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "ticket",
+      "title": "Har du en idé?\nBli med.",
+      "share": true,
+      "button": "a",
+      "view": { "bg": "colour", "size": "normal", "height": "normal", "entrance": "fade" }
+    }
+  ]
+}
