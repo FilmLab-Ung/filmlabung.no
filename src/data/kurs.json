@@ -23,26 +23,11 @@
     "poster": {
       "presents": "FilmLab Ung presenterer",
       "credits": [
-        {
-          "job": "Regi",
-          "name": "Deg"
-        },
-        {
-          "job": "Manus",
-          "name": "Deg"
-        },
-        {
-          "job": "Foto",
-          "name": "Deg"
-        },
-        {
-          "job": "Lyd",
-          "name": "Deg"
-        },
-        {
-          "job": "Klipp",
-          "name": "Deg"
-        }
+        { "job": "Regi", "name": "Deg" },
+        { "job": "Manus", "name": "Deg" },
+        { "job": "Foto", "name": "Deg" },
+        { "job": "Lyd", "name": "Deg" },
+        { "job": "Klipp", "name": "Deg" }
       ],
       "premiere": "Premiere 26. februar"
     },
@@ -56,20 +41,5 @@
   "look": {
     "colour": "orange",
     "headings": "block"
-  },
-  "sections": [
-    {
-      "show": "Vises",
-      "look": "tags",
-      "label": "Kort fortalt",
-      "title": "mm",
-      "view": {
-        "bg": "black",
-        "size": "normal",
-        "height": "normal",
-        "entrance": "fade"
-      },
-      "_block": "facts"
-    }
-  ]
+  }
 }

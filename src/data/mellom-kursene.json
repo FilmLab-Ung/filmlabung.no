@@ -11,13 +11,9 @@
       "x": 52,
       "y": 35
     },
-    "poster": {
-      "credits": []
-    },
     "sign": {
       "head": "Kommer snart"
-    },
-    "frame": {}
+    }
   },
   "look": {
     "colour": "orange",
@@ -25,20 +21,21 @@
   },
   "sections": [
     {
+      "_block": "text",
       "show": "Vises",
       "look": "intro",
       "label": "Kurs",
       "title": "Lær å lage film\nfra start til slutt",
-      "text": "På kurset lager dere en film sammen, fra idé og manus til opptak, klipp og premiere.\n\nDu er i en fast gruppe, med en egen veileder.mm",
+      "text": "På kurset lager dere en film sammen, fra idé og manus til opptak, klipp og premiere.\n\nDu er i en fast gruppe, med en egen veileder.",
       "view": {
         "bg": "black",
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "text"
+      }
     },
     {
+      "_block": "facts",
       "show": "Vises",
       "look": "tags",
       "label": "Kort fortalt",
@@ -47,10 +44,10 @@
         "size": "normal",
         "height": "compact",
         "entrance": "fade"
-      },
-      "_block": "facts"
+      }
     },
     {
+      "_block": "quote",
       "show": "Vises",
       "look": "review",
       "title": "[Skriv hva noen som har vært på kurs, sa]",
@@ -63,13 +60,13 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "quote"
+      }
     },
     {
+      "_block": "faq",
       "show": "Vises",
       "label": "Spørsmål og svar",
-      "title": "Lurer du\npå noe?mm",
+      "title": "Lurer du\npå noe?",
       "items": [
         {
           "question": "Må jeg kunne noe om film fra før?",
@@ -89,10 +86,10 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "faq"
+      }
     },
     {
+      "_block": "place",
       "show": "Vises",
       "look": "video",
       "label": "Sted og oppmøte",
@@ -109,10 +106,10 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "place"
+      }
     },
     {
+      "_block": "cta",
       "show": "Vises",
       "look": "plain",
       "title": "Vil du være med\nneste gang?",
@@ -124,8 +121,7 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "cta"
+      }
     }
   ]
 }
