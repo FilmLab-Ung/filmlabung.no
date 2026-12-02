@@ -957,6 +957,261 @@
       "text": "En ny Side om side starter uten bilde, og vises ikke før et bilde er valgt. Her står en tom ramme der bildet skal være.",
       "side": "left",
       "view": { "bg": "white", "size": "small", "height": "compact", "entrance": "fade", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "script",
+      "show": "Vises",
+      "look": "page",
+      "title": "Kurset som en scene",
+      "lines": [
+        { "type": "scene", "text": "Int. Kulturkammeret, studio – mandag morgen" },
+        { "type": "action", "text": "Fem ungdommer som ikke kjenner hverandre, sitter rundt et bord. Et kamera står på stativ. Ingen sier noe." },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Dere har fem dager. På fredag sitter familiene deres i salen." },
+        { "type": "character", "text": "Maja (15)" },
+        { "type": "parenthetical", "text": "(nervøs)" },
+        { "type": "dialogue", "text": "Hva skal vi lage film om?" },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Det bestemmer dere." },
+        { "type": "action", "text": "Alle ler. Stillhet. Så rekker Adam (14) opp hånda." },
+        { "type": "character", "text": "Adam" },
+        { "type": "dialogue", "text": "Hva med en film om en reke?" },
+        { "type": "transition", "text": "Klipp til:" },
+        { "type": "scene", "text": "Int. Studio – onsdag" },
+        { "type": "action", "text": "Lysene står på. Maja holder klapperen foran kameraet." },
+        { "type": "character", "text": "Maja" },
+        { "type": "dialogue", "text": "Scene fire, tagning tolv." },
+        { "type": "transition", "text": "Klipp til:" },
+        { "type": "scene", "text": "Int. Kulturkammeret, salen – fredag kveld" },
+        { "type": "action", "text": "Lyset slukkes. Filmen starter. Maja holder pusten." },
+        { "type": "transition", "text": "Toning ut." }
+      ],
+      "view": { "bg": "black", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "script",
+      "show": "Vises",
+      "look": "copy",
+      "title": "Kurset som en scene",
+      "copy": { "note": "Regi-kopi! Ikke ta med hjem" },
+      "lines": [
+        { "type": "scene", "text": "Int. Kulturkammeret, studio – mandag morgen" },
+        { "type": "action", "text": "Fem ungdommer som ikke kjenner hverandre, sitter rundt et bord. Et kamera står på stativ. Ingen sier noe." },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Dere har fem dager. På fredag sitter familiene deres i salen." },
+        { "type": "character", "text": "Maja (15)", "mark": "circle" },
+        { "type": "parenthetical", "text": "(nervøs)", "note": "mer pause her!" },
+        { "type": "dialogue", "text": "Hva skal vi lage film om?" },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Det bestemmer dere." },
+        { "type": "action", "text": "Alle ler. Stillhet. Så rekker Adam (14) opp hånda.", "mark": "strike", "note": "ingen ler, bare Maja smiler" },
+        { "type": "character", "text": "Adam" },
+        { "type": "dialogue", "text": "Hva med en film om en reke?" },
+        { "type": "transition", "text": "Klipp til:" },
+        { "type": "scene", "text": "Int. Studio – onsdag", "note": "✓ tatt 12 ganger" },
+        { "type": "action", "text": "Lysene står på. Maja holder klapperen foran kameraet." },
+        { "type": "character", "text": "Maja" },
+        { "type": "dialogue", "text": "Scene fire, tagning tolv.", "note": "Husk å si det tydelig, så klipperen hører hvilken tagning det er" },
+        { "type": "transition", "text": "Klipp til:" },
+        { "type": "scene", "text": "Int. Kulturkammeret, salen – fredag kveld" },
+        { "type": "action", "text": "Lyset slukkes. Filmen starter. Maja holder pusten.", "note": "NÆRBILDE av Maja ↑" },
+        { "type": "transition", "text": "Toning ut." }
+      ],
+      "view": { "bg": "white", "height": "compact", "entrance": "none" }
+    },
+    {
+      "_block": "script",
+      "show": "Vises",
+      "look": "typing",
+      "title": "Skrives nå",
+      "lines": [
+        { "type": "scene", "text": "Int. Kulturkammeret, studio – mandag morgen" },
+        { "type": "action", "text": "Fem ungdommer som ikke kjenner hverandre, sitter rundt et bord. Et kamera står på stativ. Ingen sier noe." },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Dere har fem dager. På fredag sitter familiene deres i salen." },
+        { "type": "character", "text": "Maja (15)" },
+        { "type": "parenthetical", "text": "(nervøs)" },
+        { "type": "dialogue", "text": "Hva skal vi lage film om?" },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Det bestemmer dere." },
+        { "type": "action", "text": "Alle ler. Stillhet. Så rekker Adam (14) opp hånda." },
+        { "type": "character", "text": "Adam" },
+        { "type": "dialogue", "text": "Hva med en film om en reke?" }
+      ],
+      "view": { "bg": "darkroom", "height": "full", "entrance": "rise" }
+    },
+    {
+      "_block": "script",
+      "show": "Vises",
+      "look": "subtitles",
+      "title": "Kurset som en scene",
+      "lines": [
+        { "type": "scene", "text": "Int. Kulturkammeret, studio – mandag morgen" },
+        { "type": "action", "text": "Fem ungdommer som ikke kjenner hverandre, sitter rundt et bord. Et kamera står på stativ. Ingen sier noe." },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Dere har fem dager. På fredag sitter familiene deres i salen." },
+        { "type": "character", "text": "Maja (15)" },
+        { "type": "parenthetical", "text": "(nervøs)" },
+        { "type": "dialogue", "text": "Hva skal vi lage film om?" },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Det bestemmer dere." },
+        { "type": "action", "text": "Alle ler. Stillhet. Så rekker Adam (14) opp hånda." },
+        { "type": "character", "text": "Adam" },
+        { "type": "dialogue", "text": "Hva med en film om en reke?" },
+        { "type": "transition", "text": "Klipp til:" },
+        { "type": "scene", "text": "Int. Studio – onsdag" },
+        { "type": "action", "text": "Lysene står på. Maja holder klapperen foran kameraet." },
+        { "type": "character", "text": "Maja" },
+        { "type": "dialogue", "text": "Scene fire, tagning tolv." },
+        { "type": "transition", "text": "Klipp til:" },
+        { "type": "scene", "text": "Int. Kulturkammeret, salen – fredag kveld" },
+        { "type": "action", "text": "Lyset slukkes. Filmen starter. Maja holder pusten." },
+        { "type": "transition", "text": "Toning ut." }
+      ],
+      "subtitles": {
+        "photos": [
+          { "image": "/src/assets/kurs/1_ide_0650.jpg" },
+          { "image": "/src/assets/kurs/2_manus_0536.jpg", "focus": { "x": 62, "y": 50 } },
+          { "image": "/src/assets/kurs/3_opptak_0432.jpg" },
+          { "image": "/src/assets/kurs/5_premiere_studio.jpg", "focus": { "x": 38, "y": 50 } }
+        ]
+      },
+      "view": { "bg": "colour", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "script",
+      "show": "Vises",
+      "look": "subtitles",
+      "title": "Uten bilder",
+      "lines": [
+        { "type": "scene", "text": "Int. Studio – mandag" },
+        { "type": "character", "text": "Veileder" },
+        { "type": "dialogue", "text": "Velkommen. Her lager dere film." },
+        { "type": "character", "text": "[Skriv hvem som snakker]" },
+        { "type": "dialogue", "text": "[Skriv replikken her]" }
+      ],
+      "view": { "bg": "black", "height": "compact", "entrance": "none" }
+    },
+    {
+      "_block": "crew",
+      "show": "Vises",
+      "look": "roles",
+      "label": "Hva du får prøve",
+      "title": "Alle jobbene\npå et filmteam",
+      "roles": [
+        { "name": "Regi", "what": "Du bestemmer hvordan scenen skal se ut.", "learn": "Hvor kameraet skal stå\nÅ gi skuespillerne beskjed" },
+        { "name": "Manus", "what": "Du skriver historien og replikkene.", "learn": "Å bygge opp en scene\nReplikker som høres ekte ut" },
+        { "name": "Skuespill", "what": "Du står foran kameraet.", "learn": "Å spille samme scene mange ganger\nÅ treffe merket på gulvet" },
+        { "name": "Foto", "what": "Du velger bildet: nært, langt unna eller i bevegelse.", "learn": "Utsnitt og vinkler\nLys og skarphet" },
+        { "name": "Lyd", "what": "Du holder bommen og lytter på opptaket.", "learn": "Å holde mikrofonen utenfor bildet\nÅ høre om opptaket er rent" },
+        { "name": "Klipp", "what": "Du setter bitene sammen til en film.", "learn": "Å velge den beste tagningen\nRytme, musikk og lyd" }
+      ],
+      "gear": [
+        { "name": "Kamera", "count": 3, "note": "Med minnekort og batteri" },
+        { "name": "Stativ", "count": 3 },
+        { "name": "Mikrofon med bom", "count": 2, "note": "Og hodetelefoner" },
+        { "name": "Lys", "count": 4, "note": "LED-paneler" },
+        { "name": "Filmklapper", "count": 1, "note": "Scene og tagning" },
+        { "name": "Klippemaskin", "count": 5, "note": "Med klippeprogram" },
+        { "name": "Lerret og prosjektor", "note": "Til premieren" }
+      ],
+      "view": { "bg": "black", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "crew",
+      "show": "Vises",
+      "look": "passes",
+      "label": "Hva du får prøve",
+      "title": "Alle jobbene\npå et filmteam",
+      "roles": [
+        { "name": "Regi", "what": "Du bestemmer hvordan scenen skal se ut.", "learn": "Hvor kameraet skal stå\nÅ gi skuespillerne beskjed" },
+        { "name": "Manus", "what": "Du skriver historien og replikkene.", "learn": "Å bygge opp en scene\nReplikker som høres ekte ut" },
+        { "name": "Skuespill", "what": "Du står foran kameraet.", "learn": "Å spille samme scene mange ganger\nÅ treffe merket på gulvet" },
+        { "name": "Foto", "what": "Du velger bildet: nært, langt unna eller i bevegelse.", "learn": "Utsnitt og vinkler\nLys og skarphet" },
+        { "name": "Lyd", "what": "Du holder bommen og lytter på opptaket.", "learn": "Å holde mikrofonen utenfor bildet\nÅ høre om opptaket er rent" },
+        { "name": "Klipp", "what": "Du setter bitene sammen til en film.", "learn": "Å velge den beste tagningen\nRytme, musikk og lyd" },
+        { "name": "Produsent", "what": "[Skriv svaret her]" }
+      ],
+      "gear": [
+        { "name": "Kamera", "count": 3, "note": "Med minnekort og batteri" },
+        { "name": "Stativ", "count": 3 },
+        { "name": "Mikrofon med bom", "count": 2, "note": "Og hodetelefoner" },
+        { "name": "Lys", "count": 4, "note": "LED-paneler" },
+        { "name": "Filmklapper", "count": 1, "note": "Scene og tagning" },
+        { "name": "Klippemaskin", "count": 5, "note": "Med klippeprogram" },
+        { "name": "Lerret og prosjektor", "note": "Til premieren" }
+      ],
+      "view": { "bg": "darkroom", "size": "large", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "crew",
+      "show": "Vises",
+      "look": "list",
+      "label": "Utstyr",
+      "title": "Alt du\nlåner av oss",
+      "roles": [
+        { "name": "Regi", "what": "Du bestemmer hvordan scenen skal se ut.", "learn": "Hvor kameraet skal stå\nÅ gi skuespillerne beskjed" },
+        { "name": "Manus", "what": "Du skriver historien og replikkene.", "learn": "Å bygge opp en scene\nReplikker som høres ekte ut" },
+        { "name": "Skuespill", "what": "Du står foran kameraet.", "learn": "Å spille samme scene mange ganger\nÅ treffe merket på gulvet" },
+        { "name": "Foto", "what": "Du velger bildet: nært, langt unna eller i bevegelse.", "learn": "Utsnitt og vinkler\nLys og skarphet" },
+        { "name": "Lyd", "what": "Du holder bommen og lytter på opptaket.", "learn": "Å holde mikrofonen utenfor bildet\nÅ høre om opptaket er rent" },
+        { "name": "Klipp", "what": "Du setter bitene sammen til en film.", "learn": "Å velge den beste tagningen\nRytme, musikk og lyd" }
+      ],
+      "gear": [
+        { "name": "Kamera", "count": 3, "note": "Med minnekort og batteri" },
+        { "name": "Stativ", "count": 3 },
+        { "name": "Mikrofon med bom", "count": 2, "note": "Og hodetelefoner" },
+        { "name": "Lys", "count": 4, "note": "LED-paneler" },
+        { "name": "Filmklapper", "count": 1, "note": "Scene og tagning" },
+        { "name": "Klippemaskin", "count": 5, "note": "Med klippeprogram" },
+        { "name": "Lerret og prosjektor", "note": "Til premieren" }
+      ],
+      "text": "Alt låner du av oss. Ta bare med deg selv.",
+      "view": { "bg": "white", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "crew",
+      "show": "Vises",
+      "look": "tape",
+      "label": "Utstyr",
+      "title": "Alt du\nlåner av oss",
+      "roles": [
+        { "name": "Regi", "what": "Du bestemmer hvordan scenen skal se ut.", "learn": "Hvor kameraet skal stå\nÅ gi skuespillerne beskjed" },
+        { "name": "Manus", "what": "Du skriver historien og replikkene.", "learn": "Å bygge opp en scene\nReplikker som høres ekte ut" },
+        { "name": "Skuespill", "what": "Du står foran kameraet.", "learn": "Å spille samme scene mange ganger\nÅ treffe merket på gulvet" },
+        { "name": "Foto", "what": "Du velger bildet: nært, langt unna eller i bevegelse.", "learn": "Utsnitt og vinkler\nLys og skarphet" },
+        { "name": "Lyd", "what": "Du holder bommen og lytter på opptaket.", "learn": "Å holde mikrofonen utenfor bildet\nÅ høre om opptaket er rent" },
+        { "name": "Klipp", "what": "Du setter bitene sammen til en film.", "learn": "Å velge den beste tagningen\nRytme, musikk og lyd" }
+      ],
+      "gear": [
+        { "name": "Kamera", "count": 3, "note": "Med minnekort og batteri" },
+        { "name": "Stativ", "count": 3 },
+        { "name": "Mikrofon med bom", "count": 2, "note": "Og hodetelefoner" },
+        { "name": "Lys", "count": 4, "note": "LED-paneler" },
+        { "name": "Filmklapper", "count": 1, "note": "Scene og tagning" },
+        { "name": "Klippemaskin", "count": 5, "note": "Med klippeprogram" },
+        { "name": "Lerret og prosjektor", "note": "Til premieren" },
+        { "name": "Grønn skjerm", "count": 1 }
+      ],
+      "view": { "bg": "colour", "size": "small", "height": "compact", "entrance": "fade" }
+    },
+    { "_block": "film", "show": "Vises", "look": "cinema", "label": "Laget hos oss", "title": "Et fordømt liv", "view": { "entrance": "fade" } },
+    {
+      "_block": "film",
+      "show": "Vises",
+      "look": "vhs",
+      "label": "Laget hos oss",
+      "title": "Det forsvunnede fiskebolle",
+      "view": { "entrance": "rise" }
+    },
+    { "_block": "film", "show": "Vises", "look": "vhs", "title": "UKM-reklame", "view": { "entrance": "none" } },
+    {
+      "_block": "film",
+      "show": "Vises",
+      "look": "cinema",
+      "label": "Laget hos oss",
+      "title": "En film som ikke finnes",
+      "view": { "entrance": "fade" }
     }
   ]
 }
