@@ -2,6 +2,26 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-12-02: the course page's parts, batch 4, first half (Kurs module K3: Tittelkort, Løpebånd, Nedtelling, Side om side)
+
+Christopher, 2026-12-02 evening: "filmlabung batch 4, go". Batch 4 is seven parts, "probably two sessions" (KURS_PLAN); Claude split it: these four first (no new media, little script), Manus, Hva du får prøve and Film fra oss next. Built by Claude on the branch `k3-4-deler`, up to the editing-tool test, which is Christopher's. Everything below is Claude's, settled while building, as the plan asks.
+
+| Decision | Why |
+|---|---|
+| Nedtelling counts to a date the course form already holds: Kursstart = the first day at the course's starting time ("10–15" is 10:00), Påmeldingsfrist = the deadline at 23:59, Premiere = the last day at a time typed in the part (empty: the day itself) | Typed once, like Fakta. The form has no premiere date; the preview's premiere was the last day's evening. A time that isn't one ("Etter skolen") counts to the day itself |
+| A Nedtelling with no date to count to (the page between courses; a course with no deadline) waits like a placeholder: marked on the hidden page, saying why, left off `/kurs/` | It can't be shown and isn't a mistake. Never stopping a save for it also keeps the catalogue page safe when the real course form changes |
+| The numbers come from the visitor's clock; without scripts, and once the moment has passed, only the moment in words shows | A static page would show a stale count; the date in words is never wrong |
+| Filmstart's hand turns (rotation) where the preview painted a growing wedge; it counts 5 to 1 once, 4 seconds, when scrolled to | The motion rules (only position, opacity or turning; no painted animation across the screen). Under five seconds, so no stop button is needed (WCAG 2.2.2) |
+| Store tall's numbers wrap onto two lines on a phone when there are 100 days or more | Three-digit days would push the minutes off a 360 px screen |
+| Løpebånd moves only with scripts, only on screen, not for "less motion", and can be stopped; otherwise the words stand still, wrapped | WCAG 2.2.2 and the motion rules, as Rulletekst |
+| Løpebånd repeats its words until one round is wider than the screen, and sets its speed per round (70 px a second) | A short band ("Gratis") would otherwise run empty, and a long one race past |
+| Løpebånd has no Inngang, no headline and no height of its own: a band, running to the screen's right edge. Its size is a switch of its own (Liten, Middels, Stor), as the preview had it | It's a strip between parts, not a block. A kind that doesn't take Inngang is now simply there, instead of the standard fade |
+| Tittelkort's Blokkbokstaver stays block letters whatever the page's heading style | Its name says so; Sprayet is the spray choice. The page's other headlines still follow the heading style |
+| Tittelkort's words: at most 40 characters, shrinking when the longest word wouldn't fit across the screen | They are much bigger than a headline (as Head.astro, with its own sizes) |
+| Side om side starts without a photo and waits until one is chosen; the hidden page shows an empty frame where it goes. A photo needs a description (the form requires it; a hand edit without one stops the build only in the page `/kurs/` shows, as for Bilder) | Photos are chosen with the team, never guessed, so no starting photo. A part with an empty frame would look broken to visitors |
+| The hidden pages' mark says what a part waits for ("velg et bilde", "ingen dato å telle ned til"), not always "bytt ut teksten i [klammer]" | The bracket rule's words would be wrong for these |
+| Templates are unchanged | Christopher and Bilge react to the three templates first (BUILD_START); batch 4's parts may join them after that |
+
 ## 2026-12-02: the sign-up form for a course
 
 Christopher, 2026-12-02: "Generic course page (i.e. no active course) should link to current bli med (i.e. short form). Active courses should link to the official sign up form, which can be sent to rawad, printed out, and then finalized in office when the youth arrives (e.g. for the course)." Then, to three questions: sent to post@filmlabung.no; for anyone under 15 a guardian signs the photo consent on the printout ("yes"); built now, before K3's batch 4 ("just do it now"). The official form is the full form from the mockup, kept as it is (decided 2026-11-15). Built by Claude the same day, on the branch `pamelding`; the rest below is Claude's, settled while building.
