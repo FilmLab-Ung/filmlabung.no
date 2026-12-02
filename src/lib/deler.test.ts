@@ -308,3 +308,78 @@ test('side by side: waits for its photo; a photo needs a description; the photo 
   assert.equal(only({ _block: 'side', image: 'x', alt: '[Beskriv bildet her]' }).unfinished, true);
   assert.deepEqual(one({ _block: 'side', image: 'x' }).problems, [['part 1 (side by side): the photo has no description', 'Del 1, Side om side: bildet mangler beskrivelse']]);
 });
+
+test('a script: its lines in order, scenes numbered, the pencil only where written; a line of an unknown kind is Handling', () => {
+  const p = as(only({ _block: 'script', title: 'Kurset som en scene', lines: [
+    { type: 'scene', text: 'Int. Studio – mandag' }, { type: 'action', text: 'Fem ungdommer rundt et bord.' },
+    { type: 'character', text: 'Maja (15)', mark: 'circle' }, { type: 'parenthetical', text: '(nervøs)', note: 'mer pause her!' },
+    { type: 'dialogue', text: 'Hva skal vi lage film om?' }, { type: 'transition', text: 'Klipp til:' },
+    { type: 'scene', text: 'Int. Salen – fredag' }, { type: 'xx', text: 'Lyset slukkes.', mark: 'xx' }, { type: 'action', text: ' ' },
+  ] }), 'script');
+  assert.deepEqual(p.lines.map(l => [l.type, l.scene]), [['scene', 1], ['action', 0], ['character', 0], ['parenthetical', 0], ['dialogue', 0],
+    ['transition', 0], ['scene', 2], ['action', 0]]);
+  assert.deepEqual([p.lines[2].mark, p.lines[3].note, p.lines[7].mark, p.look, p.unfinished], ['circle', 'mer pause her!', 'none', 'page', false]);
+  assert.equal(one({ _block: 'script', lines: [] }).notes[0], 'Del 1, Manus: ingen linjer, vises ikke.');
+});
+
+test('a script still in its starting words waits line by line, and whole while nothing is written', () => {
+  const start = [{ type: 'scene', text: '[Skriv hvor og når scenen skjer]' }, { type: 'character', text: 'Veileder' }, { type: 'dialogue', text: '[Skriv replikken her]' }];
+  const fresh = one({ _block: 'script', title: 'Kurset som en scene', lines: start });
+  assert.equal(fresh.parts[0].unfinished, false);   // "Veileder" is written
+  const lines = as(fresh.parts[0], 'script').lines;
+  assert.deepEqual(lines.map(l => l.unfinished), [true, false, true]);
+  assert.match(fresh.notes.join(' '), /2 av 3 linjer vises ikke/);
+  assert.equal(only({ _block: 'script', lines: [start[0], start[2]] }).unfinished, true);
+  assert.equal(only({ _block: 'script', lines: [{ text: 'Ok.', note: '[Skriv replikken her]' }] }).unfinished, true);
+});
+
+test('subtitles: what is said, by scene, with the photo changing per scene; without lines said, what happens', () => {
+  const p = as(only({ _block: 'script', look: 'subtitles', lines: [
+    { type: 'action', text: 'Stille.' }, { type: 'dialogue', text: 'Dere har fem dager.' }, { type: 'scene', text: 'Int. Studio' },
+    { type: 'dialogue', text: 'Scene fire, tagning tolv.' }, { type: 'dialogue', text: '[Skriv replikken her]' }, { type: 'scene', text: 'Int. Salen' },
+    { type: 'dialogue', text: 'Nå.' },
+  ], subtitles: { photos: [{ image: '/a.jpg' }, { image: '/b.jpg' }, {}] } }), 'script');
+  assert.deepEqual(p.photos, [{ image: '/a.jpg' }, { image: '/b.jpg' }]);
+  assert.deepEqual(p.subtitles.map(s => [s.text, s.tc.split(' · ')[0], s.photo]),
+    [['– Dere har fem dager.', 'SC 1', 0], ['– Scene fire, tagning tolv.', 'SC 1', 0], ['– Nå.', 'SC 2', 1]]);
+  assert.match(p.subtitles[0].tc, /^SC 1 · \d\d:\d\d:\d\d:\d\d$/);
+  const acts = as(only({ _block: 'script', lines: [{ type: 'action', text: 'Lyset slukkes.' }, { type: 'action', text: 'Filmen starter.' }, { type: 'action', text: 'Applaus.' }],
+    subtitles: { photos: [{ image: '/a.jpg' }, { image: '/b.jpg' }] } }), 'script');
+  assert.deepEqual(acts.subtitles.map(s => [s.text, s.photo]), [['(Lyset slukkes.)', 0], ['(Filmen starter.)', 0], ['(Applaus.)', 1]]);
+  assert.deepEqual(as(only({ _block: 'script', lines: [{ type: 'dialogue', text: 'Hei.' }] }), 'script').subtitles[0].photo, -1);   // no photos: black
+});
+
+test('what you get to try: jobs for Rollekort and Crewpass, gear for Utstyrsliste and Gaffateip; only that list counts', () => {
+  const roles = [{ name: 'Regi', what: 'Du bestemmer.', learn: 'Hvor kameraet står\n\n Å gi beskjed ' }, { name: '', what: 'Ingen jobb.' }];
+  const gear = [{ name: 'Kamera', count: 3, note: 'Med minnekort' }, { name: 'Stativ' }, { name: 'Lys', count: -2 }, { name: 'Klapper', count: 1.5 }];
+  const p = as(only({ _block: 'crew', title: 'Alle jobbene', roles, gear }), 'crew');
+  assert.deepEqual(p.roles, [{ name: 'Regi', what: 'Du bestemmer.', learn: ['Hvor kameraet står', 'Å gi beskjed'], unfinished: false }]);
+  assert.deepEqual(p.gear.map(g => [g.name, g.count, g.note]), [['Kamera', 3, 'Med minnekort'], ['Stativ', 0, ''], ['Lys', 0, ''], ['Klapper', 0, '']]);
+  assert.equal(p.look, 'roles');
+  // a list the look doesn't show neither empties the part nor holds it back
+  assert.equal(only({ _block: 'crew', look: 'list', title: 'Utstyr', gear, roles: [{ name: 'Regi', what: '[Skriv svaret her]' }] }).unfinished, false);
+  assert.equal(one({ _block: 'crew', look: 'tape', title: 'Utstyr', roles }).notes[0], 'Del 1, Hva du får prøve «Utstyr»: ingen ting på lista, vises ikke.');
+  assert.equal(one({ _block: 'crew', look: 'passes', title: 'Jobbene', gear }).notes[0], 'Del 1, Hva du får prøve «Jobbene»: ingen jobber, vises ikke.');
+});
+
+test('a film from us: one of the site\'s films (filmer.json), found by its title or file name, whatever the capitals; otherwise it waits, naming the films there are', () => {
+  for (const title of ['Et fordømt liv', ' et  FORDØMT liv ', 'fordomt_liv']) assert.equal(as(only({ _block: 'film', title }), 'film').film?.slug, 'fordomt_liv', title);
+  const missing = one({ _block: 'film', title: 'Fordømt' });
+  assert.deepEqual([missing.parts[0].unfinished, missing.parts[0].wait, as(missing.parts[0], 'film').film], [true, 'finner ikke filmen', null]);
+  assert.match(missing.notes[0], /Del 1, Film fra oss «Fordømt»: ingen film på nettsiden heter det, så den vises ikke\. Filmene: Et fordømt liv, /);
+  // still in its starting words: waits for those, without a second note
+  const fresh = one({ _block: 'film', title: '[Skriv tittelen på filmen]' });
+  assert.deepEqual([fresh.parts[0].unfinished, fresh.notes.length], [true, 1]);
+  assert.deepEqual([as(only({ _block: 'film', title: 'UKM-reklame', look: 'vhs' }), 'film').look, as(only({ _block: 'film', title: 'UKM-reklame', look: 'x' }), 'film').look], ['vhs', 'cinema']);
+});
+
+test('the fonts the new looks need, and only where used', () => {
+  const f = (part: StoredPart) => [...fonts(readParts([part], undefined).parts)].sort();
+  const lines = [{ type: 'dialogue', text: 'Hei.' }];
+  assert.deepEqual([f({ _block: 'script', lines }), f({ _block: 'script', look: 'copy', lines }), f({ _block: 'script', look: 'subtitles', lines })],
+    [['--type'], ['--hand', '--type'], []]);
+  const roles = [{ name: 'Regi' }], gear = [{ name: 'Kamera' }];
+  assert.deepEqual(['roles', 'passes', 'list', 'tape'].map(look => f({ _block: 'crew', look, title: 'X', roles, gear })),
+    [[], ['--stencil'], ['--hand', '--type'], ['--marker', '--stencil']]);
+  assert.deepEqual([f({ _block: 'film', title: 'UKM-reklame' }), f({ _block: 'film', title: 'UKM-reklame', look: 'vhs' })], [[], ['--vcr']]);
+});

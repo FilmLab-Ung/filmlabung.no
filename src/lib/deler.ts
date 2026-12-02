@@ -14,12 +14,14 @@
 //
 // Some parts show what the page itself already knows, so it is typed once, in the course form: Fakta (the facts), Oppfordring
 // (the sign-up), Sted og oppmøte (the place), Nedtelling (the dates). Hvem leder kurset finds the team's portraits on Om oss
-// (src/data/om-oss.json).
+// (src/data/om-oss.json), and Film fra oss its film among the site's films (src/data/filmer.json), both by name.
 //
 // A part can also wait for something other than words: Side om side until its photo is chosen (photos are chosen with the team,
-// never guessed, so a new one starts without), Nedtelling while the page has no date for it. The same rule as for brackets: the
+// never guessed, so a new one starts without), Nedtelling while the page has no date for it, Film fra oss while no film on the
+// site has the title typed. The same rule as for brackets: the
 // hidden pages show it marked, saying what it waits for; the page /kurs/ shows leaves it out.
 import om from '../data/om-oss.json' with { type: 'json' };
+import filmer from '../data/filmer.json' with { type: 'json' };
 import { DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, day } from './aktiviteter.ts';
 
 // The switches the parts share ("Visning" in the form), with their Norwegian names as the form has them. The first choice is
@@ -56,6 +58,10 @@ export const KINDS = {
   ticker: { name: 'Løpebånd', looks: {}, view: ['bg'] },
   countdown: { name: 'Nedtelling', looks: { numbers: 'Store tall', leader: 'Filmstart 5-4-3-2-1' }, view: ['bg', 'height', 'entrance'] },
   side: { name: 'Side om side', looks: {}, view: ['bg', 'size', 'height', 'entrance', 'photo', 'grain'] },
+  // Manus has no headline of its own, only the small line above the page, so no size; Film fra oss has its own dark hall
+  script: { name: 'Manus', looks: { page: 'Manusside', copy: 'Regissørens kopi', typing: 'Skrives nå', subtitles: 'Undertekster' }, view: ['bg', 'height', 'entrance'] },
+  crew: { name: 'Hva du får prøve', looks: { roles: 'Rollekort', passes: 'Crewpass', list: 'Utstyrsliste', tape: 'Gaffateip' }, view: ['bg', 'size', 'height', 'entrance'] },
+  film: { name: 'Film fra oss', looks: { cinema: 'Kinosal', vhs: 'VHS' }, view: ['entrance'] },
 } as const satisfies Record<string, { name: string; looks: object; view: readonly Switch[] }>;
 type Kind = keyof typeof KINDS;
 type Look<K extends Kind> = keyof typeof KINDS[K]['looks'];
@@ -73,6 +79,11 @@ export const OWN = {
   countdown: { to: { name: 'Teller ned til', choices: { start: 'Kursstart', deadline: 'Påmeldingsfrist', premiere: 'Premiere' } } },
   side: { side: { name: 'Bildet står (på store skjermer)', choices: { left: 'Til venstre', right: 'Til høyre' } } },
 } as const;
+// Manus: the kinds of line in a screenplay, as the form names them (anything else is Handling), and the pencil marks on a line in Regissørens kopi
+export const LINES = { action: 'Handling', scene: 'Scene', character: 'Rolle', parenthetical: 'Anvisning', dialogue: 'Replikk', transition: 'Overgang' } as const;
+export const MARKS = { none: 'Ingen', circle: 'Ring rundt', strike: 'Strek over' } as const;
+// Hva du får prøve: the jobs (Rollekort, Crewpass) or the gear (Utstyrsliste, Gaffateip)
+export const GEAR_LOOKS = ['list', 'tape'] as const;
 
 // A mistake that would break a page, in English (the build's message) and in Norwegian (shown on the hidden page)
 export type Problem = readonly [en: string, no: string];
@@ -90,6 +101,7 @@ export const STARTING = [
   'Skriv sitatet her', 'Skriv hvem som sa det', 'Skriv når dere møtes, og hva man gjør hvis døra er låst', 'Skriv de store ordene her',
   'Skriv ordene her, ett per rad', 'Beskriv bildet her', 'Skriv en undertekst', 'Skriv hva dere skal lage, og hvordan uka blir',
   'Skriv hva noen som har vært på kurs, sa', 'Navn og alder, for eksempel Ida, 15',
+  'Skriv hvor og når scenen skjer', 'Skriv hvem som snakker', 'Skriv replikken her', 'Skriv tittelen på filmen',
 ];
 const fold = (s: string) => s.toLowerCase().replace(/\s+/g, ' ');
 // The starting words a field still holds, if any (whatever the capitals or spacing)
@@ -110,6 +122,9 @@ interface StoredPhoto { image?: string; alt?: string; focus?: Focus; name?: stri
 interface StoredDay { date?: string; title?: string; text?: string; time?: string; plan?: { time?: string; what?: string; mark?: string }[];
   call?: { scenes?: { set?: string; what?: string; pages?: string; roles?: string }[]; jobs?: { job?: string; who?: string }[] }; timeline?: { image?: string } }
 interface StoredPerson { name?: string; job?: string; line?: string; guest?: { image?: string; focus?: Focus } }
+interface StoredLine { type?: string; text?: string; note?: string; mark?: string }
+interface StoredRole { name?: string; what?: string; learn?: string }
+interface StoredGear { name?: string; count?: number; note?: string }
 export interface StoredPart {
   _block?: string; show?: string; look?: string; label?: string; title?: string; text?: string; view?: StoredView;
   items?: { question?: string; answer?: string }[];                           // Spørsmål og svar
@@ -122,6 +137,8 @@ export interface StoredPart {
   door?: { image?: string; alt?: string; focus?: Focus };                     // Sted og oppmøte
   to?: string; time?: string;                                                 // Nedtelling
   image?: string; alt?: string; focus?: Focus;                                // Side om side
+  lines?: StoredLine[]; copy?: { note?: string }; subtitles?: { photos?: { image?: string; focus?: Focus }[] };   // Manus
+  roles?: StoredRole[]; gear?: StoredGear[];                                  // Hva du får prøve
 }
 
 export interface Photo { image: string; alt: string; focus?: Focus; name: string; subtitle: string; unfinished: boolean }
@@ -132,6 +149,15 @@ export interface Day {
   scenes: { set: string; what: string; pages: string; roles: string }[]; jobs: { job: string; who: string }[];
   image: string; unfinished: boolean;
 }
+// A line of Manus. scene: a scene's number, counted from 1 (only on a scene line). note and mark: Regissørens kopi's pencil.
+export interface Line { type: keyof typeof LINES; text: string; scene: number; note: string; mark: keyof typeof MARKS; unfinished: boolean }
+// A subtitle in Manus's look Undertekster: a line said, the scene's number and a made-up timecode as a film's subtitle file has
+// them, and the photo behind it (its place among the part's photos; -1 with none, black)
+export interface Subtitle { text: string; tc: string; photo: number }
+// Hva du får prøve: a job (learn: what you learn, one per line in the form) or a piece of gear (count: 0 when not typed)
+export interface Role { name: string; what: string; learn: string[]; unfinished: boolean }
+export interface Gear { name: string; count: number; note: string; unfinished: boolean }
+export type Film = (typeof filmer)[number];
 // Someone in Hvem leder kurset: from the team on Om oss (member: their portrait and face are used) or a guest with a photo of their own
 export interface Person {
   name: string; first: string; job: string; line: string; member: boolean;
@@ -165,6 +191,9 @@ export type Part = Shared & (
   | { kind: 'ticker'; words: string[]; scale: keyof typeof SPRAY.scale.choices }
   | { kind: 'countdown'; look: Look<'countdown'>; to: keyof typeof OWN.countdown.to.choices; target: Target | null }
   | { kind: 'side'; side: keyof typeof OWN.side.side.choices; image: string; alt: string; focus?: Focus; paragraphs: string[] }
+  | { kind: 'script'; look: Look<'script'>; lines: Line[]; note: string; photos: { image: string; focus?: Focus }[]; subtitles: Subtitle[] }
+  | { kind: 'crew'; look: Look<'crew'>; roles: Role[]; gear: Gear[]; text: string }
+  | { kind: 'film'; look: Look<'film'>; film: Film | null }
 );
 
 function view(kind: Kind, stored: StoredView = {}): Shared['view'] {
@@ -210,6 +239,27 @@ export function member(name: string, team: readonly Member[]) {
   return { found: hits.length === 1 ? hits[0] : undefined, several: hits.length > 1 };
 }
 
+// A film on the site, by its title or file name, whatever the capitals or spacing
+export const film = (title: string, films: readonly Film[] = filmer) => films.find(f => [f.title, f.slug].some(x => fold(x).trim() === fold(title).trim()));
+
+// Manus's subtitles: what is said, each with the "– " a subtitle starts with; a scene with nothing said gives none. A script with no
+// lines said at all shows what happens instead, in brackets. The photo behind changes with each scene, or every second line when
+// there is only one scene. The timecode (scene, hours:minutes:seconds:frames) only has to look right: it moves on with every line.
+export function subtitles(lines: Line[], photos: number): Subtitle[] {
+  const said = lines.some(l => l.type === 'dialogue'), scenes = lines.filter(l => l.type === 'scene').length;
+  let scene = 1;   // the scene a line is in: the last scene line above it (1 before the first)
+  return lines.flatMap(l => {
+    if (l.type === 'scene') scene = l.scene;
+    return !l.unfinished && l.type === (said ? 'dialogue' : 'action') ? [{ text: said ? `– ${l.text}` : `(${l.text})`, scene }] : [];
+  }).map(({ text, scene }, j) => {
+    const s = 4 + (scene - 1) * 157 + j * 3.4, two = (n: number) => String(Math.floor(n)).padStart(2, '0');
+    return {
+      text, tc: `SC ${scene} · ${two(s / 3600)}:${two(s / 60 % 60)}:${two(s % 60)}:${two((j * 7 + 12) % 25)}`,
+      photo: photos ? (scenes > 1 ? scene - 1 : Math.floor(j / 2)) % photos : -1,
+    };
+  });
+}
+
 // stored: the list as the form saved it. parts: what is shown ("Vis på siden": Vises), the unfinished ones included, marked;
 // the page /kurs/ shows leaves those out (Parts.astro). notes: for the hidden pages, in Norwegian. images: every picture the
 // shown parts name, so the hidden pages can say which are missing instead of stopping the build. team: the people on Om oss.
@@ -227,7 +277,7 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
     const empty = (why = 'tom') => notes.push(`${named}: ${why}, vises ikke.`);
 
     // Fields outside a list: one placeholder holds back the whole part
-    const left = [raw.label, raw.title, raw.text, raw.by, raw.call?.note, raw.credits?.small, raw.credits?.big, raw.door?.alt, raw.alt, raw.time]
+    const left = [raw.label, raw.title, raw.text, raw.by, raw.call?.note, raw.credits?.small, raw.credits?.big, raw.door?.alt, raw.alt, raw.time, raw.copy?.note]
       .map(startingWords).find(Boolean), marked = !!left;
     const shared: Shared = {
       n, label: clean(raw.label), title: { lines, longest: longest(lines) },
@@ -323,6 +373,36 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
         images.push(image);
         if (!alt) problems.push([`part ${n} (side by side): the photo has no description`, `${named}: bildet mangler beskrivelse`]);
       }
+    } else if (kind === 'script') {
+      let scene = 0;
+      const lines = list<StoredLine>(raw.lines).map((l): Line => {
+        const type = pick(l.type, keys(LINES));
+        return { type, text: clean(l.text), scene: type === 'scene' ? ++scene : 0, note: clean(l.note), mark: pick(l.mark, keys(MARKS)),
+          unfinished: isPlaceholder(l.text) || isPlaceholder(l.note) };
+      }).filter(l => l.text);
+      if (!lines.length) return empty('ingen linjer');
+      const photos = list<{ image?: string; focus?: Focus }>(raw.subtitles?.photos).map(p => ({ image: clean(p.image), ...(p.focus ? { focus: p.focus } : {}) }))
+        .filter(p => p.image);
+      photos.forEach(p => images.push(p.image));
+      part = { ...shared, kind, look: look(kind, raw.look), lines, note: clean(raw.copy?.note), photos, subtitles: subtitles(lines, photos.length) };
+      if (part.look === 'subtitles' && !part.subtitles.length) notes.push(`${named}: ingen replikker eller handling å vise som undertekster.`);
+    } else if (kind === 'crew') {
+      const roles = list<StoredRole>(raw.roles).map(r => ({
+        name: clean(r.name), what: clean(r.what), learn: clean(r.learn).split('\n').map(x => x.trim()).filter(Boolean),
+        unfinished: [r.name, r.what, r.learn].some(isPlaceholder),
+      })).filter(r => r.name);
+      const gear = list<StoredGear>(raw.gear).map(g => ({
+        name: clean(g.name), count: Number.isInteger(g.count) && g.count! > 0 ? g.count! : 0, note: clean(g.note), unfinished: [g.name, g.note].some(isPlaceholder),
+      })).filter(g => g.name);
+      part = { ...shared, kind, look: look(kind, raw.look), roles, gear, text: clean(raw.text) };
+      if ((GEAR_LOOKS as readonly string[]).includes(part.look) ? !gear.length : !roles.length) return empty((GEAR_LOOKS as readonly string[]).includes(part.look) ? 'ingen ting på lista' : 'ingen jobber');
+    } else if (kind === 'film') {
+      const found = film(lines.join(' '));
+      part = { ...shared, kind, look: look(kind, raw.look), film: found ?? null };
+      if (!found && !marked) {
+        Object.assign(part, { unfinished: true, wait: 'finner ikke filmen' });
+        notes.push(`${named}: ingen film på nettsiden heter det, så den vises ikke. Filmene: ${filmer.map(f => f.title).join(', ')}.`);
+      }
     } else {
       const image = clean(raw.door?.image);
       if (image) images.push(image);
@@ -333,7 +413,9 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
     // In a list only the unfinished items wait; a list with nothing finished has nothing to show yet, so the whole part waits
     const [items, one, many]: [{ unfinished: boolean }[], string, string] = part.kind === 'faq' ? [part.items, 'spørsmål', 'spørsmål']
       : part.kind === 'photos' ? [part.photos, 'bilde', 'bilder'] : part.kind === 'programme' ? [part.days, 'dag', 'dager']
-      : part.kind === 'people' ? [part.people, 'person', 'personer'] : [[], '', ''];
+      : part.kind === 'people' ? [part.people, 'person', 'personer'] : part.kind === 'script' ? [part.lines, 'linje', 'linjer']
+      : part.kind === 'crew' ? (GEAR_LOOKS as readonly string[]).includes(part.look) ? [part.gear, 'ting', 'ting'] : [part.roles, 'jobb', 'jobber']
+      : [[], '', ''];
     const done = items.filter(x => !x.unfinished).length;
     if (done < items.length) notes.push(`${named}: ${items.length - done} av ${items.length} ${items.length === 1 ? one : many} vises ikke før hjelpeteksten er byttet ut.`);
     if (items.length && !done) part.unfinished = true;
@@ -349,12 +431,18 @@ export const shownOn = (parts: Part[], preview: boolean) => preview ? parts : pa
 
 // The fonts a page's parts need beyond its own: a look that needs a font gets it only on the pages that use that look
 // (astro.config.mjs). Spraytekst: spray letters, or stencil letters for Sjablong; Castingbilder: handwriting; Dagsplan: a typewriter;
-// Tittelkort, Sprayet: spray letters.
-export const fonts = (parts: Part[]) => new Set(parts.flatMap(p =>
-  p.kind === 'spray' ? [p.look === 'stencil' ? '--stencil' : '--spray'] as const
-  : p.kind === 'title' && p.look === 'spray' ? ['--spray'] as const
-  : p.kind === 'people' && p.look === 'casting' ? ['--hand'] as const
-  : p.kind === 'programme' && p.look === 'call' ? ['--type'] as const : []));
+// Tittelkort, Sprayet: spray letters. Manus: a typewriter, and the director's pencil in Regissørens kopi (handwriting); Undertekster
+// none. Hva du får prøve: Crewpass, stencil; Utstyrsliste, a typewriter and handwriting; Gaffateip, a marker pen and stencil.
+// Film fra oss, VHS: a video recorder's screen letters.
+type FontVar = '--stencil' | '--spray' | '--hand' | '--type' | '--marker' | '--vcr';
+export const fonts = (parts: Part[]) => new Set<FontVar>(parts.flatMap((p): FontVar[] =>
+  p.kind === 'spray' ? [p.look === 'stencil' ? '--stencil' : '--spray']
+  : p.kind === 'title' && p.look === 'spray' ? ['--spray']
+  : p.kind === 'people' && p.look === 'casting' ? ['--hand']
+  : p.kind === 'programme' && p.look === 'call' ? ['--type']
+  : p.kind === 'script' ? p.look === 'subtitles' ? [] : p.look === 'copy' ? ['--type', '--hand'] : ['--type']
+  : p.kind === 'crew' ? { roles: [], passes: ['--stencil'], list: ['--type', '--hand'], tape: ['--marker', '--stencil'] }[p.look] as FontVar[]
+  : p.kind === 'film' && p.look === 'vhs' ? ['--vcr'] : []));
 
 // Does the page need the spray paint (SprayFilter.astro)? Spraytekst, and Tittelkort's look Sprayet.
 export const sprayed = (parts: Part[]) => parts.some(p => p.kind === 'spray' || p.kind === 'title' && p.look === 'spray');
