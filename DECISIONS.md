@@ -2,6 +2,22 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-12-02: the sign-up form for a course
+
+Christopher, 2026-12-02: "Generic course page (i.e. no active course) should link to current bli med (i.e. short form). Active courses should link to the official sign up form, which can be sent to rawad, printed out, and then finalized in office when the youth arrives (e.g. for the course)." Then, to three questions: sent to post@filmlabung.no; for anyone under 15 a guardian signs the photo consent on the printout ("yes"); built now, before K3's batch 4 ("just do it now"). The official form is the full form from the mockup, kept as it is (decided 2026-11-15). Built by Claude the same day, on the branch `pamelding`; the rest below is Claude's, settled while building.
+
+| Decision | Why |
+|---|---|
+| The form sends itself through the site's own server code, the same way as the short form, instead of opening the visitor's e-mail app as the mockup did | The e-mail app does nothing on a device without one set up: Christopher saw it on the hidden course page the same day ("goes nowhere"), as with the short form on 2026-11-24 |
+| The fields, the guidelines and the photo question are the mockup's, word for word; the messages too, except the e-mail address example (the short form's) | Kept as it is (2026-11-15) |
+| The tick covers the guidelines shown in the form; "reglement for utleie" and "branninstruks" are read and signed at the office | The two documents aren't online (the mockup's links went nowhere), and nobody should tick that they have read what they can't open. With the documents as files, the tick can name them again |
+| Under 18 (as the paper form has it), a guardian's name, phone and tick are needed; the server checks it too, and a guardian's details are dropped for anyone 18 or over | The paper form's rule. Without scripts the browser can't know the age, so the server must; collect only what is needed |
+| The e-mail prints only what applies, with lines to sign: the young person, a guardian under 18, a guardian for photos and film under 15, and whoever takes it in | It is printed and finished at the office (Christopher). The photo consent under 15 is signed there (Christopher's "yes") |
+| `/kurs/pamelding/` exists only while the course can be joined; a hidden copy is always built, and a send from it is marked TEST | As with the course page: the checks test the form at every save, and it can be tried before a course is published, without a test looking like a real sign-up |
+| "Sett meg på venteliste" uses the same form, marked as the waiting list | Whoever gets a freed place needs the same details |
+| The Personvern page gets lines for the form (marked yellow, the page a draft), and the branch waits for Rawad's OK before it is merged | As with the short form (2026-11-24): the page must say what is collected before the form can be reached |
+| The server code's two forms share one table and one route through the checks (origin, limit, size, trap) | One way of handling a form, not two |
+
 ## 2026-12-02: the templates and the guided page between courses (Kurs module K3, batch 3)
 
 Built by Claude on 2 December, on the branch `k3-3-maler`, after Christopher's "start batch 3", following the plan's design for the templates (KURS_PLAN, "K3, the plan", approved 2026-12-01). Which templates, their names and their words are Claude's proposal, as the plan asks: Christopher and Bilge decide, and changing them is a matter of editing their files.
