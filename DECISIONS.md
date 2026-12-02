@@ -31,6 +31,7 @@ Christopher, 2026-12-02 evening: "execute filmlabung batch 4" (the second half, 
 | VHS: the sleeve says PAL, the year and the kind of film, not the length | filmer.json has no length, and a made-up one would be wrong |
 | Two new fonts, each only on pages that use the look: Permanent Marker (Gaffateip, 30 kB) and VT323 (VHS, 18 kB) | As the preview. The catalogue page, which uses every font, is now at 294 of its 300 kB first-screen limit: a further font needs that page lightened first (e.g. its parts drawn only when near the screen) |
 | Templates are unchanged | As for the first half |
+| Blyantmerke is optional (empty = Ingen), and a test checks that no starting item in a form lacks a required field | Found in Christopher's editing-tool test: the starting lines had no Blyantmerke, so the tool marked many boxes red; "will certainly be confusing to Bilge" |
 
 ## 2026-12-02: the course page's parts, batch 4, first half (Kurs module K3: Tittelkort, Løpebånd, Nedtelling, Side om side)
 
