@@ -4,6 +4,8 @@ The website for FilmLab Ung, a free film programme for young people (13–20) at
 
 Built with [Astro](https://astro.build): every page is plain HTML made once when the site is built. Hosted on Cloudflare Workers: static files, plus one small piece of server code that sends the short form and the notice (`worker/index.ts`, "The short form" and "The notice" below).
 
+The site was built with Claude Code (Anthropic's AI coding tool). Why things are as they are: [DECISIONS.md](DECISIONS.md).
+
 ## Run it
 
 Needs Node 22.23.4 or newer.

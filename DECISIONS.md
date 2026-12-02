@@ -1,10 +1,20 @@
 # Decision log
 
-Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
+Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
+
+## 2026-12-02: the notes and docs as a log
+
+Decided by Christopher, 2026-12-02, to be done once the course page's parts were built.
+
+| Decision | Why |
+|---|---|
+| This file and the README are a to-the-point log: one entry per decision or change, with its reason, and whose call it was where it matters; no chat quotes unless the exact words matter | They are read by whoever looks after the site next; the reasons matter to them, not the conversation that led to them |
+| The commit history is left as it is | The repository is shared, and the editing tool saves to it: rewriting history would break the tool's copies and look like hiding |
+| The README says the site was built with Claude Code | So the next person knows how it was made |
 
 ## 2026-12-02: the course page's parts are drawn only when near the screen
 
-Christopher, 2026-12-02, after asking whether the looks together are "a recipe for disaster": option A ("philosophically" the phone/PC weight thinking already on the site), no weight tracker for Bilge ("it would only serve to confuse"). Built by Claude on the branch `vekt-deler`.
+Decided by Christopher, 2026-12-02, after asking whether many looks on one page could pass the weight limit: draw the parts only when near the screen (the option tried and measured), and no weight readout for editors. Built by Claude on the branch `vekt-deler`.
 
 | Decision | Why |
 |---|---|
@@ -15,7 +25,7 @@ Christopher, 2026-12-02, after asking whether the looks together are "a recipe f
 
 ## 2026-12-02: the course page's parts, batch 4, second half (Kurs module K3: Manus, Hva du får prøve, Film fra oss)
 
-Christopher, 2026-12-02 evening: "execute filmlabung batch 4" (the second half, as BUILD_START had it next). Built by Claude on the branch `k3-4-deler-2`, up to the editing-tool test, which is Christopher's. Everything below is Claude's, settled while building, as the plan asks.
+Built by Claude on the branch `k3-4-deler-2` on Christopher's go, 2026-12-02; the editing-tool test was his. The calls below are Claude's, made while building, as the plan asks.
 
 | Decision | Why |
 |---|---|
@@ -42,11 +52,11 @@ Christopher, 2026-12-02 evening: "execute filmlabung batch 4" (the second half, 
 | VHS: the sleeve says PAL, the year and the kind of film, not the length | filmer.json has no length, and a made-up one would be wrong |
 | Two new fonts, each only on pages that use the look: Permanent Marker (Gaffateip, 30 kB) and VT323 (VHS, 18 kB) | As the preview. The catalogue page, which uses every font, is now at 294 of its 300 kB first-screen limit: a further font needs that page lightened first (e.g. its parts drawn only when near the screen) |
 | Templates are unchanged | As for the first half |
-| Blyantmerke is optional (empty = Ingen), and a test checks that no starting item in a form lacks a required field | Found in Christopher's editing-tool test: the starting lines had no Blyantmerke, so the tool marked many boxes red; "will certainly be confusing to Bilge" |
+| Blyantmerke is optional (empty = Ingen), and a test checks that no starting item in a form lacks a required field | Found in Christopher's editing-tool test: the starting lines had no Blyantmerke, so the tool marked many boxes red; it would confuse Bilge (Christopher) |
 
 ## 2026-12-02: the course page's parts, batch 4, first half (Kurs module K3: Tittelkort, Løpebånd, Nedtelling, Side om side)
 
-Christopher, 2026-12-02 evening: "filmlabung batch 4, go". Batch 4 is seven parts, "probably two sessions" (KURS_PLAN); Claude split it: these four first (no new media, little script), Manus, Hva du får prøve and Film fra oss next. Built by Claude on the branch `k3-4-deler`, up to the editing-tool test, which is Christopher's. Everything below is Claude's, settled while building, as the plan asks.
+Built by Claude on the branch `k3-4-deler` on Christopher's go, 2026-12-02; the editing-tool test was his. Batch 4 (seven parts) was split by Claude: these four first (no new media, little script); Manus, Hva du får prøve and Film fra oss next. The calls below are Claude's, made while building, as the plan asks.
 
 | Decision | Why |
 |---|---|
@@ -63,19 +73,19 @@ Christopher, 2026-12-02 evening: "filmlabung batch 4, go". Batch 4 is seven part
 | Side om side starts without a photo and waits until one is chosen; the hidden page shows an empty frame where it goes. A photo needs a description (the form requires it; a hand edit without one stops the build only in the page `/kurs/` shows, as for Bilder) | Photos are chosen with the team, never guessed, so no starting photo. A part with an empty frame would look broken to visitors |
 | The hidden pages' mark says what a part waits for ("velg et bilde", "ingen dato å telle ned til"), not always "bytt ut teksten i [klammer]" | The bracket rule's words would be wrong for these |
 | Templates are unchanged | Christopher and Bilge react to the three templates first (BUILD_START); batch 4's parts may join them after that |
-| The starting words decide what waits, not the brackets: a field waits while it holds one of the starting texts (`STARTING`), with or without brackets; anything else is written, and the page takes the brackets off. Replaces batch 2's "any square bracket holds a field back" | Found in Christopher's editing-tool test of batch 4: he typed his words inside the brackets ("[Bling bling blaow]"), so nothing showed; Bilge would likely do the same. He asked whether brackets could be made undeletable or warn when deleted: the tool can do neither, and locked brackets would keep text off the page for good. He then asked about hiding anything in brackets instead: Claude advised against it (his words typed inside would vanish silently, and half-written parts would go live, against his rule for questions). Christopher: "ok" to the starting-words rule. Cost: brackets can't be used as private notes ("[fiks senere]" shows as "fiks senere"); a new starting text must be added to the list, which a test enforces |
+| The starting words decide what waits, not the brackets: a field waits while it holds one of the starting texts (`STARTING`), with or without brackets; anything else is written, and the page takes the brackets off. Replaces batch 2's "any square bracket holds a field back" | Found in Christopher's editing-tool test of batch 4: words typed inside the brackets stayed off the page, and Bilge would likely do the same. The tool can't lock brackets or warn when they are deleted, and locked brackets would keep text off the page for good; hiding anything in brackets was advised against (words typed inside would vanish silently, and half-written parts would go live, against the rule for questions). Approved by Christopher. Cost: brackets can't be used as private notes ("[fiks senere]" shows as "fiks senere"); a new starting text must be added to the list, which a test enforces |
 
 ## 2026-12-02: the sign-up form for a course
 
-Christopher, 2026-12-02: "Generic course page (i.e. no active course) should link to current bli med (i.e. short form). Active courses should link to the official sign up form, which can be sent to rawad, printed out, and then finalized in office when the youth arrives (e.g. for the course)." Then, to three questions: sent to post@filmlabung.no; for anyone under 15 a guardian signs the photo consent on the printout ("yes"); built now, before K3's batch 4 ("just do it now"). The official form is the full form from the mockup, kept as it is (decided 2026-11-15). Built by Claude the same day, on the branch `pamelding`; the rest below is Claude's, settled while building.
+Decided by Christopher, 2026-12-02: with no course, the page leads to the short form ("Bli med"); a course leads to the official sign-up form, which goes to post@filmlabung.no, is printed, and is finished at the office when the young person arrives. For anyone under 15 a guardian signs the photo consent on the printout. Built before K3's batch 4, at his request. The official form is the full form from the mockup, kept as it is (decided 2026-11-15). Built by Claude the same day, on the branch `pamelding`; the rest below is Claude's, settled while building.
 
 | Decision | Why |
 |---|---|
-| The form sends itself through the site's own server code, the same way as the short form, instead of opening the visitor's e-mail app as the mockup did | The e-mail app does nothing on a device without one set up: Christopher saw it on the hidden course page the same day ("goes nowhere"), as with the short form on 2026-11-24 |
+| The form sends itself through the site's own server code, the same way as the short form, instead of opening the visitor's e-mail app as the mockup did | The e-mail app does nothing on a device without one set up: Christopher found the button did nothing on the hidden course page the same day, as with the short form on 2026-11-24 |
 | The fields, the guidelines and the photo question are the mockup's, word for word; the messages too, except the e-mail address example (the short form's) | Kept as it is (2026-11-15) |
 | The tick covers the guidelines shown in the form; "reglement for utleie" and "branninstruks" are read and signed at the office | The two documents aren't online (the mockup's links went nowhere), and nobody should tick that they have read what they can't open. With the documents as files, the tick can name them again |
 | Under 18 (as the paper form has it), a guardian's name, phone and tick are needed; the server checks it too, and a guardian's details are dropped for anyone 18 or over | The paper form's rule. Without scripts the browser can't know the age, so the server must; collect only what is needed |
-| The e-mail prints only what applies, with lines to sign: the young person, a guardian under 18, a guardian for photos and film under 15, and whoever takes it in | It is printed and finished at the office (Christopher). The photo consent under 15 is signed there (Christopher's "yes") |
+| The e-mail prints only what applies, with lines to sign: the young person, a guardian under 18, a guardian for photos and film under 15, and whoever takes it in | It is printed and finished at the office (Christopher). The photo consent under 15 is signed there (Christopher) |
 | `/kurs/pamelding/` exists only while the course can be joined; a hidden copy is always built, and a send from it is marked TEST | As with the course page: the checks test the form at every save, and it can be tried before a course is published, without a test looking like a real sign-up |
 | "Sett meg på venteliste" uses the same form, marked as the waiting list | Whoever gets a freed place needs the same details |
 | The Personvern page gets a few lines for the form: what is collected and why, that it arrives as an e-mail that is printed, and that the e-mail is deleted once printed. Nothing about the paper at the office. Approved by Rawad 2026-12-02 (via Christopher) | The page must say what is collected before the form can be reached. Only what was already decided, so there was nothing for Rawad to fill in; the paper at the office stays the organisation's own routine ("Rawad settles consent properly with the official sign-up form", 2026-11-19) |
@@ -83,7 +93,7 @@ Christopher, 2026-12-02: "Generic course page (i.e. no active course) should lin
 
 ## 2026-12-02: the templates and the guided page between courses (Kurs module K3, batch 3)
 
-Built by Claude on 2 December, on the branch `k3-3-maler`, after Christopher's "start batch 3", following the plan's design for the templates (KURS_PLAN, "K3, the plan", approved 2026-12-01). Which templates, their names and their words are Claude's proposal, as the plan asks: Christopher and Bilge decide, and changing them is a matter of editing their files.
+Built by Claude, 2026-12-02, on the branch `k3-3-maler`, following the plan's design for the templates (KURS_PLAN, approved 2026-12-01). Which templates, their names and their words are Claude's proposal: Christopher and Bilge decide, and changing them means editing their files.
 
 | Decision | Why |
 |---|---|
@@ -97,17 +107,17 @@ Built by Claude on 2 December, on the branch `k3-3-maler`, after Christopher's "
 | Three templates: Mellom kursene (the guided page between courses), Ferieuke (a week told in full), Kort og enkelt (only what is needed) | Claude's proposal ("a couple", Christopher 2026-11-27). None picks photos (photos are chosen with the team); none uses batch 4's parts yet, which can join them then |
 | Each form offers only its own templates, listed as "<name>: <about>" | A template made for one page never lands on the other. The dialog's list and the files are checked against each other (`maler.test.ts`) |
 | Every template is checked against the form's own rules (choices offered, lengths, required fields, no unknown fields), reading `.pages.yml` with `yaml` (now a development dependency; it was already installed, through Astro) | The tool refuses to save a form whose values break its rules: a template that did would leave the editor with an English error and a form that can't be saved |
-| The guided page between courses is the template Mellom kursene, put in place once with the button's own script | The plan: one way, not two. Filled in where the site already knows (what a course is, from Hjem's five steps and "fast gruppe, egen veileder"; the facts; the way to the studio and the phone number; the short form); in brackets what only Bilge can write, a quote and three answers (Christopher, 2026-12-01: "tutorial style, but not over the top") |
+| The guided page between courses is the template Mellom kursene, put in place once with the button's own script | The plan: one way, not two. Filled in where the site already knows (what a course is, from Hjem's five steps and "fast gruppe, egen veileder"; the facts; the way to the studio and the phone number; the short form); in brackets what only Bilge can write, a quote and three answers (Christopher, 2026-12-01: a guide, but not overdone) |
 | Each template has its own hidden page, `/kurs/forhandsvisning/mal-<name>/`, on the page it is made for, with that page's own top and facts | The plan ("with the course's real name and dates"): what pressing now would give |
 | A waiting Spraytekst's note gets the same white label as other waiting parts | Seen in this batch's screenshots: the label's look reached only parts inside a frame, so a waiting Spraytekst's note was bare white text over the letters (batch 2). Its own commit, so it can be left out |
 
 ## 2026-12-02: the course page's parts, batch 2 (Kurs module K3: Fakta, Program, Hvem leder kurset, Sitat, Oppfordring, Spraytekst, Sted og oppmøte)
 
-Built by Claude the night of 1–2 December, on the branch `k3-2-deler`, through the steps every batch goes through (KURS_PLAN, "K3, the plan"), up to the editing-tool test, which is Christopher's. The calls below marked "told" were told to Christopher before the session ("all three spray looks from the preview; Hvem leder kurset = the team picked from om-oss.json, plus an optional guest with a photo of their own; Fakta from the course's own facts; Sted og oppmøte's video = the preview's copy"); the rest are Claude's, settled while building, as the plan asks.
+Built by Claude, 1–2 December, on the branch `k3-2-deler`, through the steps every batch goes through; the editing-tool test was Christopher's. Calls marked "told" were agreed with Christopher before the session (all three spray looks from the preview; Hvem leder kurset = the team from om-oss.json plus an optional guest with a photo of their own; Fakta from the course's own facts; Sted og oppmøte's video = the preview's copy); the rest are Claude's, settled while building, as the plan asks.
 
 | Decision | Why |
 |---|---|
-| Any square bracket in a field makes it a placeholder, not only a whole field in brackets; the form's help says the page can't use square brackets | Found in Christopher's editing-tool test: typing beside the starting words ("[Skriv teksten her]434") made the field count as written, so Spraytekst and Sted og oppmøte would have shown the brackets to visitors, unmarked on the hidden page. Christopher: "ok" to Claude's proposal. Cost: real text can't use square brackets, which a course page hardly needs; the help line says so. No e-mail when a save leaves parts waiting (discussed: it would fire for every half-written draft); the hidden page lists them |
+| Any square bracket in a field makes it a placeholder, not only a whole field in brackets; the form's help says the page can't use square brackets | Found in Christopher's editing-tool test: typing beside the starting words ("[Skriv teksten her]434") made the field count as written, so Spraytekst and Sted og oppmøte would have shown the brackets to visitors, unmarked on the hidden page. Claude's proposal, approved by Christopher. Cost: real text can't use square brackets, which a course page hardly needs; the help line says so. No e-mail when a save leaves parts waiting (discussed: it would fire for every half-written draft); the hidden page lists them |
 | Fakta, Oppfordring and Sted og oppmøte show what the course form already holds: the facts, the sign-up (button and line) and the place. The parts get the page they are on | Typed once (told, for Fakta). A course whose seats or deadline change can't disagree with itself |
 | Fakta's "5 dager" counts the days from the first to the last, both included | How the rest of the site already treats a course (Kalender shows every day between); a course meeting once a week would need its own form |
 | Store tall shows only facts with a number; "Gratis" is "0 kroner", as in the preview. With no number to show, the labels | A word like "Ungdom" has no place in a big-number look |
@@ -133,7 +143,7 @@ Tried before the tool test: 50 unit tests (6 new) and 50 checks on the Mac; the 
 
 ## 2026-12-01: the course page's parts, batch 1 (Kurs module K3: the frame, the catalogue page, Tekst, Spørsmål og svar, Bilder)
 
-Christopher, 2026-12-01: "i want everything for k3 built. but i want it organized carefully, elegantly, and inuitively, with the templatic nature seemlessly weaved in." He approved the plan ("ok": KURS_PLAN, "K3, the plan"): the frame set once, in this batch, then every batch through the same steps. What the plan left open is Claude's, settled while building, as the plan asked.
+Decided by Christopher, 2026-12-01: all of K3 is built, organised carefully, with the templates woven in, following the plan he approved (the frame set once, in this batch; then every batch through the same steps). What the plan left open is Claude's, settled while building.
 
 | Decision | Why |
 |---|---|
@@ -141,7 +151,7 @@ Christopher, 2026-12-01: "i want everything for k3 built. but i want it organize
 | Every part's form in the same order: Vis på siden, Utseende, the words and photos, then the switches grouped as "Visning" | The plan's "oversiktlig" form: the same place for the same thing in every kind, the switches out of the way at the end |
 | Folded, a part reads "3. Vises · Lurer du på noe?", the tool's tag naming its kind. "Vis på siden" stores the words Vises and Skjult, the one Norwegian value in the content files | The tool prints stored values in the folded line as they are; a true/false switch would print "true". Vises or Skjult comes first, because a phone's narrow form cuts the end of the line off |
 | A placeholder is a whole field in square brackets | The plan's suggestion, kept: no real words can be mistaken for one ("Skriv til oss her" could be a real button text). Tested. CHANGED 2026-12-02: any square bracket in a field (batch 2, below) |
-| Christopher's rule ("a question whose answer still says Skriv svaret her never goes live, neither the question nor the answer") applied to every list; outside a list a placeholder holds back the whole part; a list with nothing finished holds back the part | Claude's reading in the plan, built. The hidden pages show the waiting parts and items marked "Vises ikke ennå", and list them under the strip, numbered as in the form |
+| Christopher's rule (a question whose answer still says Skriv svaret her never goes live, neither the question nor the answer) applied to every list; outside a list a placeholder holds back the whole part; a list with nothing finished holds back the part | Claude's reading in the plan, built. The hidden pages show the waiting parts and items marked "Vises ikke ennå", and list them under the strip, numbered as in the form |
 | New parts start with words in brackets (Tekst's headline and text, Bilder's headline), and Spørsmål og svar with Claude's three example questions and "[Skriv svaret her]" | A part added and forgotten never reaches visitors half-written, and the brackets say what to write. The three questions are the ones from 2026-12-01 |
 | Starting items go in a field's own `default`, not in `list.default` | The plan said `list.default`, but Pages CMS 3.0's rules allow only min, max and collapsible under `list`, so the whole file would be marked invalid; its code reads `default` too |
 | Each kind takes the switches the preview's table gave it (`KINDS[…].view` in `deler.ts`); a switch it doesn't take keeps its standard | The form shows only those; the code agrees, so a stray value from a hand edit can't change a part |
@@ -169,15 +179,15 @@ Tried in the real editing tool on the branch (Christopher, 2026-12-01): a part o
 
 ## 2026-12-01: the course page starts switched off, and the page between courses is Bilge's (K2, before it went live)
 
-Christopher, on seeing K2 on the Mac: the page for no course was "just a mirror of the kurs section on homepage, in both looks and info". His answer the same day: "we just build a nice generic and make it fully editable for bilge, she can design the generic as a sort of tutorial", and "until she publishes the website will stay as is, where clicking kurs scrolls to kurs on hjem. Then, when she publishes, the isolated page goes active and is linked in the menu."
+Decided by Christopher, 2026-12-01, on seeing K2: the page for no course copied Hjem's Kurs section, so it becomes a fully editable course page of its own that Bilge designs, starting from a guided example. Until it is published the site stays as it was (Kurs in the menu scrolls to Kurs on Hjem); once published, the page goes live and the menu links to it.
 
 | Decision | Why |
 |---|---|
-| A switch of its own, "Kurssiden: hva vises", with three positions: Ingenting ennå, Siden mellom kursene, Kurset. It starts on Ingenting ennå | Christopher's words above; the three positions are Claude's (his answer: "yeah") |
+| A switch of its own, "Kurssiden: hva vises", with three positions: Ingenting ennå, Siden mellom kursene, Kurset. It starts on Ingenting ennå | Christopher's decision above; the three positions are Claude's, approved by him |
 | With Ingenting ennå, `/kurs/` is not built at all and the menu's "Kurs" leads to Hjem's Kurs section | The site stays as it is until an editor publishes. Checked: every built page's words and links are the same as the live site's |
 | The page between courses is a course page of its own, with its own form and the course's building blocks (four first screens, colour, heading style; the sections in K3). The fixed "Neste kurs fremkalles" page and its darkroom band are gone | It copied Hjem's Kurs section. Bilge designs this page herself; when a course ends, the switch goes back to it, still as she left it |
 | Its first version: Kinoskilt with "Kommer snart" over "Neste kurs", the site's own description as the short line, the facts the site already states (Gratis, 13–20 år, Kulturkammeret), the button to the short form and Åpent studio's days | Claude's choices, a start for her to change. Kinoskilt so it looks like neither Hjem's poster nor the course page, which starts on Filmplakat |
-| Both pages can always be seen at hidden addresses, whatever the switch says; `/kurs/forhandsvisning/` says what `/kurs/` shows and leads to both. No Kladd position any more | She can prepare either page at any time; the switch only says what everyone sees (proposed by Claude, "yeah" from Christopher) |
+| Both pages can always be seen at hidden addresses, whatever the switch says; `/kurs/forhandsvisning/` says what `/kurs/` shows and leads to both. No Kladd position any more | She can prepare either page at any time; the switch only says what everyone sees (proposed by Claude, approved by Christopher) |
 | A mistake on a hidden page is listed there, in Norwegian; only the page `/kurs/` shows stops the build | The hidden pages are built and checked at every save, so a draft must never stop someone else's change from going live |
 | The two forms share their top and look through components in `.pages.yml` (`toppen`, `utseende`) | One definition, so the two forms can't drift apart. Pages CMS expands components inside components (its code, read 2026-12-01) |
 | `/kurs/` is `src/pages/kurs/[...rest].astro` | Only an address with a part of its own can leave its page out of the build (an empty `getStaticPaths`). A page that answers "not found" instead is still listed in the sitemap |
@@ -188,16 +198,16 @@ Tried before it went in: the site built with each of the three positions and all
 
 Parts of this were changed on 2026-12-01, before it went live; those rows are marked.
 
-Built from the course page preview (K1), which Christopher approved ("looks great") and Bilge saw ("she loves it", per Christopher). His wrap the same day: "no questions just build on next session. more options for her to play with is better."
+Built from the course page preview (K1), approved by Christopher; Bilge saw it and liked it. Christopher asked for it to be built without further questions, with more options for Bilge rather than fewer.
 
 | Decision | Why |
 |---|---|
 | (Replaced 2026-12-01.) `/kurs/` always exists: the course page when one is published, otherwise "Neste kurs fremkalles" | Christopher, 2026-11-24: no course is a real page, not a hidden one. The menu's "Kurs" now leads there instead of to Hjem's Kurs section |
 | (Replaced 2026-12-01.) One switch in the course form with three positions: Ingen kurs, Kladd, Publisert. Kladd shows the course page only at `/kurs/forhandsvisning/` | The draft switch Christopher confirmed on 2026-11-24: a sandbox Bilge can work in for days while visitors see nothing. The hidden address is out of the menu and the sitemap and asks search engines to stay away |
 | (Replaced 2026-12-01.) With Ingen kurs, the hidden address shows a note saying how to make a draft, not "not found" | Whoever opens a saved link to it learns what to do instead of meeting an error |
-| All four first screens from the preview: Filmplakat, Kinoskilt, Ramme, Flyer. The page opens on Filmplakat | Christopher's "more options for her to play with is better". Filmplakat and Kinoskilt were made for his note that v1's top looked too much like Hjem's poster |
+| All four first screens from the preview: Filmplakat, Kinoskilt, Ramme, Flyer. The page opens on Filmplakat | More options for Bilge to try (Christopher). Filmplakat and Kinoskilt were made for his note that v1's top looked too much like Hjem's poster |
 | Kinoskilt fills the first screen, the sign in the middle (in the preview it was only as tall as the sign) | Without sections under it yet, the footer showed right under the sign. Claude's choice; easy to undo |
-| The course colour runs through the course page (buttons, headline colour, details); the buttons keep their shape; header and footer stay orange | Christopher's note on v1 ("if the course color changes, shouldnt the rest of the site kurs page follow suit? buttons and all?"), shown in v2 |
+| The course colour runs through the course page (buttons, headline colour, details); the buttons keep their shape; header and footer stay orange | Christopher's note on v1: when the course colour changes, the rest of the course page should follow, buttons included; shown in v2 |
 | Five colours, two extra heading styles. No free colours, sizes or fonts | The guard rails approved with the plan: Bilge combines looks that were tried on phones; she can't make text unreadable or break the layout |
 | The name shrinks to fit its longest word; the form takes at most 22 characters | The guard rail "a title too long for a phone". Tried with "Dokumentarfilmkurs" in every look and style |
 | A flyer is always shown whole and in colour; photos are black and white | A flyer's words must not be cut, and it is the file she prints from. Photos follow the site's rule |
@@ -205,7 +215,7 @@ Built from the course page preview (K1), which Christopher approved ("looks grea
 | While a course is published and its sign-up open or full, Hjem's Kurs section, the top film's button and "Bli med" lead to `/kurs/`. With sign-up closed they lead where they do without a course; the menu always leads to `/kurs/` (the menu part replaced 2026-12-01) | The plan's "pointing to the course page while a course is published"; a closed course has nothing to sign up for, so "Bli med" goes back to the short form |
 | The published course joins Kalender and Hjem's tickets by itself, its row and ticket leading to the course page | Christopher, 2026-11-24: the calendars are linked, the dates entered once |
 | The scripts in the browser get the course as data in the page, never from the course form | A draft must not reach every visitor's downloads, and the course form will grow with the sections |
-| Sign-up is still an e-mail to post@ with the course in the subject; "Stengt" leads to the short form | Sign-up is not settled (Christopher, 2026-11-24: "Don't worry about it now") |
+| Sign-up is still an e-mail to post@ with the course in the subject; "Stengt" leads to the short form | Sign-up was not settled yet (Christopher, 2026-11-24); settled 2026-12-02 ("the sign-up form for a course", above) |
 | A mistake that would break the page stops the build, naming the field | The guard rail "the form refuses what would break the page", for what the editing tool can't check itself (the last day before the first) |
 | The drying line of course steps moved into `Prints.astro`, served as AVIF | The page for no course showed it just under the first screen, so phones fetched it at once: that page weighed 290 of 300 kB, then 208. Since 2026-12-01 only Hjem shows it, still half the weight |
 | The form holds the preview's example course (Vinterkurs 2027, invented dates and numbers) | A filled-in form to start from; nothing of it shows until the switch says Kurset (since 2026-12-01) |
@@ -507,7 +517,7 @@ The films looked blocky and soft. Measured: the web copies had 10–25 times les
 
 ## Limits we hold ourselves to
 
-- Every page on a phone, before scrolling, not counting film: at most 300 kB as sent. Today (2026-11-17): Hjem 165 kB, Om oss 276 kB, the other pages 65–86 kB. Held by `npm run check`. On 2026-11-27: Hjem 203 kB, Om oss 282 kB, Kurs without a course 208 kB, the course page (Filmplakat, spray letters) 142 kB.
+- Every page on a phone, before scrolling, not counting film: at most 300 kB as sent. Held by `npm run check`. On 2026-12-02: Hjem 205 kB, Om oss 284 kB, the course pages 120–175 kB (their parts are drawn only when near the screen, so a look's font waits until then), the other pages 68–89 kB.
 - Every page works with the keyboard alone and shows a clear focus outline.
 - Motion is switched off for visitors who ask their device to reduce it.
-- No film file is downloaded before the visitor scrolls to it. Silent loops: at most 2.5 MB upright, 5 MB wide (raised 2026-11-17; see "Film quality").
+- No film file is downloaded before the visitor scrolls to it. Silent loops: at most 2.5 MB upright, 5 MB wide (raised 2026-11-17; see "Film quality"), 1.5 MB for the small loops Film fra oss plays on phones.
