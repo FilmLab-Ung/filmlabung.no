@@ -183,6 +183,9 @@ components:
       - { name: ticker, component: del-lopebaand }
       - { name: countdown, component: del-nedtelling }
       - { name: side, component: del-side-om-side }
+      - { name: script, component: del-manus }
+      - { name: crew, component: del-hva-du-far-prove }
+      - { name: film, component: del-film-fra-oss }
 
   del-tekst:
     label: Tekst
@@ -867,6 +870,239 @@ components:
             - { value: left, label: "Til venstre" }
             - { value: right, label: "Til høyre" }
       - { name: view, component: visning-med-foto }
+
+  # Manus has no headline, only the small line above the page, which it keeps in "title" so the folded list can print it.
+  # Its starting lines are all words in brackets, so a new Manus waits until something is written.
+  del-manus:
+    label: Manus
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Kurset fortalt som en scene i et filmmanus. Manusside: siden slik et manus ser ut. Regissørens kopi: den samme siden med blyantnotater, ring rundt og strek over (skrives under hver linje). Skrives nå: siden skriver seg selv når man blar dit. Undertekster: replikkene som teksting over bilder."
+        type: select
+        required: true
+        default: page
+        options:
+          values:
+            - { value: page, label: "Manusside" }
+            - { value: copy, label: "Regissørens kopi" }
+            - { value: typing, label: "Skrives nå" }
+            - { value: subtitles, label: "Undertekster" }
+      - name: title
+        label: Liten overskrift
+        description: "Den lille linja over manuset. Høyst 40 tegn. Kan stå tomt."
+        type: string
+        default: "Kurset som en scene"
+        options: { maxlength: 40 }
+      - name: lines
+        label: Linjene i manuset
+        description: "Én linje per rad, i rekkefølge. Velg hva slags linje det er, så settes den opp som i et ekte manus; scenene nummereres av seg selv. Et helt eksempel: filmlabung.no/kurs/forhandsvisning/alle-delene/. En linje med hjelpetekst, for eksempel [Skriv replikken her], vises ikke før den er byttet ut."
+        type: object
+        list:
+          min: 1
+          max: 40
+          collapsible:
+            collapsed: true
+            summary: "{text}"
+        default:
+          - { type: scene, text: "[Skriv hvor og når scenen skjer]" }
+          - { type: action, text: "[Skriv hva som skjer]" }
+          - { type: character, text: "[Skriv hvem som snakker]" }
+          - { type: dialogue, text: "[Skriv replikken her]" }
+        fields:
+          - name: type
+            label: Hva slags linje
+            description: "Scene: hvor og når, for eksempel Int. Studio – mandag morgen. Handling: hva som skjer. Rolle: den som snakker. Anvisning: hvordan det sies, for eksempel (nervøs). Replikk: det som sies. Overgang: for eksempel Klipp til:"
+            type: select
+            required: true
+            default: action
+            options:
+              values:
+                - { value: scene, label: "Scene" }
+                - { value: action, label: "Handling" }
+                - { value: character, label: "Rolle" }
+                - { value: parenthetical, label: "Anvisning" }
+                - { value: dialogue, label: "Replikk" }
+                - { value: transition, label: "Overgang" }
+          - name: text
+            label: Tekst
+            type: text
+            required: true
+            options: { maxlength: 300 }
+          - name: note
+            label: Blyantnotat (bare i Regissørens kopi)
+            description: "Står skrevet for hånd over linja, for eksempel mer pause her! Høyst 60 tegn. Kan stå tomt."
+            type: string
+            options: { maxlength: 60 }
+          - name: mark
+            label: Blyantmerke (bare i Regissørens kopi)
+            type: select
+            required: true
+            default: none
+            options:
+              values:
+                - { value: none, label: "Ingen" }
+                - { value: circle, label: "Ring rundt" }
+                - { value: strike, label: "Strek over" }
+      - name: copy
+        label: Bare for Regissørens kopi
+        type: object
+        fields:
+          - name: note
+            label: Blyantnotat øverst på siden
+            description: "For eksempel Regi-kopi! Ikke ta med hjem. Høyst 40 tegn. Kan stå tomt."
+            type: string
+            options: { maxlength: 40 }
+      - name: subtitles
+        label: Bare for Undertekster
+        type: object
+        fields:
+          - name: photos
+            label: Bilder bak tekstene
+            description: "Opptil seks. Bildet byttes for hver scene. Uten bilder er rammen svart, som en film før første bilde. Bildene er bare stemning, så de trenger ingen beskrivelse."
+            type: object
+            list:
+              max: 6
+              collapsible:
+                collapsed: true
+                summary: "Bilde {index}"
+            fields:
+              - name: image
+                label: Bilde
+                type: image
+                required: true
+                options:
+                  path: src/assets/kursside
+              - { name: focus, component: fokus }
+      - name: view
+        label: Visning
+        type: object
+        fields:
+          - { name: bg, component: bakgrunn }
+          - { name: bgImage, component: bildet-bak }
+          - { name: height, component: hoyde }
+          - { name: entrance, component: inngang }
+
+  # Both lists are in every look's form, so switching looks never means retyping; the look picks which one is shown
+  del-hva-du-far-prove:
+    label: Hva du får prøve
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Rollekort og Crewpass viser jobbene; Utstyrsliste og Gaffateip viser utstyret. Crewpass: passene snus når man trykker på dem. Utstyrsliste: lista på en skriveplate, som krysser seg av når man blar dit. Gaffateip: sånn filmfolk merker utstyret sitt."
+        type: select
+        required: true
+        default: roles
+        options:
+          values:
+            - { value: roles, label: "Rollekort" }
+            - { value: passes, label: "Crewpass" }
+            - { value: list, label: "Utstyrsliste" }
+            - { value: tape, label: "Gaffateip" }
+      - { name: label, component: liten-overskrift, default: "Hva du får prøve" }
+      - { name: title, component: overskrift, default: "[Skriv overskriften her]" }
+      - name: roles
+        label: Jobbene (Rollekort og Crewpass)
+        description: "Ta bort jobbene kurset ikke har, og legg til andre."
+        type: object
+        list:
+          max: 12
+          collapsible:
+            collapsed: true
+            summary: "{name}"
+        default:
+          - { name: "Regi", what: "Du bestemmer hvordan scenen skal se ut.", learn: "Hvor kameraet skal stå\nÅ gi skuespillerne beskjed" }
+          - { name: "Manus", what: "Du skriver historien og replikkene.", learn: "Å bygge opp en scene\nReplikker som høres ekte ut" }
+          - { name: "Skuespill", what: "Du står foran kameraet.", learn: "Å spille samme scene mange ganger\nÅ treffe merket på gulvet" }
+          - { name: "Foto", what: "Du velger bildet: nært, langt unna eller i bevegelse.", learn: "Utsnitt og vinkler\nLys og skarphet" }
+          - { name: "Lyd", what: "Du holder bommen og lytter på opptaket.", learn: "Å holde mikrofonen utenfor bildet\nÅ høre om opptaket er rent" }
+          - { name: "Klipp", what: "Du setter bitene sammen til en film.", learn: "Å velge den beste tagningen\nRytme, musikk og lyd" }
+        fields:
+          - name: name
+            label: Jobb
+            description: "Høyst 16 tegn: navnet står stort på kortet."
+            type: string
+            required: true
+            options: { maxlength: 16 }
+          - name: what
+            label: Hva du gjør
+            description: "Én setning. Høyst 80 tegn."
+            type: string
+            options: { maxlength: 80 }
+          - name: learn
+            label: Du lærer (bare i Crewpass)
+            description: "Står bak på passet. Én ting per rad, gjerne to eller tre. Kan stå tomt."
+            type: text
+            options: { maxlength: 140 }
+      - name: gear
+        label: Utstyret (Utstyrsliste og Gaffateip)
+        description: "Det dere låner ut. Antall kan stå tomt."
+        type: object
+        list:
+          max: 16
+          collapsible:
+            collapsed: true
+            summary: "{name}"
+        default:
+          - { name: "Kamera" }
+          - { name: "Mikrofon" }
+          - { name: "Lys" }
+          - { name: "Klippemaskin" }
+        fields:
+          - name: name
+            label: Ting
+            type: string
+            required: true
+            options: { maxlength: 30 }
+          - name: count
+            label: Antall
+            type: number
+            options: { min: 1, max: 99 }
+          - name: note
+            label: Merknad (bare i Utstyrsliste)
+            description: "Står under, for eksempel Med minnekort og batteri. Høyst 40 tegn. Kan stå tomt."
+            type: string
+            options: { maxlength: 40 }
+      - name: text
+        label: Tekst under (Utstyrsliste og Gaffateip)
+        description: "For eksempel Alt låner du av oss. Høyst 100 tegn. Kan stå tomt."
+        type: string
+        options: { maxlength: 100 }
+      - { name: view, component: visning }
+
+  # Film fra oss: one of the films in "Filmer", found by its title (src/lib/deler.ts); it has its own dark hall, so only Inngang
+  del-film-fra-oss:
+    label: Film fra oss
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "En av filmene fra nettsiden, vist på sin egen måte. Kinosal: lerretet sett fra setene; lyset i salen dempes når filmen går. VHS: en gammel TV med kassettomslaget ved siden av. Et kort utdrag uten lyd går av seg selv og kan stoppes; «Se hele filmen» spiller hele, med lyd."
+        type: select
+        required: true
+        default: cinema
+        options:
+          values:
+            - { value: cinema, label: "Kinosal" }
+            - { value: vhs, label: "VHS" }
+      - { name: label, component: liten-overskrift, default: "Laget hos oss" }
+      - name: title
+        label: Filmen
+        description: "Tittelen slik den står under Filmer, for eksempel Et fordømt liv (store eller små bokstaver spiller ingen rolle). Bildet, teksten og regi hentes derfra. En ny film på nettsiden må legges inn av den som passer på koden."
+        type: string
+        required: true
+        default: "[Skriv tittelen på filmen]"
+        options: { maxlength: 80 }
+      - name: view
+        label: Visning
+        type: object
+        fields:
+          - { name: entrance, component: inngang }
 
   # The words and switches the parts share
   vis-pa-siden:
