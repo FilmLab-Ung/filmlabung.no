@@ -8,11 +8,15 @@ const one = (part: StoredPart) => readParts([part]);
 const only = (part: StoredPart) => { const { parts } = one(part); assert.equal(parts.length, 1); return parts[0]; };
 const as = <K extends Part['kind']>(p: Part, kind: K) => { assert.equal(p.kind, kind); return p as Extract<Part, { kind: K }>; };
 
-test('a placeholder is a whole field in square brackets', () => {
+test('a placeholder is any square bracket in a field', () => {
   assert.equal(isPlaceholder('[Skriv svaret her]'), true);
   assert.equal(isPlaceholder('  [Skriv svaret her]\n'), true);
   assert.equal(isPlaceholder('Skriv til oss her'), false);   // real words that only sound like one
-  assert.equal(isPlaceholder('Se [Kalender] for datoene'), false);
+  // typed beside the starting words, or with one bracket deleted (the editing-tool test, 2026-12-02)
+  assert.equal(isPlaceholder('[Skriv teksten her]434'), true);
+  assert.equal(isPlaceholder('3[Skriv overskriften her]'), true);
+  assert.equal(isPlaceholder('Skriv teksten her]'), true);
+  assert.equal(isPlaceholder('Se [Kalender] for datoene'), true);   // the form says the page can't use them
   assert.equal(isPlaceholder(''), false);
   assert.equal(isPlaceholder(undefined), false);
 });
@@ -78,6 +82,8 @@ test('outside a list, one placeholder holds back the whole part', () => {
   assert.equal(parts[0].unfinished, true);
   assert.deepEqual(notes, ['Del 1, Tekst «[Skriv overskriften her]»: vises ikke før teksten i [klammer] er byttet ut.']);
   assert.equal(only({ _block: 'faq', label: '[Skriv en liten overskrift]', items: [{ question: 'Q?', answer: 'A.' }] }).unfinished, true);
+  assert.equal(only({ _block: 'spray', title: '[Skriv teksten her]434' }).unfinished, true);
+  assert.equal(only({ _block: 'place', text: '[Skriv når dere møtes]43' }).unfinished, true);
 });
 
 test('photos: each with its words; a photo with a placeholder waits; the pictures are listed so missing files can be named', () => {

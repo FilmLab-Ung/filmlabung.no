@@ -3,8 +3,10 @@
 // readParts tidies what the editing tool stored, fills in the standard choices, and says what may not be shown yet.
 // For the build only, like kurs.ts, which uses it. Tested in deler.test.ts.
 //
-// A placeholder is a whole field in square brackets, e.g. "[Skriv svaret her]": text that still has to be written. It is never
-// shown to visitors (Christopher, 2026-12-01). In a list (questions, photos, days, people) only that item is left out; anywhere
+// A placeholder is text in square brackets, e.g. "[Skriv svaret her]": text that still has to be written. It is never shown to
+// visitors (Christopher, 2026-12-01). Any square bracket in a field counts, not only a whole field in them: an editor who types
+// beside the starting words, "[Skriv teksten her]434", has not written it yet either (found in the editing-tool test, 2026-12-02);
+// so the form tells editors that the page can't use square brackets. In a list (questions, photos, days, people) only that item is left out; anywhere
 // else the whole part is. The hidden pages show them marked, and list them.
 //
 // Some parts show what the page itself already knows, so it is typed once, in the course form: Fakta (the facts), Oppfordring
@@ -61,7 +63,7 @@ export const pick = <T extends string>(value: string | undefined, choices: reado
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 const look = <K extends Kind>(kind: K, value?: string) => pick(value, keys(KINDS[kind].looks) as Look<K>[]);
 
-export const isPlaceholder = (s?: string) => !!s && /^\[[^\]]*\]$/.test(s.trim());
+export const isPlaceholder = (s?: string) => !!s && /[[\]]/.test(s);
 const clean = (s?: string) => typeof s === 'string' ? s.trim() : '';
 const paragraphs = (s?: string) => clean(s).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
 const longest = (lines: string[]) => Math.max(0, ...lines.flatMap(l => l.split(/\s+/)).map(w => w.length));   // in letters

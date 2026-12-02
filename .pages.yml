@@ -158,11 +158,11 @@ components:
   # share; each kind takes the set the course page preview's table gave it).
   # Folded, the list reads like a table of contents, "3. Vises · Lurer du på noe?", with a tag naming the kind. The tool prints
   # stored values as they are, so "Vis på siden" stores the words Vises and Skjult, and every kind keeps its main line in "title".
-  # A whole field in [square brackets] is a placeholder, never shown to visitors: a new part starts with some, so it waits until
+  # Text in [square brackets] is a placeholder (any bracket in a field counts), never shown to visitors: a new part starts with some, so it waits until
   # it is written. A list's starting items go in the field's own "default" (the tool refuses "default" inside "list").
   delene:
     label: Delene på siden
-    description: "Siden under toppen bygges av deler. Ny del: trykk «Add item», åpne den nye linja nederst og velg hva slags del. Flytt en del: dra i prikkene til venstre for den. Tekst i [klammer] er ikke skrevet ennå, og vises ikke før den er byttet ut. Alle delene i alle utseender: filmlabung.no/kurs/forhandsvisning/alle-delene/"
+    description: "Siden under toppen bygges av deler. Ny del: trykk «Add item», åpne den nye linja nederst og velg hva slags del. Flytt en del: dra i prikkene til venstre for den. Tekst i [klammer] er ikke skrevet ennå, og vises ikke før den er byttet ut. Siden kan derfor ikke bruke klammer [ ] i teksten. Alle delene i alle utseender: filmlabung.no/kurs/forhandsvisning/alle-delene/"
     type: block
     list:
       collapsible:
