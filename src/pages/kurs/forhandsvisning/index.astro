@@ -22,7 +22,7 @@ const FORM = { kurs: 'Kurssiden: kurset', 'mellom-kursene': 'Kurssiden: mellom k
     <p>Alle delene du kan bygge sidene av, i alle utseender: <a class="more" href="/kurs/forhandsvisning/alle-delene/">Se alle delene →</a></p>
     <p>Påmeldingsskjemaet til kurset, som «Meld deg på» leder til: <a class="more" href="/kurs/forhandsvisning/pamelding/">Se skjemaet →</a> Det du sender herfra, kommer fram merket TEST.</p>
     <h2 class="lbl" id="h-maler">Malene</h2>
-    <p>Med knappen «Start fra en mal» i skjemaet får siden ferdige deler å begynne med. Her ser du hver mal på sin side, slik den blir hvis du trykker nå. Tekst i [klammer] skriver du selv; den vises ikke for andre før den er byttet ut.</p>
+    <p>Med knappen «Start fra en mal» i skjemaet får siden ferdige deler å begynne med. Her ser du hver mal på sin side, slik den blir hvis du trykker nå. Hjelpetekst som [Skriv teksten her] bytter du ut med din egen; den vises ikke for andre før det er gjort.</p>
     <ul class="maler" aria-labelledby="h-maler">
       {Object.entries(TEMPLATES).map(([id, t]) => (
         <li><a class="more" href={`/kurs/forhandsvisning/mal-${id}/`}>{t.name}: {t.about} <span aria-hidden="true">→</span></a> <span class="for">i «{FORM[t.for]}»</span></li>

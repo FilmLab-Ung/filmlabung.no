@@ -3,11 +3,14 @@
 // readParts tidies what the editing tool stored, fills in the standard choices, and says what may not be shown yet.
 // For the build only, like kurs.ts, which uses it. Tested in deler.test.ts.
 //
-// A placeholder is text in square brackets, e.g. "[Skriv svaret her]": text that still has to be written. It is never shown to
-// visitors (Christopher, 2026-12-01). Any square bracket in a field counts, not only a whole field in them: an editor who types
-// beside the starting words, "[Skriv teksten her]434", has not written it yet either (found in the editing-tool test, 2026-12-02);
-// so the form tells editors that the page can't use square brackets. In a list (questions, photos, days, people) only that item is left out; anywhere
-// else the whole part is. The hidden pages show them marked, and list them.
+// A placeholder is one of the starting words the forms and templates put in a field, e.g. "[Skriv svaret her]": text that still has
+// to be written. It is never shown to visitors (Christopher, 2026-12-01). What counts is the starting words, with or without their
+// brackets (STARTING); the brackets only make them stand out in the form. Anything else an editor writes is written, brackets and
+// all: in the editing-tool test of 2026-12-02 (batch 4) Christopher typed his words inside the brackets, "[Bling bling blaow]", and
+// the old rule (any bracket holds a field back) kept it off the page; Bilge would likely do the same. So the page takes the brackets
+// off whatever it shows. The starting words with something typed beside them ("[Skriv teksten her]434") or with the brackets deleted
+// still wait: the instructions never reach visitors. In a list (questions, photos, days, people) only that item is left out;
+// anywhere else the whole part is. The hidden pages show them marked, and list them.
 //
 // Some parts show what the page itself already knows, so it is typed once, in the course form: Fakta (the facts), Oppfordring
 // (the sign-up), Sted og oppmøte (the place), Nedtelling (the dates). Hvem leder kurset finds the team's portraits on Om oss
@@ -80,8 +83,20 @@ export const pick = <T extends string>(value: string | undefined, choices: reado
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 const look = <K extends Kind>(kind: K, value?: string) => pick(value, keys(KINDS[kind].looks) as Look<K>[]);
 
-export const isPlaceholder = (s?: string) => !!s && /[[\]]/.test(s);
-const clean = (s?: string) => typeof s === 'string' ? s.trim() : '';
+// Every starting text in .pages.yml's defaults and the templates (src/data/maler/), without its brackets. deler.test.ts checks
+// that none is missing: a new one must be added here, or it would reach visitors as if written.
+export const STARTING = [
+  'Skriv overskriften her', 'Skriv teksten her', 'Skriv svaret her', 'Skriv hva som skjer', 'Skriv jobben på kurset',
+  'Skriv sitatet her', 'Skriv hvem som sa det', 'Skriv når dere møtes, og hva man gjør hvis døra er låst', 'Skriv de store ordene her',
+  'Skriv ordene her, ett per rad', 'Beskriv bildet her', 'Skriv en undertekst', 'Skriv hva dere skal lage, og hvordan uka blir',
+  'Skriv hva noen som har vært på kurs, sa', 'Navn og alder, for eksempel Ida, 15',
+];
+const fold = (s: string) => s.toLowerCase().replace(/\s+/g, ' ');
+// The starting words a field still holds, if any (whatever the capitals or spacing)
+export const startingWords = (s?: string) => typeof s === 'string' ? STARTING.find(w => fold(s).includes(fold(w))) : undefined;
+export const isPlaceholder = (s?: string) => !!startingWords(s);
+// What the page shows: trimmed, and without brackets (an editor may have written inside them)
+const clean = (s?: string) => typeof s === 'string' ? s.replace(/[[\]]/g, '').trim() : '';
 const paragraphs = (s?: string) => clean(s).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
 const longest = (lines: string[]) => Math.max(0, ...lines.flatMap(l => l.split(/\s+/)).map(w => w.length));   // in letters
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -212,7 +227,8 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
     const empty = (why = 'tom') => notes.push(`${named}: ${why}, vises ikke.`);
 
     // Fields outside a list: one placeholder holds back the whole part
-    const marked = [raw.label, raw.title, raw.text, raw.by, raw.call?.note, raw.credits?.small, raw.credits?.big, raw.door?.alt, raw.alt, raw.time].some(isPlaceholder);
+    const left = [raw.label, raw.title, raw.text, raw.by, raw.call?.note, raw.credits?.small, raw.credits?.big, raw.door?.alt, raw.alt, raw.time]
+      .map(startingWords).find(Boolean), marked = !!left;
     const shared: Shared = {
       n, label: clean(raw.label), title: { lines, longest: longest(lines) },
       view: view(kind, raw.view), unfinished: marked,
@@ -313,13 +329,13 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
       part = { ...shared, kind, look: look(kind, raw.look), paragraphs: paragraphs(raw.text),
         door: { image, alt: clean(raw.door?.alt), ...(raw.door?.focus ? { focus: raw.door.focus } : {}) } };
     }
-    if (marked) notes.push(`${named}: vises ikke før teksten i [klammer] er byttet ut.`);
+    if (marked) notes.push(`${named}: vises ikke før «${left}» er byttet ut med deres egen tekst.`);
     // In a list only the unfinished items wait; a list with nothing finished has nothing to show yet, so the whole part waits
     const [items, one, many]: [{ unfinished: boolean }[], string, string] = part.kind === 'faq' ? [part.items, 'spørsmål', 'spørsmål']
       : part.kind === 'photos' ? [part.photos, 'bilde', 'bilder'] : part.kind === 'programme' ? [part.days, 'dag', 'dager']
       : part.kind === 'people' ? [part.people, 'person', 'personer'] : [[], '', ''];
     const done = items.filter(x => !x.unfinished).length;
-    if (done < items.length) notes.push(`${named}: ${items.length - done} av ${items.length} ${items.length === 1 ? one : many} vises ikke før teksten i [klammer] er byttet ut.`);
+    if (done < items.length) notes.push(`${named}: ${items.length - done} av ${items.length} ${items.length === 1 ? one : many} vises ikke før hjelpeteksten er byttet ut.`);
     if (items.length && !done) part.unfinished = true;
     if (part.view.bg === 'photo' && part.view.bgImage) images.push(part.view.bgImage);
     parts.push(part);

@@ -1,24 +1,50 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readParts, isPlaceholder, sprayed, shownOn, type Part, type StoredPart } from './deler.ts';
+import { readParts, isPlaceholder, startingWords, sprayed, shownOn, type Part, type StoredPart } from './deler.ts';
 
 const photo = (n: number) => ({ image: `/src/assets/kurs/${n}.jpg`, alt: `Bilde ${n}.` });
 const one = (part: StoredPart) => readParts([part]);
 const only = (part: StoredPart) => { const { parts } = one(part); assert.equal(parts.length, 1); return parts[0]; };
 const as = <K extends Part['kind']>(p: Part, kind: K) => { assert.equal(p.kind, kind); return p as Extract<Part, { kind: K }>; };
 
-test('a placeholder is any square bracket in a field', () => {
+test('a placeholder is the starting words, with or without their brackets; anything else is written', () => {
   assert.equal(isPlaceholder('[Skriv svaret her]'), true);
   assert.equal(isPlaceholder('  [Skriv svaret her]\n'), true);
   assert.equal(isPlaceholder('Skriv til oss her'), false);   // real words that only sound like one
-  // typed beside the starting words, or with one bracket deleted (the editing-tool test, 2026-12-02)
+  // typed beside the starting words, or with the brackets deleted: still waiting (the editing-tool tests, 2026-12-02)
   assert.equal(isPlaceholder('[Skriv teksten her]434'), true);
   assert.equal(isPlaceholder('3[Skriv overskriften her]'), true);
   assert.equal(isPlaceholder('Skriv teksten her]'), true);
-  assert.equal(isPlaceholder('Se [Kalender] for datoene'), true);   // the form says the page can't use them
+  assert.equal(isPlaceholder('skriv  teksten\nher'), true);
+  assert.equal(startingWords('Hei! [Beskriv bildet her]'), 'Beskriv bildet her');
+  // typed inside the brackets: written (batch 4's tool test)
+  assert.equal(isPlaceholder('[Bling bling blaow]'), false);
+  assert.equal(isPlaceholder('Se [Kalender] for datoene'), false);
   assert.equal(isPlaceholder(''), false);
   assert.equal(isPlaceholder(undefined), false);
+});
+
+test('the page takes the brackets off what an editor wrote inside them', () => {
+  const p = as(only({ _block: 'title', label: '[Del 2]', title: '[Bling bling blaow]' }), 'title');
+  assert.deepEqual([p.label, p.title.lines, p.unfinished], ['Del 2', ['Bling bling blaow'], false]);
+  const q = as(only({ _block: 'faq', items: [{ question: '[Får vi mat?]', answer: '[Ja, lunsj hver dag.]' }] }), 'faq');
+  assert.deepEqual(q.items, [{ question: 'Får vi mat?', answer: ['Ja, lunsj hver dag.'], unfinished: false }]);
+});
+
+test('every starting text in the forms and the templates is known as one, so none can reach visitors as if written', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { parse } = await import('yaml');
+  const found = new Set<string>();
+  const walk = (x: unknown, inDefault = false): void => {
+    if (typeof x === 'string') { if (inDefault) for (const m of x.matchAll(/\[([^\]]+)\]/g)) found.add(m[1]); }
+    else if (Array.isArray(x)) x.forEach(v => walk(v, inDefault));
+    else if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => walk(v, inDefault || k === 'default'));
+  };
+  walk(parse(readFileSync('.pages.yml', 'utf8')));
+  for (const f of readdirSync('src/data/maler')) walk(JSON.parse(readFileSync(`src/data/maler/${f}`, 'utf8')), true);
+  assert.ok(found.size >= 10);
+  assert.deepEqual([...found].filter(w => !isPlaceholder(w)), []);
 });
 
 test('a text part: the headline line by line, the paragraphs, the standard choices', () => {
@@ -64,14 +90,14 @@ test('Christopher\'s rule: a question whose answer is still the placeholder wait
   const { parts, notes } = one({ _block: 'faq', title: 'Lurer du\npå noe?', items: [
     { question: 'Må jeg kunne noe om film fra før?', answer: 'Nei.\n\nDu lærer underveis.' },
     { question: 'Trenger jeg eget utstyr?', answer: '[Skriv svaret her]' },
-    { question: '[Skriv spørsmålet her]', answer: 'Ja.' },
+    { question: 'Får vi mat?', answer: '[Skriv svaret her] Ja' },   // typed beside the starting words: still waiting
   ] });
   const p = as(parts[0], 'faq');
   assert.equal(p.unfinished, false);   // one question is finished, so the part is shown, with that one
   assert.deepEqual(p.items.map(q => [q.question, q.unfinished]), [
-    ['Må jeg kunne noe om film fra før?', false], ['Trenger jeg eget utstyr?', true], ['[Skriv spørsmålet her]', true]]);
+    ['Må jeg kunne noe om film fra før?', false], ['Trenger jeg eget utstyr?', true], ['Får vi mat?', true]]);
   assert.deepEqual(p.items[0].answer, ['Nei.', 'Du lærer underveis.']);
-  assert.deepEqual(notes, ['Del 1, Spørsmål og svar «Lurer du på noe?»: 2 av 3 spørsmål vises ikke før teksten i [klammer] er byttet ut.']);
+  assert.deepEqual(notes, ['Del 1, Spørsmål og svar «Lurer du på noe?»: 2 av 3 spørsmål vises ikke før hjelpeteksten er byttet ut.']);
   // Nothing finished: the whole part waits
   const none = only({ _block: 'faq', items: [{ question: 'Når pleier kursene å gå?', answer: '[Skriv svaret her]' }] });
   assert.equal(none.unfinished, true);
@@ -80,10 +106,10 @@ test('Christopher\'s rule: a question whose answer is still the placeholder wait
 test('outside a list, one placeholder holds back the whole part', () => {
   const { parts, notes } = one({ _block: 'text', title: '[Skriv overskriften her]', text: 'Ferdig tekst.' });
   assert.equal(parts[0].unfinished, true);
-  assert.deepEqual(notes, ['Del 1, Tekst «[Skriv overskriften her]»: vises ikke før teksten i [klammer] er byttet ut.']);
-  assert.equal(only({ _block: 'faq', label: '[Skriv en liten overskrift]', items: [{ question: 'Q?', answer: 'A.' }] }).unfinished, true);
+  assert.deepEqual(notes, ['Del 1, Tekst «Skriv overskriften her»: vises ikke før «Skriv overskriften her» er byttet ut med deres egen tekst.']);
+  assert.equal(only({ _block: 'faq', label: '[Skriv overskriften her]', items: [{ question: 'Q?', answer: 'A.' }] }).unfinished, true);
   assert.equal(only({ _block: 'spray', title: '[Skriv teksten her]434' }).unfinished, true);
-  assert.equal(only({ _block: 'place', text: '[Skriv når dere møtes]43' }).unfinished, true);
+  assert.equal(only({ _block: 'place', text: '[Skriv når dere møtes, og hva man gjør hvis døra er låst]43' }).unfinished, true);
 });
 
 test('photos: each with its words; a photo with a placeholder waits; the pictures are listed so missing files can be named', () => {
@@ -95,7 +121,7 @@ test('photos: each with its words; a photo with a placeholder waits; the picture
   assert.equal(p.look, 'line');
   assert.deepEqual(p.photos[0], { image: '/src/assets/kurs/1.jpg', alt: 'Bilde 1.', focus: { x: 20, y: 30 }, name: 'Idé', subtitle: '', unfinished: false });
   assert.equal(p.photos[1].unfinished, true);
-  assert.deepEqual(notes, ['Del 1, Bilder «Slik ser en uke ut»: 1 av 2 bilder vises ikke før teksten i [klammer] er byttet ut.']);
+  assert.deepEqual(notes, ['Del 1, Bilder «Slik ser en uke ut»: 1 av 2 bilder vises ikke før hjelpeteksten er byttet ut.']);
   assert.deepEqual(problems, []);
   assert.deepEqual(images, ['/src/assets/kurs/1.jpg', '/src/assets/kurs/2.jpg', '/src/assets/bak.jpg']);
   // A hidden part's pictures are not needed, so a missing one there stops nothing
@@ -148,12 +174,12 @@ test('Program: the days in the form\'s order, named by their dates or "Dag 1"; a
   const p = as(parts[0], 'programme');
   assert.deepEqual(p.days.map(d => [d.when, d.title, d.unfinished]), [
     [{ wd: 'man', n: '22', month: 'feb', long: 'mandag 22. februar' }, 'Idé', false],
-    [{ wd: 'Dag', n: '2', month: '', long: '' }, '[Skriv hva som skjer]', true],
+    [{ wd: 'Dag', n: '2', month: '', long: '' }, 'Skriv hva som skjer', true],
     [{ wd: 'Dag', n: '4', month: '', long: '' }, 'Premiere', false]]);
   assert.deepEqual(p.days[0].plan, [{ time: '10.00', what: 'Bli kjent', mark: 'none' }, { time: '12.00', what: 'Lunsj', mark: 'pause' }]);
   assert.deepEqual([p.days[0].scenes.length, p.days[0].jobs, p.days[2].plan[0].mark, p.note], [1, [{ job: 'Regi', who: 'alle' }], 'none', 'Husk lydløs.']);
   assert.deepEqual(images, ['/src/assets/kurs/1.jpg']);
-  assert.deepEqual(notes, ['Del 1, Program «Uka»: 1 av 3 dager vises ikke før teksten i [klammer] er byttet ut.']);
+  assert.deepEqual(notes, ['Del 1, Program «Uka»: 1 av 3 dager vises ikke før hjelpeteksten er byttet ut.']);
   assert.deepEqual(one({ _block: 'programme', title: 'Uka', days: [{ title: '' }] }).notes, ['Del 1, Program «Uka»: ingen dager, vises ikke.']);
 });
 
@@ -176,13 +202,13 @@ test('Hvem leder kurset: the team by name with their portraits from Om oss; anyo
     ['Eirik Arthur Hansen', 'Eirik', 'Veileder', true, '/src/assets/team/eirik.jpg', false],
     ['Gjest', 'Gjest', 'Gjesteregissør', false, '/src/assets/gjest.jpg', false],
     ['Ola', 'Ola', 'Lyd', false, '', false],
-    ['Bilge Yaldiz', 'Bilge', '[Skriv jobben på kurset]', true, '/src/assets/team/bilge.jpg', true]]);
+    ['Bilge Yaldiz', 'Bilge', 'Skriv jobben på kurset', true, '/src/assets/team/bilge.jpg', true]]);
   assert.deepEqual([p.people[0].face, p.people[2].focus], [team[0].face, { x: 40, y: 30 }]);
   assert.deepEqual(p.credits, { small: 'Og i hovedrollen', big: 'Deg' });
   assert.deepEqual(images, ['/src/assets/gjest.jpg']);   // the team's portraits are Om oss's, checked there
   assert.deepEqual(notes, [
     'Del 1, Hvem leder kurset «Disse møter du»: «Ola» er ikke på Om oss og har ikke eget bilde, så rammen er tom.',
-    'Del 1, Hvem leder kurset «Disse møter du»: 1 av 5 personer vises ikke før teksten i [klammer] er byttet ut.']);
+    'Del 1, Hvem leder kurset «Disse møter du»: 1 av 5 personer vises ikke før hjelpeteksten er byttet ut.']);
 });
 
 test('Sitat: the page sets the quote marks; the stars only as chosen', () => {
@@ -212,7 +238,7 @@ test('Sted og oppmøte: the text and the door\'s photo; the fonts a page\'s part
   assert.deepEqual([p.look, p.paragraphs, p.door], ['door', ['Ring på.', 'Vi henter deg.'], { image: '/src/assets/dor.jpg', alt: 'Den grønne døra.' }]);
   assert.deepEqual(images, ['/src/assets/dor.jpg']);
   assert.equal(as(only({ _block: 'place' }), 'place').look, 'video');
-  assert.equal(only({ _block: 'place', door: { alt: '[Beskriv døra]' } }).unfinished, true);
+  assert.equal(only({ _block: 'place', door: { alt: '[Beskriv bildet her]' } }).unfinished, true);
 
   const { parts: all } = readParts([{ _block: 'spray', title: 'A' }, { _block: 'spray', title: 'B', look: 'stencil' }, { _block: 'people', look: 'casting', people: [{ name: 'Rawad' }] },
     { _block: 'programme', look: 'call', days: [{ title: 'Idé' }] }, { _block: 'programme', look: 'list', days: [{ title: 'Idé' }] }, { _block: 'text', title: 'C' }], team);

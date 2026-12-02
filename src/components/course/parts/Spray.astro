@@ -18,7 +18,7 @@ const longest = Math.max(...lines.map(l => l.length));
   data-over={over} data-under={under} data-mixed={lines.length === 1 && over !== under ? '' : undefined}>
   <div class="pos wrap">
     <p class="spray" style={`--n: ${longest}`}>{lines.map(line => <span>{line}</span>)}</p>
-    {preview && part.unfinished && <span class="wait">Vises ikke ennå: bytt ut teksten i [klammer]</span>}
+    {preview && part.unfinished && <span class="wait">Vises ikke ennå: bytt ut hjelpeteksten</span>}
   </div>
 </div>
 {part.look === 'drips' && <SprayDrips />}

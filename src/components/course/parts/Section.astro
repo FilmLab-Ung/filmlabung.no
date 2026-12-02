@@ -18,7 +18,7 @@ const { part, preview, fallback } = Astro.props, { view } = part;
   {view.bg === 'photo' && (
     <div class="bgp ph"><Image src={file(view.bgImage || fallback)} widths={[640, 1080, 1600]} sizes="100vw" alt="" /></div>
   )}
-  {preview && part.unfinished && <p class="mark"><span>Vises ikke ennå: {part.wait ?? 'bytt ut teksten i [klammer]'}</span></p>}
+  {preview && part.unfinished && <p class="mark"><span>Vises ikke ennå: {part.wait ?? 'bytt ut hjelpeteksten'}</span></p>}
   <div class="s-in wrap"><slot /></div>
 </section>
 

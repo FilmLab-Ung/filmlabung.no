@@ -162,7 +162,7 @@ components:
   # it is written. A list's starting items go in the field's own "default" (the tool refuses "default" inside "list").
   delene:
     label: Delene på siden
-    description: "Siden under toppen bygges av deler. Ny del: trykk «Add item», åpne den nye linja nederst og velg hva slags del. Flytt en del: dra i prikkene til venstre for den. Tekst i [klammer] er ikke skrevet ennå, og vises ikke før den er byttet ut. Siden kan derfor ikke bruke klammer [ ] i teksten. Alle delene i alle utseender: filmlabung.no/kurs/forhandsvisning/alle-delene/"
+    description: "Siden under toppen bygges av deler. Ny del: trykk «Add item», åpne den nye linja nederst og velg hva slags del. Flytt en del: dra i prikkene til venstre for den. En ny del starter med hjelpetekst, for eksempel [Skriv teksten her]. Bytt den ut med deres egen tekst; delen vises ikke før det er gjort. Alle delene i alle utseender: filmlabung.no/kurs/forhandsvisning/alle-delene/"
     type: block
     list:
       collapsible:
@@ -334,7 +334,7 @@ components:
       - { name: title, component: overskrift, default: "[Skriv overskriften her]" }
       - name: days
         label: Dagene
-        description: "Én linje per dag, i rekkefølge. Åpne en dag for å fylle den ut. En dag med tekst i [klammer] vises ikke før den er skrevet."
+        description: "Én linje per dag, i rekkefølge. Åpne en dag for å fylle den ut. En dag med hjelpetekst, for eksempel [Skriv hva som skjer], vises ikke før den er byttet ut."
         type: object
         list:
           min: 1
@@ -485,7 +485,7 @@ components:
       - { name: title, component: overskrift, default: "Disse\nmøter du" }
       - name: people
         label: Folka
-        description: "Skriv navnet slik det står på Om oss (fornavnet holder), så hentes portrettet derfra. Andre, for eksempel en gjest, kan få eget bilde under «Bare for gjester». En person med tekst i [klammer] vises ikke før den er skrevet."
+        description: "Skriv navnet slik det står på Om oss (fornavnet holder), så hentes portrettet derfra. Andre, for eksempel en gjest, kan få eget bilde under «Bare for gjester». En person med hjelpetekst, for eksempel [Skriv jobben på kurset], vises ikke før den er byttet ut."
         type: object
         list:
           min: 1
