@@ -1,0 +1,120 @@
+---
+// Program, look "Dagsplan": the plan a film crew gets for each day of shooting, one day at a time, the day buttons on top choosing
+// which: meeting time, the place, the day hour by hour, the scenes shot that day (numbered through the week, their length in
+// eighths of a page, as on a real call sheet), who does what, and the part's own note. Contact from the site (src/data/site.json).
+// Without scripts every day is shown, one under the other, and the buttons are not. From the course page preview (K1, version 2).
+// id: unique on the page; level: the heading level of each day, one under the part's headline.
+import site from '../../../../data/site.json';
+import type { Day } from '../../../../lib/deler';
+import type { Page } from '../../../../lib/kurs';
+
+interface Props { days: Day[]; page: Page; note: string; id: string; level: 2 | 3 }
+const { days, page, note, id, level } = Astro.props, H = `h${level}` as const, H2 = `h${level + 1}` as 'h3' | 'h4';
+const shoots = days.some(d => d.scenes.length > 0);
+let sc = 0;
+const scenes = days.map(d => d.scenes.map(s => ({ ...s, no: ++sc })));
+const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
+---
+<div class="call" data-call>
+  {days.map((d, i) => {
+    const info = ([['Sted', place], ['Tid', d.time || page.time], ['Telefon', site.phone], ['E-post', site.email]] as const).filter(([, v]) => v);
+    return (
+      <div class="cs-day" id={`${id}-${i + 1}`}>
+        <div class="cs-top">
+          <p class="cs-title">Dagsplan <b>{page.name}</b>Produksjon: FilmLab Ung</p>
+          {d.plan[0]?.time && <p class="cs-call">Oppmøte<b>{d.plan[0].time}</b></p>}
+        </div>
+        <div class="cs-days">
+          {days.length > 1 && (
+            <div class="cs-pick" role="group" aria-label="Velg dag" hidden>
+              {days.map((x, j) => <button type="button" data-go={j} aria-pressed={String(i === j)} aria-label={`Dag ${j + 1}${x.when.long && `, ${x.when.long}`}`}>{j + 1}</button>)}
+            </div>
+          )}
+          <H class="of">Dag {i + 1} av {days.length}{d.when.long && ` · ${d.when.long}`}: {d.title}</H>
+          {d.text && <p class="cs-text">{d.text}</p>}
+        </div>
+        <dl class="cs-info">{info.map(([dt, dd]) => <div><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>
+        {d.plan.length > 0 && (
+          <div class="cs-sec"><H2>Dagen</H2>
+            <table class="cs-t"><tbody>{d.plan.map(p => <tr class={p.mark}><td class="tm">{p.time}</td><td>{p.what}</td></tr>)}</tbody></table>
+          </div>
+        )}
+        {shoots && (
+          <div class="cs-sec"><H2>Scener i dag</H2>
+            {d.scenes.length > 0 ? (
+              <div class="cs-scroll" tabindex="0" aria-label={`Scener dag ${i + 1}`}>
+                <table class="cs-t">
+                  <thead><tr><th scope="col">Sc.</th><th scope="col">Sett</th><th scope="col">Sider</th><th scope="col">Roller</th></tr></thead>
+                  <tbody>{scenes[i].map(s => <tr><td class="tm">{s.no}</td><td><b>{s.set}</b>{s.what && <small>{s.what}</small>}</td><td class="pg">{s.pages}</td><td>{s.roles}</td></tr>)}</tbody>
+                </table>
+              </div>
+            ) : <p>Ingen opptak i dag.</p>}
+          </div>
+        )}
+        {d.jobs.length > 0 && <div class="cs-sec"><H2>Hvem gjør hva</H2><dl class="cs-jobs">{d.jobs.map(j => <div><dt>{j.job}</dt><dd>{j.who}</dd></div>)}</dl></div>}
+        {note && <p class="cs-note">{note}</p>}
+        {d.unfinished && <span class="wait">Vises ikke ennå</span>}
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  // One day at a time: the buttons choose which; the button pressed keeps the keyboard's place on the new day
+  for (const call of document.querySelectorAll<HTMLElement>('[data-call]')) {
+    const days = [...call.querySelectorAll<HTMLElement>('.cs-day')];
+    if (days.length < 2) continue;
+    const show = (j: number) => days.forEach((d, k) => { d.hidden = k !== j; });
+    for (const pick of call.querySelectorAll<HTMLElement>('.cs-pick')) pick.hidden = false;
+    call.addEventListener('click', e => {
+      const b = e.target instanceof Element && e.target.closest<HTMLElement>('[data-go]');
+      if (!b) return;
+      show(Number(b.dataset.go));
+      days[Number(b.dataset.go)].querySelector<HTMLElement>(`[data-go="${b.dataset.go}"]`)?.focus();
+    });
+    show(0);
+  }
+</script>
+
+<style>
+  /* Paper, a typewriter, black ink: the same on every background, like the real sheet */
+  .call { max-width: 46rem; margin-inline: auto; background: #F5F2EA; color: #161616; font: 400 .875rem/1.4 var(--type); box-shadow: 0 16px 36px -10px rgb(0 0 0 / .6); }
+  .call :focus-visible { outline-color: #161616; }
+  .cs-day + .cs-day { border-top: 6px solid #161616; }   /* without scripts, the days one under the other */
+  .cs-top { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 12px; padding: 14px; border-bottom: 2px solid #161616; }
+  .cs-title { text-transform: uppercase; }
+  .cs-title b { display: block; font-size: 1.375rem; line-height: 1.1; overflow-wrap: anywhere; }
+  .cs-call { padding: 6px 10px; border: 2px solid #161616; text-align: center; font-weight: 700; text-transform: uppercase; font-size: .75rem; }
+  .cs-call b { display: block; font-size: 1.625rem; line-height: 1.05; }
+  .cs-days { display: grid; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #161616; }
+  .cs-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cs-pick button { min-width: 44px; min-height: 44px; border: 1.5px solid #161616; background: none; color: #161616; font: 700 .9375rem/1 var(--type); cursor: pointer; }
+  .cs-pick button[aria-pressed="true"] { background: #161616; color: #F5F2EA; }
+  .of { margin: 0; font: 700 .9375rem/1.3 var(--type); text-transform: uppercase; }
+  .cs-info { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #161616; }
+  .cs-info div { padding: 8px 14px; border-bottom: 1px dashed #B9B4A8; min-width: 0; overflow-wrap: anywhere; }
+  .cs-info div:nth-child(odd) { border-right: 1px solid #161616; }
+  .cs-info div:last-child:nth-child(odd) { grid-column: 1 / -1; border-right: 0; }
+  .cs-info dd, .cs-jobs dd { margin: 0; }
+  .cs-info dt, .cs-jobs dt { font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #5A574F; }
+  .cs-sec { padding: 12px 14px; border-bottom: 1px solid #161616; }
+  .cs-sec :is(h3, h4) { margin: 0 0 6px; font: 700 .75rem/1 var(--type); text-transform: uppercase; letter-spacing: .1em; }
+  .cs-scroll { overflow-x: auto; }
+  .cs-t { width: 100%; border-collapse: collapse; }
+  .cs-t :is(th, td) { padding: 6px 8px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px dashed #B9B4A8; }
+  .cs-t th { font-size: .6875rem; text-transform: uppercase; white-space: nowrap; }
+  .cs-t .tm { width: 3.8em; font-weight: 700; white-space: nowrap; }
+  .cs-t .pg { white-space: nowrap; }   /* page counts in eighths, e.g. 1 2/8, stay on one line */
+  .cs-t small { display: block; color: #5A574F; font-size: inherit; }
+  .cs-t tr.pause td { background: rgb(0 0 0 / .06); }
+  .cs-t tr.high td { background: #161616; color: #F5F2EA; }
+  .cs-jobs { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+  .cs-note { padding: 12px 14px 14px; font-weight: 700; }
+  .wait { margin: 0 14px 14px; }
+  @media (min-width: 900px) {
+    .call { font-size: 1rem; }
+    :is(.cs-top, .cs-days, .cs-sec, .cs-note), .cs-info div { padding-inline: 22px; }
+    .cs-title b { font-size: 1.75rem; }
+    .cs-jobs { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>

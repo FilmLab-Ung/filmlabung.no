@@ -1,0 +1,31 @@
+---
+// Hvem leder kurset, look "Kort": a portrait, the name, the job and one line each. Two across on phones, four on wide screens.
+// From the course page preview (K1). level: the names' heading level, one under the part's headline (h2 when it has none).
+import Portrait from './Portrait.astro';
+import type { Person } from '../../../../lib/deler';
+
+interface Props { people: Person[]; bw: boolean; level: 2 | 3 }
+const { people, bw, level } = Astro.props, H = `h${level}` as const;
+---
+<ul class="cards">
+  {people.map(p => (
+    <li>
+      <Portrait person={p} shape={.8} size={.3} y={.46} phone={42} wide={270} {bw} empty="Bilde kommer" />
+      <H class="name">{p.name}</H>
+      {p.job && <p class="role">{p.job}</p>}
+      {p.line && <p class="line">{p.line}</p>}
+      {p.unfinished && <span class="wait">Vises ikke ennå</span>}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
+  li { position: relative; }
+  .cards :global(.none) { color: var(--mut); font: 600 .8125rem/1.3 var(--display); text-transform: uppercase; letter-spacing: .14em; }
+  .name { margin: 12px 0 4px; font: 900 1.625rem/.92 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .role { font: 600 .75rem/1.25 var(--display); text-transform: uppercase; letter-spacing: .18em; color: var(--a); }
+  .line { margin-top: 6px; font-size: .9375rem; line-height: 1.45; color: var(--mut); }
+  .wait { position: absolute; z-index: 4; top: 8px; left: 8px; }
+  @media (min-width: 900px) { .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; } }
+</style>

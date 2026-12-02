@@ -1,0 +1,63 @@
+---
+// Sted og oppmøte, look "Med video": the way from the street, through the door and up the stairs to the studio, filmed upright
+// (public/video/hvordan-kommer-du-hit.mp4: 32 s, with sound, 540 × 960, H.264, 5.3 MB, made from VIDEO_FOTO/ORIGINAL_VIDEO/
+// Hvordan-kommer-du-deg-hit.mov). Nothing of it is fetched until it is played (preload="none"). Its still, the door at 0:08, is
+// fetched when the film comes near the screen: browsers fetch a poster at once, wherever it is on the page, and this one is 77 kB
+// (the weight check). Without scripts there is no still, only the film's own play button.
+// The buttons under it jump to each stretch of the way, the one playing marked; without scripts they are not shown.
+// The stretches were read off the film frame by frame (2026-12-02). A new film needs new ones.
+import { getImage } from 'astro:assets';
+import still from '../../../../assets/film/hvordan-kommer-du-hit.jpg';
+
+const poster = await getImage({ src: still, width: 540, format: 'webp' });
+const CHAPTERS = [['Gata', 0], ['Døra', 8], ['Trappa', 9], ['3. etasje', 13], ['Studioet', 16]] as const;
+---
+<figure class="vid">
+  <video controls playsinline preload="none" data-poster={poster.src} width="540" height="960"
+    aria-label="Film: veien fra gata, gjennom døra og opp trappa til studioet. 32 sekunder, med lyd.">
+    <source src="/video/hvordan-kommer-du-hit.mp4" type="video/mp4" />
+  </video>
+  <div class="chap" role="group" aria-label="Hopp til" hidden>
+    {CHAPTERS.map(([name, at]) => <button type="button" data-at={at} aria-pressed="false">{name} <span>0:{String(at).padStart(2, '0')}</span></button>)}
+  </div>
+  <figcaption>Fra gata til studioet på 32 sekunder.</figcaption>
+</figure>
+
+<script>
+  const near = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { const v = e.target as HTMLVideoElement; v.poster = v.dataset.poster!; near.unobserve(v); }
+  }, { rootMargin: '100% 0px' });
+  for (const figure of document.querySelectorAll('.vid')) {
+    near.observe(figure.querySelector('video')!);
+    const video = figure.querySelector('video')!, group = figure.querySelector<HTMLElement>('.chap')!, buttons = [...group.querySelectorAll('button')];
+    group.hidden = false;
+    // A jump waits until the film has loaded far enough to land there: nothing is loaded before it is played (preload="none"),
+    // and the site's server sends a film whole, from the start, so Chrome can only jump within what it already has. The last
+    // button pressed wins.
+    let wanted = -1;
+    const land = () => {
+      for (let i = 0; wanted >= 0 && i < video.seekable.length; i++) {
+        if (video.seekable.start(i) <= wanted && wanted <= video.seekable.end(i)) { video.currentTime = wanted; wanted = -1; }
+      }
+    };
+    for (const event of ['loadedmetadata', 'progress', 'canplay']) video.addEventListener(event, land);
+    for (const b of buttons) b.addEventListener('click', () => { wanted = Number(b.dataset.at); video.play().catch(() => {}); land(); });
+    // The stretch now playing: the last one started
+    video.addEventListener('timeupdate', () => {
+      const now = buttons.filter(b => video.currentTime >= Number(b.dataset.at) - .2).at(-1);
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === now && video.currentTime > 0));
+    });
+  }
+</script>
+
+<style>
+  .vid { margin: 0; display: grid; gap: 12px; justify-items: center; }
+  video { display: block; width: min(100%, 330px); height: auto; max-height: 78svh; aspect-ratio: 9 / 16; object-fit: cover; background: #000;
+    box-shadow: 0 18px 40px rgb(0 0 0 / .55); }
+  .chap { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 26rem; }
+  .chap button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--quiet); background: none;
+    color: var(--fg); font: 600 .875rem/1 var(--body); cursor: pointer; }
+  .chap button span { color: var(--mut); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .chap button[aria-pressed="true"] { border-color: var(--a); box-shadow: inset 0 0 0 1px var(--a); }
+  figcaption { max-width: 26rem; font-size: .875rem; color: var(--mut); text-align: center; }
+</style>

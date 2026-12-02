@@ -1,0 +1,33 @@
+---
+// Program, look "Liste": the days one under the other, each with its date (or "Dag 1"), its name, the hours and a line about it.
+// From the course page preview (K1). level: the days' heading level, one under the part's headline.
+import type { Day } from '../../../../lib/deler';
+
+interface Props { days: Day[]; level: 2 | 3 }
+const { days, level } = Astro.props, H = `h${level}` as const;
+---
+<ol class="days">
+  {days.map(d => (
+    <li>
+      <p class="when">{d.date ? <time datetime={d.date}>{d.when.wd}<b>{d.when.n}</b>{d.when.month}</time> : <span>{d.when.wd}<b>{d.when.n}</b></span>}</p>
+      <div>
+        <H class="name">{d.title}</H>
+        {d.time && <p class="kl">Kl. {d.time}</p>}
+        {d.text && <p>{d.text}</p>}
+        {d.unfinished && <span class="wait">Vises ikke ennå</span>}
+      </div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .days { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ln); max-width: 52rem; }
+  li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--ln); }
+  .when { font: 800 1rem/1 var(--display); text-transform: uppercase; color: var(--a); }
+  .when b { display: block; margin-block: 2px; font-size: 2rem; font-weight: 900; }
+  .name { margin: 0; font: 800 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+  li p:not(.when) { color: var(--mut); font-size: .9375rem; }
+  li .kl { margin-top: 4px; color: var(--fg); font-weight: 600; }
+  .wait { margin-top: 8px; }
+  @media (min-width: 900px) { li { grid-template-columns: 96px 1fr; } }
+</style>

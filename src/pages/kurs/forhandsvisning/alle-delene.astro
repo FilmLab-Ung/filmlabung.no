@@ -6,9 +6,13 @@
 // twelve, a tall photo, the longest words the form allows, empty optional fields, a placeholder, two parts with the same headline.
 // Hidden like the other pages under /kurs/forhandsvisning/: not in the menu or the sitemap, and search engines are asked to leave it out.
 // A new kind or look goes into katalog.json in the same commit (README, "The course page").
+// The parts that show what the page already knows (Fakta, Oppfordring, Sted og oppmøte) show the course from its form (src/data/kurs.json).
+import { Font } from 'astro:assets';
 import Base from '../../../layouts/Base.astro';
 import Parts from '../../../components/course/parts/Parts.astro';
-import { readParts } from '../../../lib/deler';
+import SprayFilter from '../../../components/course/SprayFilter.astro';
+import { readParts, fonts } from '../../../lib/deler';
+import { kurs } from '../../../lib/kurs';
 import katalog from '../../../data/katalog.json';
 
 const { parts, notes, problems } = readParts(katalog.sections);
@@ -16,6 +20,7 @@ const { parts, notes, problems } = readParts(katalog.sections);
 if (problems.length || parts.length !== katalog.sections.length) throw new Error(`The catalogue (src/data/katalog.json): ${[...problems.map(([en]) => en), ...notes].join('; ')}.`);
 ---
 <Base title="Alle delene av kurssiden" noindex>
+  <Fragment slot="head">{[...fonts(parts)].map(font => <Font cssVariable={font} />)}</Fragment>
   <section class="wrap intro">
     <p class="lbl">Bare for dere som redigerer</p>
     <h1 class="hl"><span>Alle</span> <span class="o">delene</span></h1>
@@ -23,7 +28,8 @@ if (problems.length || parts.length !== katalog.sections.length) throw new Error
     <p>Tekst i [klammer] er ikke skrevet ennå. Den vises aldri for andre, og her er den merket «Vises ikke ennå».</p>
     <a class="more" href="/kurs/forhandsvisning/">Til forhåndsvisningen →</a>
   </section>
-  <Parts {parts} preview captions fallback="/src/assets/kursside/jente_kamera.jpg" />
+  <Parts {parts} page={kurs} preview captions />
+  {parts.some(p => p.kind === 'spray') && <SprayFilter />}
 </Base>
 
 <style>

@@ -1,0 +1,28 @@
+---
+// Hvem leder kurset: the people on the course, in short. The team is picked by name and their portraits come from Om oss
+// (src/data/om-oss.json, read in src/lib/deler.ts); a guest has a photo of their own, or an empty frame until there is one.
+// Not a copy of Om oss, and always the link to it (Christopher, 2026-11-27). Three looks, each in a file of its own (people/):
+// Castingbilder, Kort, Rulletekst. A person still waiting for their words is left out; on the hidden pages they are shown, marked.
+// From the course page preview (K1, version 3).
+import Head from './Head.astro';
+import Casting from './people/Casting.astro';
+import Cards from './people/Cards.astro';
+import Credits from './people/Credits.astro';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'people' }>; preview: boolean }
+const { part, preview } = Astro.props;
+const people = preview ? part.people : part.people.filter(p => !p.unfinished), bw = part.view.photo === 'bw';
+---
+<Head {part} />
+{part.look === 'casting' ? <Casting {people} {bw} /> : part.look === 'cards' ? <Cards {people} {bw} level={part.title.lines.length ? 3 : 2} />
+  : <Credits {people} credits={part.credits} />}
+{part.text && <p class="sum">{part.text}</p>}
+<p class="omoss"><a class="more" href="/om-oss/#teamet">Mer om teamet på Om oss <span aria-hidden="true">→</span></a></p>
+
+<style>
+  .sum { margin-top: 22px; max-width: 34em; white-space: pre-line; }
+  .omoss { margin-top: 22px; }
+  .more { color: var(--a); }
+  @media (min-width: 900px) { .sum { font-size: 1.1875rem; } }
+</style>

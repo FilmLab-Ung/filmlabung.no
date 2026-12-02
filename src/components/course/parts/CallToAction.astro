@@ -1,0 +1,102 @@
+---
+// Oppfordring: a big line and the sign-up button, anywhere on the page. "Kinobillett": the course as a cinema ticket above the button.
+// The button, the line about the sign-up and the ticket's facts are the page's own (src/lib/kurs.ts), typed once in the course form.
+// On the page's colour the button is black with coloured words (A, Christopher, 2026-11-27), or, as a choice, the coloured button with
+// a black edge (B). "Send til en venn": on a phone its own share menu, elsewhere it copies the address of the course page; without
+// scripts it isn't shown, since it couldn't work. From the course page preview (K1).
+import Head from './Head.astro';
+import type { Part } from '../../../lib/deler';
+import type { Page } from '../../../lib/kurs';
+
+interface Props { part: Extract<Part, { kind: 'cta' }>; page: Page }
+const { part, page } = Astro.props, { state, text, href, status } = page.signup;
+const ticket = ([['Dato', page.short], ['Tid', page.time], ['Sted', page.place.name], ['Pris', page.price]] as const).filter(([, value]) => value);
+const longest = Math.max(...page.name.split(/\s+/).map(w => w.length));
+---
+<div class="cta" data-look={part.look} data-button={part.button}>
+  <Head {part} />
+  {part.look === 'ticket' && (
+    <div class="ticket">
+      <div class="tk">
+        <div class="tk-main">
+          <p class="tk-h">FilmLab Ung · Kurs</p>
+          <p class="tk-title" style={`--n: ${longest}`}>{page.name}</p>
+          {ticket.length > 0 && <dl>{ticket.map(([dt, dd]) => <div><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>}
+          <p class="tk-one">Gjelder 1 plass</p>
+        </div>
+        <div class="tk-stub" aria-hidden="true"><span>Nr. <b>{String(page.seats || 1).padStart(3, '0')}</b></span></div>
+      </div>
+    </div>
+  )}
+  {part.text && <p class="small">{part.text}</p>}
+  <p class="status" data-state={state}>{status}</p>
+  <div class="acts">
+    <a class="btn" href={href}>{text} <span aria-hidden="true">→</span></a>
+    {part.share && (
+      <button class="share" type="button" data-share={page.name} hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z" /></svg>
+        Send til en venn
+      </button>
+    )}
+    <p class="done" role="status"></p>
+  </div>
+</div>
+
+<script>
+  // "Send til en venn": the course page's own address, never the hidden one this may be shown at. A phone (a finger, not a mouse)
+  // opens its share menu; elsewhere the address is copied, and the line beside the button says so.
+  const url = new URL('/kurs/', location.href).href, phone = matchMedia('(pointer: coarse)').matches && 'share' in navigator;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
+    if (!phone && !navigator.clipboard) continue;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const done = button.parentElement!.querySelector('.done')!;
+      if (phone) return navigator.share({ title: button.dataset.share, url }).catch(() => {});   // closing the menu is not a mistake
+      done.textContent = await navigator.clipboard.writeText(url).then(() => 'Lenken er kopiert. Lim den inn der du vil sende den.',
+        () => `Kopier lenken: ${url}`);
+    });
+  }
+</script>
+
+<style>
+  .cta { display: grid; gap: 22px; justify-items: start; }
+  .cta :global(.head) { margin-bottom: 0; }
+  .small { font-weight: 600; max-width: 36em; }
+  .status[data-state="full"] { --dot: var(--orange); }
+  .status[data-state="closed"] { --dot: var(--grey); }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+  .done:empty { display: none; }
+  .done { flex-basis: 100%; font-size: .9375rem; color: var(--mut); overflow-wrap: anywhere; }
+  .share { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--quiet); background: none;
+    color: var(--fg); font: 600 .9375rem/1 var(--body); cursor: pointer; }
+  .share svg { width: 16px; height: 16px; fill: currentColor; }
+  .share:hover { border-color: var(--fg); }
+
+  /* The button on the page's colour. A: black, with the words in the colour. B: in the colour, with a black edge and shadow */
+  :global(.s[data-bg="colour"]) [data-button="a"] .btn { color: var(--accent); }
+  :global(.s[data-bg="colour"]) [data-button="a"] .btn::before { background-color: var(--black); background-image: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .2) 50%, transparent 58%); }
+  :global(.s[data-bg="colour"]) [data-button="a"] .btn:is(:hover, :focus-visible)::before { background-color: #262626; }
+  :global(.s[data-bg="colour"]) [data-button="b"] .btn { filter: drop-shadow(2px 0 0 #0B0B0B) drop-shadow(-2px 0 0 #0B0B0B) drop-shadow(0 2px 0 #0B0B0B) drop-shadow(0 -2px 0 #0B0B0B) drop-shadow(5px 5px 0 #0B0B0B); }
+
+  /* Kinobillett: a ticket on paper, its stub torn off along the dashes, with a notch top and bottom. The shadow is on the outer
+     box and the notches on the inner one, so the shadow follows the notches (a shadow on the notched box itself was cut off). */
+  .ticket { width: min(100%, 520px); rotate: -1.5deg; filter: drop-shadow(0 14px 22px rgb(0 0 0 / .55)); }
+  .tk { --notch: radial-gradient(circle 11px at calc(100% - 84px) 0, transparent 10.5px, #000 11px) top / 100% 51% no-repeat,
+      radial-gradient(circle 11px at calc(100% - 84px) 100%, transparent 10.5px, #000 11px) bottom / 100% 51% no-repeat;
+    display: grid; grid-template-columns: 1fr 84px; background: #EDE3DA; color: #2A0805; -webkit-mask: var(--notch); mask: var(--notch); }
+  .tk-main { container-type: inline-size; display: grid; gap: 10px; padding: 18px 16px 18px 18px; border-right: 2px dashed rgb(42 8 5 / .45); }
+  .tk-h { font: 800 .75rem/1 var(--display); text-transform: uppercase; letter-spacing: .22em; color: #9A2A15; }
+  /* The name shrinks to fit its longest word across the ticket (--n, in letters) */
+  .tk-title { font: 900 min(2.25rem, calc(100cqi / (var(--n) * .55)))/.9 var(--display); text-transform: uppercase; }
+  .tk dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+  .tk dt { font: 600 .6875rem/1 var(--display); text-transform: uppercase; letter-spacing: .2em; color: #7A4A40; }
+  .tk dd { margin: 2px 0 0; font: 800 1.125rem/1.05 var(--display); text-transform: uppercase; }
+  .tk-one { padding-top: 8px; border-top: 1px solid rgb(42 8 5 / .25); font: 800 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .12em; }
+  .tk-stub { display: grid; place-items: center; }
+  .tk-stub span { writing-mode: vertical-rl; font: 800 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .3em; }
+  .tk-stub b { display: block; font-size: 1.75rem; letter-spacing: .05em; color: #9A2A15; }
+  @media (min-width: 900px) {
+    .tk-title { font-size: min(3rem, calc(100cqi / (var(--n) * .55))); }
+    .tk-main { padding: 26px 26px 24px; }
+  }
+</style>

@@ -1,0 +1,59 @@
+---
+// Hvem leder kurset, look "Rulletekst": the names rolling up like the end of a film, each under their job, and a last line of the
+// editor's own ("Og i hovedrollen: Deg"). It rolls only while it is on the screen, can be stopped (it moves for longer than five
+// seconds: WCAG 2.2.2), and stands still, as a plain list, without scripts and for visitors who ask for less motion. Only
+// position moves (the motion rules). From the course page preview (K1).
+import type { Person } from '../../../../lib/deler';
+
+interface Props { people: Person[]; credits: { small: string; big: string } }
+const { people, credits } = Astro.props;
+const lines = people.length + (credits.big ? 1 : 0);
+---
+<div class="roll" style={`--dur: ${8 + lines * 3}s`}>
+  <div class="track">
+    {people.map(p => <p><small>{p.job}</small><b>{p.name}</b>{p.unfinished && <span class="wait">Vises ikke ennå</span>}</p>)}
+    {credits.big && <p class="end"><small>{credits.small}</small><b>{credits.big}</b></p>}
+  </div>
+  <button class="ctl" type="button" data-roll-pause aria-label="Stopp rulleteksten" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+  </button>
+</div>
+
+<script>
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seen = new IntersectionObserver(entries => { for (const e of entries) e.target.classList.toggle('away', !e.isIntersecting); });
+    for (const roll of document.querySelectorAll<HTMLElement>('.roll')) {
+      const button = roll.querySelector<HTMLButtonElement>('[data-roll-pause]')!;
+      roll.classList.add('rolls', 'away');
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        const stopped = roll.classList.toggle('stopped');
+        button.setAttribute('aria-label', `${stopped ? 'Start' : 'Stopp'} rulleteksten`);
+        button.innerHTML = stopped ? PLAY : PAUSE;
+      });
+      seen.observe(roll);
+    }
+  }
+</script>
+
+<style>
+  .roll { position: relative; }
+  .track { display: grid; gap: 34px; text-align: center; }
+  .track p { display: grid; gap: 4px; justify-items: center; }
+  small { font: 600 .8125rem/1 var(--display); text-transform: uppercase; letter-spacing: .3em; color: var(--mut); }
+  b { font: 900 2.25rem/.95 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .end b { color: var(--a); font-size: 3rem; }
+  /* Rolling (set by the script): a window the height of most of the screen, the names entering at the bottom and leaving at the top */
+  .rolls { height: min(64svh, 520px); overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+  .rolls .track { padding-top: min(64svh, 520px); animation: roll var(--dur) linear infinite; }
+  .rolls:is(.stopped, .away) .track { animation-play-state: paused; }
+  @keyframes roll { to { translate: 0 -100%; } }
+  .ctl { top: 0; right: 0; }
+  @media (min-width: 900px) {
+    b { font-size: 3.25rem; }
+    .end b { font-size: 4.5rem; }
+  }
+</style>

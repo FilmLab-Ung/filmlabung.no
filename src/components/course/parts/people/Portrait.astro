@@ -1,0 +1,27 @@
+---
+// One portrait in Hvem leder kurset: someone from the team cut around their face as measured on Om oss (aroundFace, src/lib/bilder.ts),
+// a guest's own photo cut around its focus point, or, with no photo, an empty frame with a line in it. The portrait is decoration
+// (alt=""): the name is written beside it. shape: the frame's width over its height; size and y: how big the face is in the frame
+// and how far down its middle sits. phone and wide: the frame's width on phones (in vw) and on wide screens (in px), for sizes.
+import { Image } from 'astro:assets';
+import { file, at, aroundFace } from '../../../../lib/bilder';
+import type { Person } from '../../../../lib/deler';
+
+interface Props { person: Person; shape: number; size: number; y: number; phone: number; wide: number; bw: boolean; empty: string }
+const { person, shape, size, y, phone, wide, bw, empty } = Astro.props;
+const photo = person.image ? file(person.image) : undefined;
+const cut = photo && person.face ? aroundFace(photo, person.face, shape, size, .5, y) : undefined;
+const s = cut?.s ?? 1;
+const widths = photo && [240, 400, 640, 960].filter(w => w < photo.width).concat(photo.width);
+---
+<div class:list={['ph', 'pf', { cut: !!cut, none: !photo }]} style={`aspect-ratio: ${shape}`}>
+  {photo ? <Image src={photo} {widths} sizes={`(min-width: 900px) ${Math.round(wide * s)}px, ${Math.round(phone * s)}vw`} alt="" class:list={{ bw }}
+    style={cut ? cut.style : at(person)} /> : <span>{empty}</span>}
+</div>
+
+<style>
+  .pf { position: relative; overflow: hidden; background: #1A1A19; }
+  .pf :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .cut :global(img) { position: absolute; max-width: none; height: auto; width: calc(var(--s) * 100%); left: calc(var(--l) * 100%); top: calc(var(--t) * 100%); }
+  .none { display: grid; place-content: center; padding: 12px; background: none; border: 1px dashed currentColor; text-align: center; }
+</style>

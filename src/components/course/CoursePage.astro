@@ -11,7 +11,9 @@ import FilmPoster from './FilmPoster.astro';
 import CinemaSign from './CinemaSign.astro';
 import FrameTop from './FrameTop.astro';
 import Parts from './parts/Parts.astro';
+import SprayFilter from './SprayFilter.astro';
 import { file } from '../../lib/bilder';
+import { fonts, shownOn } from '../../lib/deler';
 import type { Page } from '../../lib/kurs';
 
 interface Props { page: Page; strip?: string }   // strip: the words on the strip at the hidden address
@@ -30,11 +32,14 @@ const share = { src: card.src, width: Math.min(1200, photo.width), height: Math.
 // In search results and share cards: the course by its name and dates; the page between courses as "Kurs", like the menu
 const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${page.place.name}.` : `Kurs på ${page.place.name}.`,
   page.facts.length > 0 && `${page.facts.join(', ')}.`].filter(Boolean).join(' ');
+// The extra fonts: the heading style's, fetched first (it is on the first screen), and those the parts below need (deler.ts, fonts)
+const heading = { block: undefined, spray: '--spray', type: '--type' }[page.headings];
+const parts = shownOn(page.sections.parts, !!strip);
+const extra = new Set([...(heading ? [heading] : []), ...fonts(parts)]);
 ---
 <Base title={page.kind === 'course' ? page.name : 'Kurs'} {description} {share} noindex={!!strip}>
   <Fragment slot="head">
-    {page.headings === 'spray' && <Font cssVariable="--spray" preload />}
-    {page.headings === 'type' && <Font cssVariable="--type" preload />}
+    {[...extra].map(font => <Font cssVariable={font} preload={font === heading && (font === '--type' ? [{ weight: 700 }] : true)} />)}
   </Fragment>
   <div class="course" data-headings={page.headings} style={`--accent: ${page.colour}`}>
     {strip && <p class="strip"><span>{strip}</span></p>}
@@ -45,23 +50,9 @@ const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${pa
       </section>
     )}
     {top.look === 'poster' ? <FilmPoster {page} /> : top.look === 'sign' ? <CinemaSign {page} /> : <FrameTop {page} />}
-    <Parts parts={page.sections.parts} preview={!!strip} fallback={top.image} />
+    <Parts parts={page.sections.parts} {page} preview={!!strip} />
   </div>
-  <!-- Heading style "Spray": the spray paint (from the sign tests, 12 Nov), rough edges and a haze of specks in the letters' own colour -->
-  {page.headings === 'spray' && (
-    <svg class="filters" width="0" height="0" aria-hidden="true" focusable="false">
-      <filter id="spray" x="-6%" y="-30%" width="112%" height="190%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n" />
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="rough" />
-        <feMorphology in="SourceGraphic" operator="dilate" radius="4" result="halo" />
-        <feGaussianBlur in="halo" stdDeviation="3" result="haloB" />
-        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="7" result="n2" />
-        <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 12 -7.2" result="dots" />
-        <feComposite in="haloB" in2="dots" operator="in" result="speck" />
-        <feMerge><feMergeNode in="speck" /><feMergeNode in="rough" /></feMerge>
-      </filter>
-    </svg>
-  )}
+  {(page.headings === 'spray' || parts.some(p => p.kind === 'spray')) && <SprayFilter />}
 </Base>
 
 <style>
@@ -75,7 +66,6 @@ const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${pa
   .course[data-headings="spray"] :global(.hl) { font-family: var(--spray); font-weight: 400; text-transform: none; letter-spacing: 0; line-height: 1.04; filter: url(#spray); }
   .course[data-headings="type"] { --k: .6; --cw: .6; }
   .course[data-headings="type"] :global(.hl) { font-family: var(--type); font-weight: 700; letter-spacing: -.03em; line-height: 1.04; }
-  .filters { position: absolute; }
 
   /* The strip at the hidden address: tape across the top, so nobody takes the draft for the real page */
   .strip { padding: 6px var(--gr) 6px var(--gl); background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); text-align: center; }

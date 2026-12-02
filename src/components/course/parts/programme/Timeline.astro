@@ -1,0 +1,120 @@
+---
+// Program, look "Klippetidslinje": the week as an editing timeline, as in a phone's editing app: each day a clip on the picture track
+// (with the day's photo, if it has one), a sound track under it, and a red playhead. Tap a clip and the playhead moves there and the
+// day's plan shows under the timeline. When the part is first scrolled to, the playhead runs across the week once (4 s; only its
+// position moves, the motion rules; still for "less motion"). Without scripts every day's plan is shown. From the course page preview
+// (K1, version 2). level: the heading level of each day, one under the part's headline.
+import { Image } from 'astro:assets';
+import { file } from '../../../../lib/bilder';
+import type { Day } from '../../../../lib/deler';
+import type { Page } from '../../../../lib/kurs';
+
+interface Props { days: Day[]; page: Page; level: 2 | 3 }
+const { days, page, level } = Astro.props, H = `h${level}` as const;
+// The week number of the first day with a date, as Norwegian calendars count them (ISO 8601)
+const first = days.find(d => d.date)?.date;
+const week = first && (() => {
+  const [y, m, d] = first.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  return Math.ceil(((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+})();
+// The sound track's wave: the same bars at every build for the same day
+const wave = (seed: number) => {
+  let x = seed;
+  const r = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+  return Array.from({ length: 30 }, (_, i) => { const h = 2 + r() * 16; return `<rect x="${i * 2}" y="${(10 - h / 2).toFixed(1)}" width="1.2" height="${h.toFixed(1)}"/>`; }).join('');
+};
+const high = (d: Day) => d.plan.find(p => p.mark === 'high')?.what;
+---
+<div class="tl" style={`--days: ${days.length}`} data-tl>
+  <div class="tl-bar"><span><b>{page.name}</b>{week && ` · uke ${week}`}</span><span class="tc" aria-hidden="true">01:00:00:00</span></div>
+  <div class="tl-rows">
+    <div class="tl-ruler" aria-hidden="true"><span></span>{days.map(d => <span>{d.when.wd} {d.when.n}{high(d) && <em>{high(d)}</em>}</span>)}</div>
+    <div class="tl-row">
+      <span class="tl-lab" aria-hidden="true">V1</span>
+      {days.map((d, i) => (
+        <button class="tl-clip" type="button" data-go={i} aria-pressed={String(i === 0)}>
+          {d.image && <Image src={file(d.image)} widths={[160, 320]} sizes="(min-width: 900px) 220px, 18vw" alt="" />}
+          <span>{d.title}</span>
+        </button>
+      ))}
+    </div>
+    <div class="tl-row" aria-hidden="true"><span class="tl-lab">A1</span>{days.map((_, i) => <span class="tl-aud"><svg viewBox="0 0 60 20" preserveAspectRatio="none" set:html={wave(i * 7 + 3)} /></span>)}</div>
+    <div class="tl-head" aria-hidden="true"></div>
+  </div>
+</div>
+<div class="tl-info" aria-live="polite">
+  {days.map((d, i) => (
+    <div class="tl-day">
+      <p class="lbl">{[d.when.long || `Dag ${i + 1}`, d.time && `kl. ${d.time}`].filter(Boolean).join(' · ')}</p>
+      <H class="name">{d.title}</H>
+      {d.text && <p>{d.text}</p>}
+      {d.plan.length > 0 && <ul>{d.plan.map(p => <li>{p.time && <b>{p.time}</b>} {p.what}</li>)}</ul>}
+      {d.unfinished && <span class="wait">Vises ikke ennå</span>}
+    </div>
+  ))}
+</div>
+
+<script>
+  // A clip chooses the day: the playhead moves to it, the timecode follows, and its plan shows under the timeline
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sweep = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { e.target.querySelector('.tl-head')!.classList.add('sweep'); sweep.unobserve(e.target); }
+  }, { threshold: .5 });
+  for (const tl of document.querySelectorAll<HTMLElement>('[data-tl]')) {
+    const info = [...tl.nextElementSibling!.querySelectorAll<HTMLElement>('.tl-day')], clips = [...tl.querySelectorAll<HTMLElement>('[data-go]')];
+    const head = tl.querySelector<HTMLElement>('.tl-head')!, tc = tl.querySelector('.tc')!;
+    const show = (j: number) => {
+      clips.forEach((c, k) => c.setAttribute('aria-pressed', String(k === j)));
+      info.forEach((d, k) => { d.hidden = k !== j; });
+      head.classList.remove('sweep');
+      head.style.setProperty('--p', String(j / clips.length));
+      tc.textContent = `${String(j + 1).padStart(2, '0')}:00:00:00`;
+    };
+    for (const c of clips) c.addEventListener('click', () => show(Number(c.dataset.go)));
+    head.addEventListener('animationend', () => head.classList.remove('sweep'));
+    show(0);
+    if (!still) sweep.observe(tl);
+  }
+</script>
+
+<style>
+  .tl { --lab: 30px; border: 1px solid #34363B; border-radius: 8px; background: #1E1F22; color: #C9CCD4; font: 500 .75rem/1 var(--body); overflow: hidden; }
+  .tl :focus-visible { outline-color: #fff; outline-offset: -3px; }
+  .tl-bar { display: flex; justify-content: space-between; gap: 12px; padding: 9px 10px; border-bottom: 1px solid #34363B; font-variant-numeric: tabular-nums; }
+  .tl-bar b { color: #fff; font-weight: 600; }
+  .tl-rows { position: relative; display: grid; gap: 4px; padding: 0 8px 10px 0; }
+  .tl-ruler, .tl-row { display: grid; grid-template-columns: var(--lab) repeat(var(--days), minmax(0, 1fr)); gap: 3px; align-items: stretch; }
+  .tl-ruler span { padding: 7px 0 6px 4px; border-left: 1px solid #50535A; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-ruler span:first-child { border: 0; }
+  .tl-ruler em { display: none; margin-left: 4px; padding: 1px 4px; background: var(--accent); color: var(--black); font-style: normal; font-weight: 700; font-size: .625rem; }   /* wide screens only: on a phone it hides the date */
+  .tl-lab { display: grid; place-items: center; font-weight: 700; color: #8A8E97; }
+  .tl-clip { position: relative; height: 56px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: #2C4F8A; cursor: pointer; }
+  .tl-clip :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tl-clip::after { content: ""; position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / .25); border-radius: 4px; }
+  .tl-clip[aria-pressed="true"]::after { border: 2px solid var(--accent); }
+  .tl-clip span { position: absolute; inset: 0 0 auto; padding: 3px 5px; background: rgb(20 22 26 / .8); color: #fff; font: 600 .6875rem/1.2 var(--body); text-align: left;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-aud { height: 26px; padding: 2px 3px; border-radius: 4px; background: #1F4A37; }
+  .tl-aud svg { display: block; width: 100%; height: 100%; fill: #5BD39A; }
+  /* The playhead: a box as wide as the clips, its red line at its left edge, slid along by a share of its own width (--p) */
+  .tl-head { position: absolute; z-index: 2; top: 0; bottom: 0; left: calc(var(--lab) + 3px); right: 8px; pointer-events: none;
+    translate: calc(var(--p, 0) * 100%) 0; transition: translate .45s cubic-bezier(.3, .7, .3, 1); }
+  .tl-head::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #FF4D4D; }
+  .tl-head::after { content: ""; position: absolute; top: 0; left: -7px; border: 7px solid transparent; border-top: 9px solid #FF4D4D; border-bottom: 0; }
+  .tl-head.sweep { animation: tl-sweep 4s linear; }
+  @keyframes tl-sweep { from { translate: 0 0; } to { translate: 100% 0; } }
+  .tl-info { display: grid; gap: 22px; margin-top: 22px; max-width: 40rem; }
+  .tl-day { display: grid; gap: 8px; }
+  .name { margin: 0; font: 900 2rem/.9 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .tl-day ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; color: var(--mut); font-size: .9375rem; }
+  .tl-day li b { display: inline-block; min-width: 3.4em; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .wait { justify-self: start; }
+  @media (min-width: 900px) {
+    .tl { --lab: 40px; font-size: .875rem; }
+    .tl-ruler em { display: inline; }
+    .tl-clip { height: 84px; }
+    .tl-clip span { font-size: .8125rem; }
+    .tl-aud { height: 36px; }
+  }
+</style>

@@ -1,0 +1,39 @@
+---
+// Hvem leder kurset, look "Castingbilder": the people as Polaroids, the way casting directors photograph actors, first name and job
+// written in marker on the white edge (the handwriting font loads only where this look is used: deler.ts, fonts). Two across on
+// phones, four on wide screens. From the course page preview (K1, version 3).
+import Portrait from './Portrait.astro';
+import type { Person } from '../../../../lib/deler';
+
+interface Props { people: Person[]; bw: boolean }
+const { people, bw } = Astro.props;
+---
+<ul class="pola">
+  {people.map(p => (
+    <li>
+      <figure class="pol">
+        <Portrait person={p} shape={1} size={.34} y={.54} phone={40} wide={260} {bw} empty="Bilde kommer" />
+        <figcaption><b>{p.first}</b>{p.job && <span>{p.job}</span>}</figcaption>
+        {p.unfinished && <span class="wait">Vises ikke ennå</span>}
+      </figure>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .pola { list-style: none; margin: 0; padding: 12px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
+  .pol { position: relative; margin: 0; padding: 8px 8px 0; background: #F4F2EC; color: #161616; box-shadow: 0 14px 24px -12px rgb(0 0 0 / .85); rotate: -1.6deg; }
+  li:nth-child(even) .pol { rotate: 1.8deg; }
+  li:nth-child(3n) .pol { rotate: -.5deg; }
+  /* A strip of tape across the top */
+  .pol::before { content: ""; position: absolute; z-index: 3; top: -9px; left: 50%; width: 58px; height: 18px; margin-left: -29px; background: rgb(236 228 206 / .78); rotate: -4deg; }
+  .pol :global(.none) { background: #E6E2D7; color: #6B675C; font: 700 1.375rem/1.05 var(--hand); }
+  figcaption { display: grid; gap: 3px; padding: 9px 3px 13px; font: 700 1.5rem/1 var(--hand); overflow-wrap: anywhere; }
+  figcaption span { font-size: 1.125rem; color: #4E4B44; }
+  .wait { position: absolute; z-index: 4; top: 14px; left: 14px; }
+  @media (min-width: 900px) {
+    .pola { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; }
+    figcaption { font-size: 1.875rem; }
+    figcaption span { font-size: 1.25rem; }
+  }
+</style>

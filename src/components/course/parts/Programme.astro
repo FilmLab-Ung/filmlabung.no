@@ -1,0 +1,21 @@
+---
+// Program: the course day by day. One list of days feeds four looks, each in a file of its own (programme/): Liste, Dagsplan (a film
+// crew's call sheet), Klippetidslinje (the week as clips in an editing app), Ukeplan (the days side by side). A day still waiting for
+// its words is left out; on the hidden pages it is shown, marked. From the course page preview (K1, version 2).
+import Head from './Head.astro';
+import List from './programme/List.astro';
+import CallSheet from './programme/CallSheet.astro';
+import Timeline from './programme/Timeline.astro';
+import Week from './programme/Week.astro';
+import type { Part } from '../../../lib/deler';
+import type { Page } from '../../../lib/kurs';
+
+interface Props { part: Extract<Part, { kind: 'programme' }>; page: Page; preview: boolean }
+const { part, page, preview } = Astro.props;
+const days = preview ? part.days : part.days.filter(d => !d.unfinished), level = part.title.lines.length ? 3 : 2;
+---
+<Head {part} />
+{part.look === 'list' ? <List {days} {level} />
+  : part.look === 'call' ? <CallSheet {days} {page} note={part.note} id={`dagsplan-${part.n}`} {level} />
+  : part.look === 'timeline' ? <Timeline {days} {page} {level} />
+  : <Week {days} {level} />}

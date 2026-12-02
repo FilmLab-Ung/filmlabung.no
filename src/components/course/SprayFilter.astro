@@ -1,0 +1,21 @@
+---
+// The spray paint (from the sign tests, 12 Nov): rough edges and a haze of specks in the letters' own colour, used as
+// filter: url(#spray). On a course page with the heading style "Spray" (CoursePage.astro), and wherever there is a Spraytekst
+// (parts/Spray.astro). Once per page.
+---
+<svg class="filters" width="0" height="0" aria-hidden="true" focusable="false">
+  <filter id="spray" x="-6%" y="-30%" width="112%" height="190%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n" />
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="rough" />
+    <feMorphology in="SourceGraphic" operator="dilate" radius="4" result="halo" />
+    <feGaussianBlur in="halo" stdDeviation="3" result="haloB" />
+    <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="7" result="n2" />
+    <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 12 -7.2" result="dots" />
+    <feComposite in="haloB" in2="dots" operator="in" result="speck" />
+    <feMerge><feMergeNode in="speck" /><feMergeNode in="rough" /></feMerge>
+  </filter>
+</svg>
+
+<style>
+  .filters { position: absolute; }
+</style>

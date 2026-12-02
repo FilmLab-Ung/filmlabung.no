@@ -21,3 +21,15 @@ export const at = ({ focus }: Photo) => focus && `object-position: ${focus.x}% $
 
 // Is there a file behind this name? For the hidden course pages, which list a missing picture instead of stopping the build.
 export const exists = (image: string) => image in files;
+
+// A frame of any shape cut around a face measured on Om oss (om-oss.json, "face": the point midway between the eyes and the chin,
+// and the distance from eyes to chin, in percent of the photo), the way the film strips there are cut (Team.astro). shape: the
+// frame's width over its height; size: how much of the frame's height eyes to chin should fill; (x, y): where the face's middle
+// should sit in the frame, in parts of its width and height. A photo too tight for that is cut as close as it allows.
+// s: the photo's width in frame widths, so the file fetched is s times the frame's width. style: for an <img> laid out as
+// position: absolute; width: calc(var(--s) * 100%); left: calc(var(--l) * 100%); top: calc(var(--t) * 100%).
+export function aroundFace({ width, height }: { width: number; height: number }, face: { x: number; y: number; d: number }, shape: number, size: number, x = .5, y = .5) {
+  const hr = shape / (width / height), s = Math.max(size / (face.d / 100 * hr), 1, 1 / hr);   // hr: the photo's height in frame heights, one frame wide
+  const clamp = (v: number, lo: number) => Math.min(0, Math.max(lo, v));
+  return { s, style: `--s:${s.toFixed(3)};--l:${clamp(x - face.x / 100 * s, 1 - s).toFixed(3)};--t:${clamp(y - face.y / 100 * s * hr, 1 - s * hr).toFixed(3)}` };
+}

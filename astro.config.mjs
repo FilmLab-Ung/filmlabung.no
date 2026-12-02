@@ -13,11 +13,14 @@ export default defineConfig({
   // The list of pages for search engines (sitemap-index.xml), written at every build, so a new page is listed by itself.
   // Left out: the two pages shown after the short form is sent, and the course page's hidden pages, which have no place in search results.
   integrations: [sitemap({ filter: page => !/\/neste-kurs\/(takk|ikke-sendt)\/$|\/kurs\/forhandsvisning\//.test(page) })],
-  // The last two are the course page's other heading styles (src/data/kurs.json, "look"); only the course page loads them, and only the one chosen.
+  // The others belong to the course page: its other heading styles (spray, typewriter) and the looks of its parts that need a font
+  // of their own (Spraytekst, Sjablong, Castingbilder, Dagsplan). A page loads only the ones it uses (src/components/course/CoursePage.astro).
   fonts: [
     font('Archivo', '--body', [400, 600], ['Helvetica Neue', 'Arial', 'sans-serif']),
     font('Big Shoulders Display', '--display', [600, 800, 900], ['Arial Narrow', 'sans-serif']),
     font('Sedgwick Ave Display', '--spray', [400], ['Arial Narrow', 'sans-serif']),
-    font('Courier Prime', '--type', [700], ['Courier New', 'monospace']),
+    font('Courier Prime', '--type', [400, 700], ['Courier New', 'monospace']),
+    font('Big Shoulders Stencil Display', '--stencil', [900], ['Arial Narrow', 'sans-serif']),
+    font('Caveat', '--hand', [700], ['Bradley Hand', 'cursive']),   // one weight: each is 51 kB
   ],
 });

@@ -1,0 +1,73 @@
+---
+// Spraytekst: a tilted line sprayed across the edge between the two parts around it, on the left, in the middle or on the right.
+// It moves with its place in the form's list; it has no background or height of its own. Three looks: Sprayet; Sprayet med drypp
+// (the 12 Nov drips, drawn from the real letters by a script that reaches only pages with that look: SprayDrips.astro); Sjablong
+// (stencil letters). All three in the spray paint (SprayFilter.astro). Its fonts load only where it is used (deler.ts, fonts).
+// The first line takes the page's colour and the rest are white, as decided for the spray tag on 12 Nov; over a light part (white,
+// or the page's colour) they are black instead, so the words can always be read. over/under: what lies above and below the edge.
+// A single line lies on both: between a dark part and a light one it gets a thin black outline, which reads on either.
+// It never makes the page wider than the screen: the letters shrink to fit the longest line (--n, in letters), and the sides are cut.
+import SprayDrips from './SprayDrips.astro';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'spray' }>; over: 'light' | 'dark'; under: 'light' | 'dark'; preview: boolean }
+const { part, over, under, preview } = Astro.props, { lines } = part.title;
+const longest = Math.max(...lines.map(l => l.length));
+---
+<div class="s sp" data-in={part.view.entrance} data-look={part.look} data-side={part.side} data-tilt={part.tilt} data-scale={part.scale}
+  data-over={over} data-under={under} data-mixed={lines.length === 1 && over !== under ? '' : undefined}>
+  <div class="pos wrap">
+    <p class="spray" style={`--n: ${longest}`}>{lines.map(line => <span>{line}</span>)}</p>
+    {preview && part.unfinished && <span class="wait">Vises ikke ennå: bytt ut teksten i [klammer]</span>}
+  </div>
+</div>
+{part.look === 'drips' && <SprayDrips />}
+
+<script>
+  import './inngang';
+</script>
+
+<style>
+  /* Lies on the edge between the parts: no height, above both (z-index), cut at the sides only */
+  .sp { position: relative; z-index: 4; height: 0; overflow-x: clip; pointer-events: none; }
+  .pos { position: relative; height: 0; }
+  .sp { --rot: -5deg; --ks: 1; --cw: .62; }
+  .sp[data-tilt="slight"] { --rot: -1deg; }
+  .sp[data-tilt="much"] { --rot: -10deg; }
+  .sp[data-tilt="other"] { --rot: 5deg; }
+  .sp[data-scale="small"] { --ks: .72; }
+  .sp[data-scale="large"] { --ks: 1.12; }
+  .sp[data-look="stencil"] { --cw: .6; }
+  /* --avail: the width it may take, a little less than the column, for the tilt */
+  .spray { --avail: calc(min(100vw, 1280px) - var(--gl) - var(--gr) - 24px);
+    position: absolute; left: var(--gl); top: 0; margin: 0; translate: 0 -56%; rotate: var(--rot); white-space: nowrap;
+    font: 400 min(calc(var(--ks) * (7vw + 1.1rem)), calc(var(--avail) / (var(--n) * var(--cw))))/1 var(--spray); filter: url(#spray); }
+  .spray span { display: block; color: var(--white); }
+  .spray span:first-child { color: var(--accent); }
+  .spray span + span { padding-left: 1.4em; }
+  [data-over="light"] .spray span:first-child, [data-under="light"] .spray span + span { color: var(--black); }
+  [data-mixed] .spray span:only-child { color: var(--accent); text-shadow: -2px -2px 0 var(--black), 2px -2px 0 var(--black), -2px 2px 0 var(--black), 2px 2px 0 var(--black); }
+  [data-side="middle"] .spray { left: 50%; translate: -50% -56%; text-align: center; }
+  [data-side="right"] .spray { left: auto; right: var(--gr); text-align: right; }
+  :is([data-side="middle"], [data-side="right"]) .spray span + span { padding-left: 0; }
+  [data-side="right"] .spray span + span { padding-right: 1.4em; }
+  [data-look="stencil"] .spray { font-family: var(--stencil); font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+  .wait { position: absolute; top: 0; right: var(--gr); translate: 0 -50%; pointer-events: auto; }
+
+  /* Inngang: the same as the parts (Section.astro), on the box around the letters, so the paint itself is never redrawn */
+  .sp.pre .pos { opacity: 0; }
+  .sp.go[data-in="fade"] .pos { animation: sp-fade 1s ease-out both; }
+  .sp.go[data-in="rise"] .pos { animation: sp-rise .9s cubic-bezier(.2, .7, .3, 1) both; }
+  .sp.go[data-in="develop"] .pos { animation: sp-fade 1.8s ease-out both; }
+  @keyframes sp-fade { from { opacity: 0; } }
+  @keyframes sp-rise { from { opacity: 0; translate: 0 56px; } }
+  @media print { .sp.pre .pos { opacity: 1; } }
+
+  @media (min-width: 900px) {
+    .sp[data-scale="large"] { --ks: 1.4; }
+    .spray { --avail: calc(min(100vw, 1280px) - var(--gl) - var(--gr) - 8vw - 24px);
+      font-size: min(calc(var(--ks) * min(5.5vw, 5.5rem)), calc(var(--avail) / (var(--n) * var(--cw)))); left: calc(var(--gl) + 8vw); }
+    [data-side="middle"] .spray { left: 50%; }
+    [data-side="right"] .spray { left: auto; right: calc(var(--gr) + 8vw); }
+  }
+</style>

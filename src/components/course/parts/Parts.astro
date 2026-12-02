@@ -1,36 +1,71 @@
 ---
 // The parts of a course page under its first screen, in the form's order (src/lib/deler.ts), each in the frame they share
-// (Section.astro). preview: a hidden page, where unfinished parts are shown, marked; the page /kurs/ shows leaves them out.
-// captions: the catalogue page, where a line above each part names it, its look and its switches as the form does.
+// (Section.astro). Spraytekst has no frame: it lies across the edge between the parts around it (Spray.astro).
+// page: the page they are on, for what it already knows (its facts, its sign-up, its place, its picture for "Foto bak").
+// preview: a hidden page, where unfinished parts are shown, marked; the page /kurs/ shows leaves them out.
+// captions: the catalogue page, where a line above each part names it, its look and its switches as the form does. A Spraytekst
+// and the parts either side of it share one block of lines above them, so it lies across the edge between parts there too.
 // A new kind of part: its reader in deler.ts, its file here, one line below, and its block in .pages.yml (README, "The course page").
 import Section from './Section.astro';
 import Text from './Text.astro';
-import Questions from './Questions.astro';
+import Facts from './Facts.astro';
+import Programme from './Programme.astro';
 import Photos from './Photos.astro';
-import { KINDS, VIEW, type Part } from '../../../lib/deler';
+import People from './People.astro';
+import Quote from './Quote.astro';
+import Questions from './Questions.astro';
+import CallToAction from './CallToAction.astro';
+import Spray from './Spray.astro';
+import Place from './Place.astro';
+import { KINDS, VIEW, SPRAY, shownOn, type Part } from '../../../lib/deler';
+import type { Page } from '../../../lib/kurs';
 
-interface Props { parts: Part[]; preview?: boolean; fallback: string; captions?: boolean }   // fallback: the picture for "Foto bak" when none is chosen
-const { parts, preview = false, fallback, captions = false } = Astro.props;
+interface Props { parts: Part[]; page: Page; preview?: boolean; captions?: boolean }
+const { page, preview = false, captions = false } = Astro.props;
+const parts = shownOn(Astro.props.parts, preview), fallback = page.top.image;   // fallback: the picture for "Foto bak" when none is chosen
 
 const caption = (part: Part) => {
   const { name, looks, view } = KINDS[part.kind];
+  const own = part.kind === 'spray' ? (['side', 'tilt', 'scale'] as const).map(k => `${SPRAY[k].name}: ${(SPRAY[k].choices as Record<string, string>)[part[k]]}`)
+    : part.kind === 'cta' ? [part.share ? '«Send til en venn»' : '', part.view.bg === 'colour' ? `Knappen: ${part.button.toUpperCase()}` : '']
+    : part.kind === 'quote' && part.look === 'review' ? [`${part.stars} stjerner`] : [];
   return {
     title: [`${part.n}. ${name}`, 'look' in part && (looks as Record<string, string>)[part.look]].filter(Boolean).join(' · '),
-    switches: view.flatMap(s => s === 'grain' ? (part.view.grain ? [VIEW.grain.name] : [])
-      : [`${VIEW[s].name}: ${(VIEW[s].choices as Record<string, string>)[part.view[s]]}`]).join(' · '),
+    switches: [...view.flatMap(s => s === 'grain' ? (part.view.grain ? [VIEW.grain.name] : [])
+      : [`${VIEW[s].name}: ${(VIEW[s].choices as Record<string, string>)[part.view[s]]}`]), ...own.filter(Boolean)].join(' · '),
   };
 };
+// Spraytekst takes the colours of what lies under it: the part above it and the part below it, past any other Spraytekst.
+// Light: white or the page's colour. The first screen above and the footer below are dark.
+const light = (part?: Part) => !!part && (part.view.bg === 'white' || part.view.bg === 'colour');
+const around = (i: number, step: 1 | -1) => { let j = i + step; while (parts[j]?.kind === 'spray') j += step; return parts[j]; };
+// The parts in runs, each run under one block of captions: a part on its own, or a Spraytekst with the parts either side of it
+const runs: Part[][] = [];
+parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[i - 1].kind === 'spray') ? runs.at(-1)!.push(part) : runs.push([part]));
 ---
-{(preview ? parts : parts.filter(p => !p.unfinished)).map(part => (
+{runs.map(run => (
   <>
-    {captions && <p class="cap wrap"><b>{caption(part).title}</b> <span>{caption(part).switches}</span></p>}
-    <Section {part} {preview} {fallback}>
-      {part.kind === 'text' ? <Text {part} /> : part.kind === 'faq' ? <Questions {part} {preview} /> : <Photos {part} {preview} />}
-    </Section>
+    {captions && <div class="cap wrap">{run.map(part => <p><b>{caption(part).title}</b> <span>{caption(part).switches}</span></p>)}</div>}
+    {run.map(part => { const i = parts.indexOf(part); return part.kind === 'spray'
+      ? <Spray {part} {preview} over={light(around(i, -1)) ? 'light' : 'dark'} under={light(around(i, 1)) ? 'light' : 'dark'} />
+      : (
+        <Section {part} {preview} {fallback}>
+          {part.kind === 'text' ? <Text {part} />
+            : part.kind === 'facts' ? <Facts {part} {page} />
+            : part.kind === 'programme' ? <Programme {part} {page} {preview} />
+            : part.kind === 'photos' ? <Photos {part} {preview} />
+            : part.kind === 'people' ? <People {part} {preview} />
+            : part.kind === 'quote' ? <Quote {part} />
+            : part.kind === 'faq' ? <Questions {part} {preview} />
+            : part.kind === 'cta' ? <CallToAction {part} {page} />
+            : <Place {part} {page} />}
+        </Section>
+      ); })}
   </>
 ))}
 
 <style>
-  .cap { display: grid; gap: 4px; padding-block: 40px 14px; font: 600 .875rem/1.3 var(--body); color: var(--grey); }
+  .cap { display: grid; gap: 12px; padding-block: 40px 14px; font: 600 .875rem/1.3 var(--body); color: var(--grey); }
+  .cap p { display: grid; gap: 4px; }
   .cap b { font: 800 1.125rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--white); }
 </style>

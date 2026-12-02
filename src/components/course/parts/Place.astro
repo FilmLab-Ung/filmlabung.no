@@ -1,0 +1,44 @@
+---
+// Sted og oppmøte: where to meet. The place from the course form (Kulturkammeret unless the course is somewhere else), its address
+// opening the map, and the part's own words (when to come, what to do if the door is locked). "Med video": the way from the street
+// to the studio (place/DoorVideo.astro). "Med bilde av døra": a photo of the entrance, if one is chosen. From the course page preview (K1).
+import { Picture } from 'astro:assets';
+import Head from './Head.astro';
+import DoorVideo from './place/DoorVideo.astro';
+import { file, at } from '../../../lib/bilder';
+import type { Part } from '../../../lib/deler';
+import type { Page } from '../../../lib/kurs';
+
+interface Props { part: Extract<Part, { kind: 'place' }>; page: Page }
+const { part, page } = Astro.props, { place } = page, { door } = part;
+const beside = part.look === 'video' || (part.look === 'door' && !!door.image);
+---
+<div class:list={['place', { two: beside }]}>
+  <div class="t">
+    <Head {part} />
+    <p class="adr"><b>{place.name}</b><br />
+      <a class="lk" href={place.map} target="_blank" rel="noopener" aria-label={`${place.address || place.name}. Åpne i kart`}>{place.address || 'Åpne i kart'}</a></p>
+    {part.paragraphs.length > 0 && <div class="words">{part.paragraphs.map(p => <p>{p}</p>)}</div>}
+  </div>
+  {part.look === 'video' && <DoorVideo />}
+  {part.look === 'door' && door.image && (
+    <figure class="door ph">
+      <Picture src={file(door.image)} formats={['avif', 'webp']} widths={[480, 720, 1080]} sizes="(min-width: 900px) 560px, calc(100vw - 40px)"
+        alt={door.alt || `Inngangen til ${place.name}.`} style={at(door)} />
+    </figure>
+  )}
+</div>
+
+<style>
+  .place { display: grid; gap: 28px; }
+  .t { display: grid; gap: 16px; align-content: start; max-width: 36rem; }
+  .t :global(.head) { margin-bottom: 4px; }
+  .adr { font-size: 1.125rem; }
+  .words { display: grid; gap: .8em; }
+  .words p { white-space: pre-line; }
+  .door { margin: 0; }
+  .door :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+  @media (min-width: 900px) {
+    .two { grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+  }
+</style>

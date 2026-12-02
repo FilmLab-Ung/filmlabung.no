@@ -1,0 +1,58 @@
+---
+// Fakta: the page's facts, typed once in the course form (src/lib/deler.ts, factsFor; the page between courses knows only the price,
+// the age and the place). Three looks from the course page preview (K1): Merkelapper (labels in a row), Filmklapper (a clapperboard
+// with the course on it) and Store tall (big numbers; with no numbers to show, the labels instead).
+import Head from './Head.astro';
+import { factsFor, type Part } from '../../../lib/deler';
+import type { Page } from '../../../lib/kurs';
+
+interface Props { part: Extract<Part, { kind: 'facts' }>; page: Page }
+const { part, page } = Astro.props, facts = factsFor(page);
+const look = part.look === 'numbers' && !facts.numbers.length ? 'tags' : part.look;
+const letters = (s: string) => Math.max(...s.split(/\s+/).map(w => w.length));   // the longest word, which sets how far it shrinks
+---
+<Head {part} />
+{look === 'tags' && <ul class="tags">{facts.tags.map(tag => <li>{tag}</li>)}</ul>}
+{look === 'slate' && (
+  <div class="slate">
+    <div class="clap" aria-hidden="true"><i></i></div>
+    <div class="clap base" aria-hidden="true"><i></i></div>
+    <dl class="board">{facts.slate.map(([dt, dd]) => <div><dt>{dt}</dt><dd style={`--n: ${letters(dd)}`}>{dd}</dd></div>)}</dl>
+  </div>
+)}
+{look === 'numbers' && <ul class="nums">{facts.numbers.map(([big, word]) => <li><b style={`--n: ${big.length}`}>{big}</b> {word}</li>)}</ul>}
+
+<style>
+  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .tags li { font: 800 1.375rem/1 var(--display); text-transform: uppercase; letter-spacing: .04em; padding: 9px 12px 8px; border: 1px solid var(--quiet); }
+  .tags li:first-child { color: var(--a); }
+
+  /* Filmklapper: the striped sticks on top (the upper one open), the board with chalk words. Always dark, like a real slate. */
+  .slate { max-width: 34rem; margin-inline: auto; padding-top: 6px; }
+  .clap { position: relative; height: 44px; }
+  .clap i { position: absolute; inset: 0; background: repeating-linear-gradient(-55deg, #F4F4F0 0 22px, #111 22px 44px); border: 2px solid #111; }
+  .clap:first-child i { transform-origin: 0 100%; rotate: -11deg; translate: 0 -8px; }
+  .clap.base { height: 22px; }
+  .board { margin: 0; display: grid; grid-template-columns: 1fr 1fr; background: #1B1B1A; border: 2px solid #111; color: #EDEDE8; }
+  .board div { container-type: inline-size; padding: 10px 14px 12px; border-right: 1px solid rgb(237 237 232 / .35); border-bottom: 1px solid rgb(237 237 232 / .35); }
+  .board div:nth-child(2n + 1) { border-right: 0; }
+  .board div:first-child, .board div:last-child:nth-child(2n) { grid-column: 1 / -1; border-right: 0; }   /* the course's name, and a last one alone */
+  .board div:last-child, .board div:nth-last-child(2):nth-child(2n) { border-bottom: 0; }   /* the last row */
+  .board dt { font: 600 .75rem/1 var(--display); letter-spacing: .26em; text-transform: uppercase; color: #A9A9A3; }
+  /* A word too long for its box shrinks to fit (--n, in letters) */
+  .board dd { margin: 6px 0 0; font: 800 min(1.5rem, calc(100cqi / (var(--n) * .52)))/1 var(--display); text-transform: uppercase; }
+  .board div:first-child dd { font-size: min(2.25rem, calc(100cqi / (var(--n) * .55))); color: var(--accent); }
+
+  /* Store tall: each number as big as its box allows */
+  .nums { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; }
+  .nums li { container-type: inline-size; display: grid; font: 800 1.125rem/1 var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--mut); }
+  .nums b { font: 900 min(calc(11vw + 1rem), calc(100cqi / (var(--n) * .56)))/.85 var(--display); letter-spacing: 0; color: var(--fg); }
+  .nums li:first-child b { color: var(--a); }
+
+  @media (min-width: 900px) {
+    .nums { grid-template-columns: repeat(4, 1fr); }
+    .nums b { font-size: min(9vw, 9rem, calc(100cqi / (var(--n) * .56))); }
+    .board dd { font-size: min(2rem, calc(100cqi / (var(--n) * .52))); }
+    .board div:first-child dd { font-size: min(3rem, calc(100cqi / (var(--n) * .55))); }
+  }
+</style>

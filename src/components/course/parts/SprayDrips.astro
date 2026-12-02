@@ -1,0 +1,40 @@
+---
+// Spraytekst, look "Sprayet med drypp": the paint runs down from some of the letters. The drips are drawn by the script below from
+// the real letters (the 12 Nov drips, kept in the course page preview, K1), inside the letters' box so the spray paint covers them
+// too, and drawn again whenever that box changes size: when the font arrives (Safari measures the stand-in letters first) and
+// when the screen turns. Nothing moves. Without scripts there are no drips.
+---
+<script>
+  const draw = (el: HTMLElement) => {
+    el.querySelector('.drips')?.remove();
+    if (!el.getBoundingClientRect().width) return;
+    const rot = el.style.rotate;
+    el.style.rotate = '0deg';   // measure the letters level, then tilt back with the drips on
+    const box = el.getBoundingClientRect(), range = document.createRange();
+    let seed = 42, out = '';
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, f = (n: number) => n.toFixed(1);
+    for (const line of el.querySelectorAll<HTMLElement>(':scope > span')) {
+      const text = line.firstChild;
+      if (!text || text.nodeType !== Node.TEXT_NODE) continue;
+      const style = getComputedStyle(line), size = parseFloat(style.fontSize), colour = style.color, data = (text as Text).data;
+      for (let i = 0; i < data.length; i++) {
+        if (!/[\p{L}\p{N}!]/u.test(data[i]) || rnd() > .38) continue;
+        range.setStart(text, i); range.setEnd(text, i + 1);
+        const b = range.getBoundingClientRect(), w = size * (.035 + rnd() * .03), x = b.left - box.left + b.width * (.25 + rnd() * .5);
+        const top = b.top - box.top + b.height * .6, len = size * (.14 + rnd() * .36), bot = top + len;
+        out += `<path fill="${colour}" d="M${f(x - w * .8)} ${f(top)} C${f(x - w * .5)} ${f(top + len * .25)} ${f(x - w * .3)} ${f(top + len * .5)} ${f(x - w * .28)} ${f(bot)} `
+          + `L${f(x + w * .28)} ${f(bot)} C${f(x + w * .3)} ${f(top + len * .5)} ${f(x + w * .5)} ${f(top + len * .25)} ${f(x + w * .8)} ${f(top)} Z"/>`
+          + `<ellipse fill="${colour}" cx="${f(x)}" cy="${f(bot)}" rx="${f(w * .62)}" ry="${f(w * .78)}"/>`;
+      }
+    }
+    el.style.rotate = rot;
+    el.insertAdjacentHTML('beforeend', `<svg class="drips" aria-hidden="true">${out}</svg>`);
+  };
+  const resized = new ResizeObserver(entries => requestAnimationFrame(() => entries.forEach(e => draw(e.target as HTMLElement))));
+  for (const el of document.querySelectorAll<HTMLElement>('.sp[data-look="drips"] .spray')) resized.observe(el);
+</script>
+
+<style is:global>
+  /* Made by the script above, inside the letters' box */
+  .sp .drips { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+</style>

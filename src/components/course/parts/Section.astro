@@ -23,26 +23,18 @@ const { part, preview, fallback } = Astro.props, { view } = part;
 </section>
 
 <script>
-  // Inngang: a part further down the page waits, hidden, until it is scrolled to, then appears. Nothing waits without scripts or
-  // for visitors who ask for less motion. Each part appears once.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seen = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.replace('pre', 'go'); seen.unobserve(e.target); }
-    }, { rootMargin: '0px 0px -12% 0px' });
-    for (const part of document.querySelectorAll('.s[data-in]:not([data-in="none"])')) {
-      if (part.getBoundingClientRect().top > innerHeight) { part.classList.add('pre'); seen.observe(part); }
-    }
-  }
+  import './inngang';
 </script>
 
 <style>
-  /* Each background with its own text colours: --fg words, --mut quieter words, --ln lines, --a the coloured last line of a headline
-     and the details. On the page's colour and on white that is black: the colours are made to be read on black, not on white. */
-  .s { --fg: var(--white); --mut: var(--grey); --ln: var(--line); --a: var(--accent); --ks: 1;
+  /* Each background with its own text colours: --fg words, --mut quieter words, --ln lines, --quiet outlines and resting underlines,
+     --a the coloured last line of a headline and the details, --on-a words on --a. On the page's colour and on white --a is black:
+     the colours are made to be read on black, not on white. */
+  .s { --fg: var(--white); --mut: var(--grey); --ln: var(--line); --a: var(--accent); --on-a: var(--black); --ks: 1;
     position: relative; isolation: isolate; background: var(--black); color: var(--fg); border-top: 1px solid var(--line); padding-block: 72px; }
   .s[data-bg="darkroom"] { background: var(--safelight); --fg: #F6E7E1; --mut: #D9A99D; --ln: rgb(246 231 225 / .2); }
-  .s[data-bg="colour"] { background: var(--accent); --fg: var(--black); --mut: rgb(11 11 11 / .78); --ln: rgb(11 11 11 / .3); --a: var(--black); border-top-color: transparent; }
-  .s[data-bg="white"] { background: var(--white); --fg: var(--black); --mut: #55554F; --ln: #D4D4CC; --a: var(--black); }
+  .s[data-bg="colour"] { background: var(--accent); --fg: var(--black); --mut: rgb(11 11 11 / .78); --ln: rgb(11 11 11 / .3); --quiet: rgb(11 11 11 / .45); --a: var(--black); --on-a: var(--white); border-top-color: transparent; }
+  .s[data-bg="white"] { background: var(--white); --fg: var(--black); --mut: #55554F; --ln: #D4D4CC; --quiet: rgb(11 11 11 / .4); --a: var(--black); --on-a: var(--white); }
   .s:is([data-bg="colour"], [data-bg="white"]) :global(:focus-visible) { outline-color: var(--black); }
   .s :global(.lbl) { color: var(--mut); }
   .s :global(.hl .o) { color: var(--a); }
