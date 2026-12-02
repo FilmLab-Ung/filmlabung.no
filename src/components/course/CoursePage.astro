@@ -13,7 +13,7 @@ import FrameTop from './FrameTop.astro';
 import Parts from './parts/Parts.astro';
 import SprayFilter from './SprayFilter.astro';
 import { file } from '../../lib/bilder';
-import { fonts, shownOn } from '../../lib/deler';
+import { fonts, shownOn, sprayed } from '../../lib/deler';
 import type { Page } from '../../lib/kurs';
 
 interface Props { page: Page; strip?: string }   // strip: the words on the strip at the hidden address
@@ -52,7 +52,7 @@ const extra = new Set([...(heading ? [heading] : []), ...fonts(parts)]);
     {top.look === 'poster' ? <FilmPoster {page} /> : top.look === 'sign' ? <CinemaSign {page} /> : <FrameTop {page} />}
     <Parts parts={page.sections.parts} {page} preview={!!strip} />
   </div>
-  {(page.headings === 'spray' || parts.some(p => p.kind === 'spray')) && <SprayFilter />}
+  {(page.headings === 'spray' || sprayed(parts)) && <SprayFilter />}
 </Base>
 
 <style>

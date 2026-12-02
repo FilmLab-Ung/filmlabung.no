@@ -11,11 +11,11 @@ import { Font } from 'astro:assets';
 import Base from '../../../layouts/Base.astro';
 import Parts from '../../../components/course/parts/Parts.astro';
 import SprayFilter from '../../../components/course/SprayFilter.astro';
-import { readParts, fonts } from '../../../lib/deler';
+import { readParts, fonts, sprayed } from '../../../lib/deler';
 import { kurs } from '../../../lib/kurs';
 import katalog from '../../../data/katalog.json';
 
-const { parts, notes, problems } = readParts(katalog.sections);
+const { parts, notes, problems } = readParts(katalog.sections, undefined, kurs);
 // The catalogue must show everything: a part it leaves out, or a mistake in it, stops the build here, on the Mac
 if (problems.length || parts.length !== katalog.sections.length) throw new Error(`The catalogue (src/data/katalog.json): ${[...problems.map(([en]) => en), ...notes].join('; ')}.`);
 ---
@@ -29,7 +29,7 @@ if (problems.length || parts.length !== katalog.sections.length) throw new Error
     <a class="more" href="/kurs/forhandsvisning/">Til forhåndsvisningen →</a>
   </section>
   <Parts {parts} page={kurs} preview captions />
-  {parts.some(p => p.kind === 'spray') && <SprayFilter />}
+  {sprayed(parts) && <SprayFilter />}
 </Base>
 
 <style>

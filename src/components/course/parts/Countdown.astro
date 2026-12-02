@@ -1,0 +1,84 @@
+---
+// Nedtelling: the time left until the course starts, the sign-up closes or the premiere (the last day), from the dates in the
+// course form (deler.ts, target). Two looks: Store tall (days, hours, minutes) and Filmstart 5-4-3-2-1 (a film leader counts down
+// once when scrolled to, then shows the days). From the course page preview (K1).
+// The numbers come from the visitor's own clock, so the page needs no new build as days pass: without scripts it shows only the
+// moment in words, and once the moment has passed it shows that too. The leader counts for four seconds, once, and not for
+// visitors who ask for less motion; its hand turns (rotation only, the motion rules) where the preview painted a growing wedge.
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'countdown' }>; preview: boolean }
+const { part, preview } = Astro.props, { target } = part;
+const label = part.title.lines.join(' ') || target?.label;
+---
+<div class="ned" data-look={part.look} data-at={target?.at}>
+  {label && <h2 class="lbl">{label}</h2>}
+  {part.look === 'numbers'
+    ? <p class="cd" data-left hidden><span><b data-d></b><span data-du>dager</span></span><span><b data-h></b><span data-hu>timer</span></span><span><b data-m></b>min</span></p>
+    : <div class="leader" data-left hidden><i class="hand" aria-hidden="true"></i><b data-d></b><small data-du>dager igjen</small></div>}
+  {target ? <p class="date">{target.date}</p> : preview && <p class="date">Ingen dato ennå</p>}
+</div>
+
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const words = (n: number, one: string, many: string) => n === 1 ? one : many;
+  // What is left until the moment, or null once it has passed
+  const left = (at: string) => {
+    const ms = new Date(at).getTime() - Date.now();
+    return ms > 0 ? { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60 } : null;
+  };
+  const show = (ned: HTMLElement) => {
+    const box = ned.querySelector<HTMLElement>('[data-left]')!, l = ned.dataset.at ? left(ned.dataset.at) : null;
+    box.hidden = !l;
+    if (!l || box.classList.contains('run')) return l;
+    const set = (k: string, v: string) => { const e = ned.querySelector(`[data-${k}]`); if (e) e.textContent = v; };
+    set('d', String(l.d)); set('h', String(l.h)); set('m', String(l.m));
+    set('du', ned.dataset.look === 'leader' ? `${words(l.d, 'dag', 'dager')} igjen` : words(l.d, 'dag', 'dager'));
+    set('hu', words(l.h, 'time', 'timer'));
+    return l;
+  };
+  // Filmstart: 5, 4, 3, 2, 1 under the turning hand, 0.8 s each, then the days
+  const leader = (ned: HTMLElement) => {
+    const box = ned.querySelector<HTMLElement>('.leader')!, n = box.querySelector('b')!;
+    let k = 5;
+    box.classList.add('run'); n.textContent = String(k);
+    const t = setInterval(() => { if (--k > 0) n.textContent = String(k); else { clearInterval(t); box.classList.remove('run'); show(ned); } }, 800);
+  };
+  const neds = [...document.querySelectorAll<HTMLElement>('.ned[data-at]')];
+  neds.forEach(show);
+  setInterval(() => neds.forEach(show), 30000);
+  if (!still) {
+    const seen = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) { seen.unobserve(e.target); if (show(e.target as HTMLElement)) leader(e.target as HTMLElement); }
+    }, { threshold: .4 });
+    neds.filter(ned => ned.dataset.look === 'leader').forEach(ned => seen.observe(ned));
+  }
+</script>
+
+<style>
+  .ned { display: grid; gap: 18px; justify-items: center; text-align: center; }
+  .ned .lbl { margin: 0; }
+  [data-left][hidden] { display: none; }
+  /* Store tall: three numbers, the days in the colour; they wrap rather than run off a phone when the days have three digits */
+  .cd { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6vw; margin: 0; }
+  .cd > span { display: grid; font: 800 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .16em; color: var(--mut); }
+  .cd b { font: 900 calc(20vw + 1rem)/.85 var(--display); letter-spacing: 0; color: var(--fg); }
+  .cd > span:first-child b { color: var(--a); }
+  /* Filmstart: a film leader, the rings and cross drawn once; only the hand turns */
+  .leader { position: relative; width: min(74vw, 340px); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; overflow: hidden;
+    background: #242422; color: var(--white); box-shadow: 0 0 0 1px rgb(244 244 240 / .3), 0 18px 40px rgb(0 0 0 / .5); }
+  .leader::after { content: ""; position: absolute; inset: 0; --lc: rgb(244 244 240 / .75);
+    background: linear-gradient(var(--lc), var(--lc)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--lc), var(--lc)) 0 50% / 100% 1px no-repeat,
+      radial-gradient(circle, transparent 60%, var(--lc) 60.6% 61.6%, transparent 62.2% 73%, var(--lc) 73.6% 74.6%, transparent 75.2%); }
+  .hand { position: absolute; inset: 0; opacity: 0; background: conic-gradient(transparent 0 270deg, rgb(244 244 240 / .26) 360deg); }
+  .run .hand { opacity: 1; animation: turn .8s linear 5; }
+  @keyframes turn { from { rotate: 0deg; } to { rotate: 360deg; } }
+  .leader b { position: relative; z-index: 1; font: 900 min(30vw, 9.5rem)/.85 var(--display); }
+  .leader small { position: relative; z-index: 1; font: 800 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .2em; }
+  .run small { visibility: hidden; }
+  .date { font: 800 1.25rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .06em; }
+  @media (min-width: 900px) {
+    .cd { gap: 8px 64px; }
+    .cd b { font-size: min(13vw, 12rem); }
+  }
+</style>

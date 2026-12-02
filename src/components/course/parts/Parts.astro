@@ -17,7 +17,11 @@ import Questions from './Questions.astro';
 import CallToAction from './CallToAction.astro';
 import Spray from './Spray.astro';
 import Place from './Place.astro';
-import { KINDS, VIEW, SPRAY, shownOn, type Part } from '../../../lib/deler';
+import TitleCard from './TitleCard.astro';
+import Ticker from './Ticker.astro';
+import Countdown from './Countdown.astro';
+import SideBySide from './SideBySide.astro';
+import { KINDS, VIEW, SPRAY, OWN, shownOn, type Part } from '../../../lib/deler';
 import type { Page } from '../../../lib/kurs';
 
 interface Props { parts: Part[]; page: Page; preview?: boolean; captions?: boolean }
@@ -28,7 +32,10 @@ const caption = (part: Part) => {
   const { name, looks, view } = KINDS[part.kind];
   const own = part.kind === 'spray' ? (['side', 'tilt', 'scale'] as const).map(k => `${SPRAY[k].name}: ${(SPRAY[k].choices as Record<string, string>)[part[k]]}`)
     : part.kind === 'cta' ? [part.share ? '«Send til en venn»' : '', part.view.bg === 'colour' ? `Knappen: ${part.button.toUpperCase()}` : '']
-    : part.kind === 'quote' && part.look === 'review' ? [`${part.stars} stjerner`] : [];
+    : part.kind === 'quote' && part.look === 'review' ? [`${part.stars} stjerner`]
+    : part.kind === 'ticker' ? [`${OWN.ticker.scale.name}: ${OWN.ticker.scale.choices[part.scale]}`]
+    : part.kind === 'countdown' ? [`${OWN.countdown.to.name}: ${OWN.countdown.to.choices[part.to]}`]
+    : part.kind === 'side' ? [`${OWN.side.side.name}: ${OWN.side.side.choices[part.side]}`] : [];
   return {
     title: [`${part.n}. ${name}`, 'look' in part && (looks as Record<string, string>)[part.look]].filter(Boolean).join(' · '),
     switches: [...view.flatMap(s => s === 'grain' ? (part.view.grain ? [VIEW.grain.name] : [])
@@ -58,7 +65,11 @@ parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[
             : part.kind === 'quote' ? <Quote {part} />
             : part.kind === 'faq' ? <Questions {part} {preview} />
             : part.kind === 'cta' ? <CallToAction {part} {page} />
-            : <Place {part} {page} />}
+            : part.kind === 'place' ? <Place {part} {page} />
+            : part.kind === 'title' ? <TitleCard {part} />
+            : part.kind === 'ticker' ? <Ticker {part} />
+            : part.kind === 'countdown' ? <Countdown {part} {preview} />
+            : <SideBySide {part} />}
         </Section>
       ); })}
   </>

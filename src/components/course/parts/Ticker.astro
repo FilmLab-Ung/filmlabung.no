@@ -1,0 +1,79 @@
+---
+// Løpebånd: words gliding past, like the news ticker in a cinema lobby. One word or short line per row in the form; a star between
+// them. A band, not a block (its height in Section.astro), in three sizes of its own. From the course page preview (K1).
+// It moves only with scripts, while it is on the screen, and not for visitors who ask for less motion: otherwise the words stand
+// still, wrapped. It can be stopped (it moves for longer than five seconds: WCAG 2.2.2). Only position moves (the motion rules).
+// The script repeats the words until one round is wider than the screen, so the band never runs empty, and sets the time for a
+// round from its width, so every band moves at the same speed. The repeats are hidden from screen readers: they read the words once.
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'ticker' }> }
+const { part } = Astro.props;
+---
+<div class="tick" data-scale={part.scale}>
+  <div class="window">
+    <div class="track"><ul>{part.words.map(word => <li>{word}</li>)}</ul></div>
+  </div>
+  <button class="ctl" type="button" data-tick-pause aria-label="Stopp båndet" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+  </button>
+</div>
+
+<script>
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  const SPEED = 70;   // pixels a second
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seen = new IntersectionObserver(entries => { for (const e of entries) e.target.classList.toggle('away', !e.isIntersecting); });
+    // One round: the words, repeated until it is wider than the band; then the same round again behind it, so moving it one round
+    // to the left starts it over without a jump
+    const fill = (tick: HTMLElement) => {
+      const track = tick.querySelector<HTMLElement>('.track')!, round = track.querySelector('ul')!;
+      track.querySelectorAll('[aria-hidden="true"]').forEach(e => e.remove());
+      const words = [...round.children];
+      for (let i = 0; i < 40 && round.scrollWidth < tick.clientWidth; i++) {
+        for (const w of words) { const c = w.cloneNode(true) as HTMLElement; c.setAttribute('aria-hidden', 'true'); round.append(c); }
+      }
+      const again = round.cloneNode(true) as HTMLElement;
+      again.setAttribute('aria-hidden', 'true');
+      track.append(again);
+      track.style.setProperty('--dur', `${(round.scrollWidth / SPEED).toFixed(1)}s`);
+    };
+    const ticks = [...document.querySelectorAll<HTMLElement>('.tick')];
+    for (const tick of ticks) {
+      const button = tick.querySelector<HTMLButtonElement>('[data-tick-pause]')!;
+      tick.classList.add('runs', 'away');
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        const stopped = tick.classList.toggle('stopped');
+        button.setAttribute('aria-label', `${stopped ? 'Start' : 'Stopp'} båndet`);
+        button.innerHTML = stopped ? PLAY : PAUSE;
+      });
+      seen.observe(tick);
+    }
+    // After the fonts, which change the words' widths; and again when the window changes width
+    document.fonts.ready.then(() => ticks.forEach(fill));
+    let wait: ReturnType<typeof setTimeout>, width = innerWidth;
+    addEventListener('resize', () => { if (innerWidth === width) return; width = innerWidth; clearTimeout(wait); wait = setTimeout(() => ticks.forEach(fill), 200); });
+  }
+</script>
+
+<style>
+  .tick { --ks: 1; display: flex; align-items: center; gap: 12px; }
+  .tick[data-scale="small"] { --ks: .72; }
+  .tick[data-scale="large"] { --ks: 1.9; padding-block: 8px; }
+  .window { flex: 1; min-width: 0; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 8px; }
+  li { padding-right: 1.1em; font: 800 calc(1.375rem * var(--ks))/1 var(--display); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  li::after { content: "✦"; padding-left: 1.1em; font-size: .7em; vertical-align: .15em; color: var(--a); }
+  .ctl { position: relative; flex: none; margin-right: var(--gr); }
+  /* Not moving (no scripts, less motion): the words wrapped, the last star left off. Moving (set by the script): one line, clipped. */
+  .tick:not(.runs) li:last-child::after { content: none; }
+  .tick:not(.runs) .window { padding-right: var(--gr); }
+  .runs .window { overflow-x: clip; }   /* sideways only: the ring on Å reaches above the line */
+  .runs .track { display: flex; width: max-content; animation: tick var(--dur, 30s) linear infinite; }
+  .runs ul { flex-wrap: nowrap; }
+  .runs:is(.stopped, .away) .track { animation-play-state: paused; }
+  @keyframes tick { to { translate: -50% 0; } }
+  @media (min-width: 900px) { .tick[data-scale="large"] { --ks: 2.6; } }
+</style>

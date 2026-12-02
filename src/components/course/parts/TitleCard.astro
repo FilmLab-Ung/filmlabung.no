@@ -1,0 +1,32 @@
+---
+// Tittelkort: big words, like the title at the start of a film, or a chapter card between the parts ("Del 2"). A small line above
+// ("FilmLab Ung presenterer"), then the words, the last line in the colour. Two looks: Blokkbokstaver (always block letters, whatever
+// the page's heading style) and Sprayet (spray letters and the spray paint). "Foto bak" under Bakgrunn puts a photo behind the words
+// (Section.astro). The words are as big as the size step allows, and smaller when the longest word would not fit across the screen
+// (as Head.astro). From the course page preview (K1).
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'title' }> }
+const { part } = Astro.props, { lines, longest } = part.title;
+---
+<div class="tk" data-look={part.look}>
+  {part.label && <p class="small">{part.label}</p>}
+  {lines.length > 0 && (
+    <h2 class="hl big" style={`--n: ${longest}`}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
+  )}
+</div>
+
+<style>
+  .tk { display: grid; gap: 22px; justify-items: center; text-align: center; }
+  .small { font: 800 1rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .32em; color: var(--mut); }
+  .big { --avail: calc(min(100vw, 1280px) - var(--gl) - var(--gr)); overflow-wrap: anywhere;
+    font-size: min(calc(var(--k) * var(--ks, 1) * (14vw + .5rem)), calc(var(--avail) / (var(--n) * var(--cw)))); }
+  /* Block letters whatever the page's heading style, which would otherwise reach these words too (CoursePage.astro) */
+  .tk[data-look="block"] { --k: 1; --cw: .55; }
+  .tk[data-look="block"] .big { font-family: var(--display); font-weight: 900; text-transform: uppercase; letter-spacing: .005em; line-height: .88; filter: none; }
+  .tk[data-look="spray"] { --k: .82; --cw: .62; gap: 30px; }   /* the spray letters reach higher than block letters */
+  .tk[data-look="spray"] .big { font-family: var(--spray); font-weight: 400; text-transform: none; letter-spacing: 0; line-height: 1.04; filter: url(#spray); }
+  @media (min-width: 900px) {
+    .big { font-size: min(calc(var(--k) * var(--ks, 1) * min(9.5vw, 10.5rem)), calc(var(--avail) / (var(--n) * var(--cw)))); }
+  }
+</style>

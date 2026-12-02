@@ -13,12 +13,12 @@ import type { Part } from '../../../lib/deler';
 interface Props { part: Part; preview: boolean; fallback: string }   // fallback: the picture for "Foto bak" when none is chosen
 const { part, preview, fallback } = Astro.props, { view } = part;
 ---
-<section class="s" data-bg={view.bg} data-h={view.height} data-size={view.size} data-in={view.entrance} data-ph={view.photo}
+<section class="s" data-kind={part.kind} data-bg={view.bg} data-h={view.height} data-size={view.size} data-in={view.entrance} data-ph={view.photo}
   data-grain={view.grain ? '' : undefined}>
   {view.bg === 'photo' && (
     <div class="bgp ph"><Image src={file(view.bgImage || fallback)} widths={[640, 1080, 1600]} sizes="100vw" alt="" /></div>
   )}
-  {preview && part.unfinished && <p class="mark"><span>Vises ikke ennå: bytt ut teksten i [klammer]</span></p>}
+  {preview && part.unfinished && <p class="mark"><span>Vises ikke ennå: {part.wait ?? 'bytt ut teksten i [klammer]'}</span></p>}
   <div class="s-in wrap"><slot /></div>
 </section>
 
@@ -46,6 +46,11 @@ const { part, preview, fallback } = Astro.props, { view } = part;
   /* Størrelse på overskriften: fixed steps, never free numbers (free sizes are what break pages on phones) */
   .s[data-size="small"] { --ks: .78; }
   .s[data-size="large"] { --ks: 1.22; }
+
+  /* Løpebånd is a band, not a block: little height, and it runs to the screen's right edge (Ticker.astro). Stronger than the
+     heights above and below, which it doesn't take. */
+  .s[data-kind="ticker"] { padding-block: 14px; }
+  .s[data-kind="ticker"] > .s-in { max-width: none; padding-right: 0; }
 
   /* Foto bak: the picture fills the part, darkened so the words stay readable on it */
   .bgp { position: absolute; inset: 0; z-index: -1; overflow: hidden; }

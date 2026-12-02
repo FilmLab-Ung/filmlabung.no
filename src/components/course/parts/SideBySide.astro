@@ -1,0 +1,41 @@
+---
+// Side om side: a photo on one side, the words on the other; on phones the photo comes first. "Bildet står" picks its side on big
+// screens. Svart-hvitt or Farge, and Filmkorn, as for Bilder. A new part starts without a photo (photos are chosen with the team,
+// never guessed) and waits until one is chosen (deler.ts); on the hidden pages an empty frame shows where it goes. From the course
+// page preview (K1).
+import { Image } from 'astro:assets';
+import Head from './Head.astro';
+import { file, at } from '../../../lib/bilder';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'side' }> }
+const { part } = Astro.props;
+---
+<div class="sbs" data-side={part.side}>
+  {part.image
+    ? <div class="ph"><Image src={file(part.image)} widths={[560, 840, 1120]} sizes="(min-width: 900px) 560px, calc(100vw - 40px)" alt={part.alt} style={at(part)} /></div>
+    : <div class="ph none"><span>Bildet er ikke valgt ennå</span></div>}
+  <div class="t">
+    <Head {part} />
+    {part.paragraphs.length > 0 && <div class="words">{part.paragraphs.map(p => <p>{p}</p>)}</div>}
+  </div>
+</div>
+
+<style>
+  .sbs { display: grid; gap: 26px; }
+  .ph { position: relative; overflow: hidden; }
+  .ph :global(img) { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  :global(.s[data-ph="bw"]) .ph :global(img) { filter: grayscale(1) contrast(1.1); }
+  .none { aspect-ratio: 4 / 3; display: grid; place-items: center; border: 2px dashed var(--quiet, var(--ln)); color: var(--mut);
+    font: 800 .875rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .12em; }
+  .t { display: grid; gap: 18px; align-content: center; }
+  .t :global(.head) { margin-bottom: 0; }
+  .words { display: grid; gap: .9em; max-width: 34em; }
+  .words p { white-space: pre-line; }
+  @media (min-width: 900px) {
+    .sbs { grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+    .sbs[data-side="right"] .ph { order: 2; }
+    .ph :global(img), .none { aspect-ratio: 4 / 5; max-height: 80svh; }
+    .words { font-size: 1.125rem; }
+  }
+</style>
