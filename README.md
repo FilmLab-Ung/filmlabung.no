@@ -25,7 +25,7 @@ Needs Node 22.23.4 or newer.
 | Path | What |
 |---|---|
 | `src/data/` | The content files: everything an editor may change. Each has a form in the editing tool (below) |
-| `src/data/site.json` | Address, contact, menu. Stored once, used everywhere |
+| `src/data/site.json` | Address, contact, menu, the one sentence that says what FilmLab Ung is, the organisation number. Stored once, used everywhere |
 | `src/data/aktiviteter.json` | Åpent studio's days and hours, special events, closed periods |
 | `src/data/kurssiden.json` | What `/kurs/` shows: nothing yet, the page between courses, or the course (below, "The course page") |
 | `src/data/mellom-kursene.json` | The page between courses: its headline, short line and facts, the first screen's look and words, its colour and heading style, and the parts under the first screen |
@@ -344,3 +344,5 @@ Text that is still waiting for an answer is marked in yellow on the page. Search
 - **The list of pages** (`/sitemap-index.xml`, a "sitemap") is written at every build by Astro's sitemap add-on (`astro.config.mjs`), so a new page is listed by itself. The "not found" page is left out.
 - **`/robots.txt`** only says where that list is (`src/pages/robots.txt.ts`). Our part blocks nothing: nothing on the site is hidden from search engines. Cloudflare puts its own lines in front of it: "search yes, AI training no", and a stop for each known AI training crawler (the AI setting in the table above).
 - **Google Search Console** is where the list is handed to Google and where you see whether the pages are found, and why not. Bing Webmaster Tools does the same for Bing, DuckDuckGo and Yahoo, and can copy its setup from Search Console.
+- **The sentence that says what FilmLab Ung is** ("about" in `site.json`; in the editing tool under Kontakt og adresse) stands under the logo in the footer of every page. Search engines and AI tools such as ChatGPT read it to work out who FilmLab Ung is. Keep it to what, for whom and where, and use the same sentence on the social profiles.
+- **Labels for search engines** (structured data, schema.org's "Organization", in `src/pages/index.astro`): on Hjem only, built from `site.json`: name, the sentence, address with postcode, phone, e-mail, logo, the social links and the organisation number (`orgnr`, in the file but not in the form). After changing them, check them with Google's Rich Results Test (search.google.com/test/rich-results).
