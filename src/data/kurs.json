@@ -59,6 +59,7 @@
   },
   "sections": [
     {
+      "_block": "text",
       "show": "Vises",
       "look": "plain",
       "label": "Om kurset",
@@ -69,10 +70,10 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "text"
+      }
     },
     {
+      "_block": "facts",
       "show": "Vises",
       "look": "tags",
       "label": "Kort fortalt",
@@ -81,10 +82,10 @@
         "size": "normal",
         "height": "compact",
         "entrance": "fade"
-      },
-      "_block": "facts"
+      }
     },
     {
+      "_block": "faq",
       "show": "Vises",
       "label": "Spørsmål og svar",
       "title": "Lurer du\npå noe?",
@@ -103,10 +104,10 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "faq"
+      }
     },
     {
+      "_block": "cta",
       "show": "Vises",
       "look": "plain",
       "title": "Har du en idé?\nBli med.",
@@ -117,63 +118,7 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      },
-      "_block": "cta"
-    },
-    {
-      "show": "Vises",
-      "look": "block",
-      "title": "[Bling bling blaow]",
-      "view": {
-        "bg": "black",
-        "size": "normal",
-        "height": "normal",
-        "entrance": "fade",
-        "photo": "bw",
-        "grain": false
-      },
-      "_block": "title"
-    },
-    {
-      "show": "Vises",
-      "title": "[BLing bling blaow]",
-      "scale": "medium",
-      "view": {
-        "bg": "black"
-      },
-      "_block": "ticker"
-    },
-    {
-      "show": "Vises",
-      "look": "numbers",
-      "to": "start",
-      "view": {
-        "bg": "black",
-        "height": "normal",
-        "entrance": "fade"
-      },
-      "_block": "countdown"
-    },
-    {
-      "show": "Vises",
-      "image": "/src/assets/kursside/jente_kamera.jpg",
-      "alt": "[bling bling blaow]",
-      "focus": {
-        "x": 50,
-        "y": 50
-      },
-      "title": "[Skriv overskriften her]",
-      "text": "[Skriv teksten her]",
-      "side": "left",
-      "view": {
-        "bg": "black",
-        "size": "normal",
-        "height": "normal",
-        "entrance": "fade",
-        "photo": "bw",
-        "grain": false
-      },
-      "_block": "side"
+      }
     }
   ]
 }
