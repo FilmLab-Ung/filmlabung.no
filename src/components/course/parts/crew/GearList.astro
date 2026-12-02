@@ -1,0 +1,64 @@
+---
+// Hva du får prøve, look "Utstyrsliste": the gear as a checklist on a clipboard, typed, signed off in pen by the course leader.
+// When it is scrolled to, the boxes tick themselves one by one; only the script does this, and not for visitors who ask for less
+// motion: otherwise they are ticked from the start. A table, so screen readers read each thing with its number.
+import type { Gear } from '../../../../lib/deler';
+
+interface Props { gear: Gear[]; on: string; text: string }
+const { gear, on, text } = Astro.props;
+---
+<div class="board" data-gearlist>
+  <div class="paper">
+    <table>
+      <caption>Utstyrsliste · {on}</caption>
+      <thead><tr><th scope="col"><span class="sr">Sjekket</span></th><th scope="col">Utstyr</th><th scope="col" class="q">Antall</th></tr></thead>
+      <tbody>
+        {gear.map((g, i) => (
+          <tr>
+            <td class="ck"><span class="box" style={`--i: ${i}`}><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 15l6 7L25 3" /></svg></span></td>
+            <td>{g.name}{g.note && <small>{g.note}</small>}{g.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</td>
+            <td class="q">{g.count || ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {text && <p class="gf">{text}</p>}
+    <p class="sign">Sjekket av: <b>veileder</b></p>
+  </div>
+</div>
+
+<script>
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const seen = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.replace('waits', 'ticks'); seen.unobserve(e.target); }
+    }, { threshold: .4 });
+    for (const board of document.querySelectorAll('[data-gearlist]')) { board.classList.add('waits'); seen.observe(board); }
+  }
+</script>
+
+<style>
+  .board { position: relative; max-width: 32rem; margin: 22px auto 0; padding: 34px 12px 14px; border-radius: 14px; box-shadow: 0 22px 40px -16px rgb(0 0 0 / .85);
+    background: linear-gradient(100deg, rgb(255 255 255 / .06), transparent 40%), repeating-linear-gradient(88deg, rgb(0 0 0 / .05) 0 2px, transparent 2px 7px), #8E6239; }
+  /* The clip */
+  .board::before { content: ""; position: absolute; z-index: 2; top: -16px; left: 50%; width: 124px; height: 40px; margin-left: -62px; border-radius: 9px 9px 4px 4px;
+    background: linear-gradient(#F2F2EE, #A3A39E 55%, #D2D2CD); box-shadow: 0 3px 6px rgb(0 0 0 / .45), inset 0 -3px 0 rgb(0 0 0 / .15); }
+  .board::after { content: ""; position: absolute; z-index: 3; top: -8px; left: 50%; width: 34px; height: 10px; margin-left: -17px; border-radius: 6px; background: #0B0B0B; }
+  .paper { padding: 22px 14px 16px; background: #F5F2EA; color: #161616; font: 400 .875rem/1.35 var(--type); box-shadow: 0 2px 0 #D8D2C4; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { padding-bottom: 8px; border-bottom: 2px solid #161616; text-align: left; font-weight: 700; text-transform: uppercase; }
+  th { padding: 8px 4px 4px; text-align: left; font-size: .6875rem; text-transform: uppercase; }
+  td { padding: 7px 4px; border-bottom: 1px dashed #B9B4A8; vertical-align: middle; }
+  td small { display: block; color: #5A574F; font-size: .75rem; }
+  .ck { width: 34px; }
+  .q { width: 4.5em; text-align: center; font-weight: 700; }
+  .box { position: relative; display: block; width: 22px; height: 22px; border: 2px solid #161616; }
+  .box svg { position: absolute; left: -2px; top: -8px; width: 28px; height: 28px; overflow: visible; fill: none; stroke: #161616; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  /* The tick is drawn as a pen would: a dashed line whose one dash slides into place. Ticked from the start unless the script waits. */
+  .box path { stroke-dasharray: 34; }
+  .waits .box path { stroke-dashoffset: 34; }
+  .ticks .box path { stroke-dashoffset: 34; animation: tick .3s ease-out forwards; animation-delay: calc(var(--i) * .42s + .3s); }
+  @keyframes tick { to { stroke-dashoffset: 0; } }
+  .gf { margin: 12px 0 0; font-weight: 700; }
+  .sign { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 0; }
+  .sign b { padding: 0 14px 2px; border-bottom: 1px solid #161616; font: 700 1.5rem/1 var(--hand); color: #1F4FB5; }
+</style>

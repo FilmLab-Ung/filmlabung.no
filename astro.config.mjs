@@ -15,7 +15,7 @@ export default defineConfig({
   // after it, which have no place in search results.
   integrations: [sitemap({ filter: page => !/\/neste-kurs\/(takk|ikke-sendt)\/$|\/kurs\/(forhandsvisning|pamelding)\//.test(page) })],
   // The others belong to the course page: its other heading styles (spray, typewriter) and the looks of its parts that need a font
-  // of their own (Spraytekst, Sjablong, Castingbilder, Dagsplan). A page loads only the ones it uses (src/components/course/CoursePage.astro).
+  // of their own (Spraytekst, Sjablong, Castingbilder, Dagsplan, Manus, Hva du får prøve, VHS). A page loads only the ones it uses (src/components/course/CoursePage.astro).
   fonts: [
     font('Archivo', '--body', [400, 600], ['Helvetica Neue', 'Arial', 'sans-serif']),
     font('Big Shoulders Display', '--display', [600, 800, 900], ['Arial Narrow', 'sans-serif']),
@@ -23,5 +23,7 @@ export default defineConfig({
     font('Courier Prime', '--type', [400, 700], ['Courier New', 'monospace']),
     font('Big Shoulders Stencil Display', '--stencil', [900], ['Arial Narrow', 'sans-serif']),
     font('Caveat', '--hand', [700], ['Bradley Hand', 'cursive']),   // one weight: each is 51 kB
+    font('Permanent Marker', '--marker', [400], ['Comic Sans MS', 'cursive']),   // marker pen on gaffer tape (Gaffateip)
+    font('VT323', '--vcr', [400], ['Courier New', 'monospace']),                 // a video recorder's screen letters (VHS)
   ],
 });

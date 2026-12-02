@@ -1,7 +1,7 @@
 ---
 // The parts of a course page under its first screen, in the form's order (src/lib/deler.ts), each in the frame they share
 // (Section.astro). Spraytekst has no frame: it lies across the edge between the parts around it (Spray.astro).
-// page: the page they are on, for what it already knows (its facts, its sign-up, its place, its picture for "Foto bak").
+// page: the page they are on, for what it already knows (its facts, its sign-up, its place, its name, its picture for "Foto bak").
 // preview: a hidden page, where unfinished parts are shown, marked; the page /kurs/ shows leaves them out.
 // captions: the catalogue page, where a line above each part names it, its look and its switches as the form does. A Spraytekst
 // and the parts either side of it share one block of lines above them, so it lies across the edge between parts there too.
@@ -21,6 +21,9 @@ import TitleCard from './TitleCard.astro';
 import Ticker from './Ticker.astro';
 import Countdown from './Countdown.astro';
 import SideBySide from './SideBySide.astro';
+import Script from './Script.astro';
+import Crew from './Crew.astro';
+import Film from './Film.astro';
 import { KINDS, VIEW, SPRAY, OWN, shownOn, type Part } from '../../../lib/deler';
 import type { Page } from '../../../lib/kurs';
 
@@ -69,7 +72,10 @@ parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[
             : part.kind === 'title' ? <TitleCard {part} />
             : part.kind === 'ticker' ? <Ticker {part} />
             : part.kind === 'countdown' ? <Countdown {part} {preview} />
-            : <SideBySide {part} />}
+            : part.kind === 'side' ? <SideBySide {part} />
+            : part.kind === 'script' ? <Script {part} {preview} />
+            : part.kind === 'crew' ? <Crew {part} {page} {preview} />
+            : <Film {part} />}
         </Section>
       ); })}
   </>

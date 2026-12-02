@@ -1,0 +1,76 @@
+---
+// Hva du får prøve: the jobs on a film crew, or the gear to borrow (deler.ts). Rollekort and Crewpass show the jobs; Utstyrsliste
+// and Gaffateip the gear, so both lists are in the form and the look picks one. Rollekort: crew cards, the job big. Crewpass: passes
+// on lanyards that turn over when tapped (crew/Passes.astro). Utstyrsliste: the list on a clipboard, ticking itself when scrolled to
+// (crew/GearList.astro). Gaffateip: each thing on a strip of tape on a flight case lid, the way film crews label their gear.
+// A job or thing still in its starting words is left out; on the hidden pages it is shown, marked. From the course page preview (K1).
+import Head from './Head.astro';
+import Passes from './crew/Passes.astro';
+import GearList from './crew/GearList.astro';
+import type { Part } from '../../../lib/deler';
+import type { Page } from '../../../lib/kurs';
+
+interface Props { part: Extract<Part, { kind: 'crew' }>; page: Page; preview: boolean }
+const { part, page, preview } = Astro.props;
+const roles = preview ? part.roles : part.roles.filter(r => !r.unfinished), gear = preview ? part.gear : part.gear.filter(g => !g.unfinished);
+const on = page.name || 'FilmLab Ung';
+// A job's longest word, in letters: it sets how far the name shrinks to fit across its card without breaking
+const letters = (s: string) => Math.max(...s.split(/\s+/).map(w => w.length));   // what the pass and the list are for: the course, or the page between courses by its name
+---
+<Head {part} />
+{part.look === 'roles' && (
+  <ul class="crew">
+    {roles.map(r => (
+      <li style={`--n: ${letters(r.name)}`}><span class="cb">Crew · FilmLab Ung</span><b>{r.name}</b>{r.what && <span>{r.what}</span>}{r.unfinished && <span class="wait">Vises ikke ennå</span>}</li>
+    ))}
+  </ul>
+)}
+{part.look === 'passes' && <Passes {roles} {on} />}
+{part.look === 'list' && <GearList {gear} {on} text={part.text} />}
+{part.look === 'tape' && (
+  <div class="case">
+    <p class="st" aria-hidden="true">FilmLab Ung · Kasse 03</p>
+    <ul class="tapes">
+      {gear.map(g => (
+        <li>{g.name}{g.count > 0 && <small><span aria-hidden="true">× </span><span class="sr">, </span>{g.count}</small>}{g.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</li>
+      ))}
+    </ul>
+    {part.text && <p class="foot">{part.text}</p>}
+  </div>
+)}
+
+<style>
+  /* Rollekort */
+  .crew { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .crew li { container-type: inline-size; display: grid; align-content: start; justify-items: start; gap: 8px; padding: 0 0 16px; background: #161616; color: var(--white); border: 1px solid #2E2E2C; box-shadow: 0 10px 20px -12px rgb(0 0 0 / .8); }
+  .crew .cb { justify-self: stretch; padding: 7px 12px 6px; background: var(--accent); color: var(--black); font: 800 .6875rem/1 var(--display); letter-spacing: .2em; text-transform: uppercase; }
+  .crew b { padding: 8px 12px 0; font: 900 min(calc(1.75rem * var(--ks)), calc((100cqi - 24px) / (var(--n) * .5))) / .9 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .crew li > span:not(.cb, .wait) { padding: 0 12px; font-size: .9375rem; line-height: 1.4; color: #C9C9C4; }
+  .crew .wait { margin-inline: 12px; }
+
+  /* Gaffateip: a flight case lid, rivets in the corners, an aluminium rim; tape strips in three colours, each a little crooked */
+  .case { --rv: #B9B9B4 0 2.5px, #5E5E5A 3px, transparent 3.6px; container-type: inline-size; padding: 24px 14px 26px;
+    background: radial-gradient(circle at 10px 10px, var(--rv)), radial-gradient(circle at calc(100% - 10px) 10px, var(--rv)),
+      radial-gradient(circle at 10px calc(100% - 10px), var(--rv)), radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), var(--rv)), #1E1E1D;
+    border: 10px solid; border-image: linear-gradient(135deg, #E4E4DF, #7C7C77 40%, #CFCFCA 62%, #6F6F6A) 1;
+    box-shadow: inset 0 0 34px rgb(0 0 0 / .85), 0 22px 40px -16px rgb(0 0 0 / .85); }
+  .st { margin: 0 0 20px; font: 900 clamp(1.25rem, 6.5cqi, 2.75rem)/1 var(--stencil); letter-spacing: .08em; text-transform: uppercase; color: rgb(244 244 240 / .82); }
+  .tapes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 10px; }
+  .tapes li { --tc: #ECE8DC; max-width: 100%; padding: 9px 20px 7px; background: repeating-linear-gradient(90deg, rgb(0 0 0 / .045) 0 1px, transparent 1px 3px), var(--tc);
+    color: #111; font: 400 calc(1.3125rem * var(--ks)) / 1.05 var(--marker); rotate: var(--r, -1.2deg); overflow-wrap: anywhere;
+    clip-path: polygon(0 5%, 3% 0, 97% 3%, 100% 0, 98% 22%, 100% 42%, 97% 62%, 100% 82%, 98% 100%, 2% 96%, 0 100%, 2% 78%, 0 58%, 3% 38%, 0 18%); }
+  .tapes li:nth-child(3n) { --r: 1.6deg; }
+  .tapes li:nth-child(4n+2) { --r: -.4deg; }
+  .tapes li:nth-child(4n+1) { --tc: var(--accent); }
+  .tapes li:nth-child(5n+3) { --tc: #4B4B49; color: #F4F4F0; }
+  .tapes small { display: block; margin-top: 2px; font: 700 .6875rem/1.1 var(--body); text-transform: uppercase; letter-spacing: .12em; opacity: .75; }
+  .foot { margin: 22px 0 0; font-weight: 600; color: var(--white); }
+
+  @media (min-width: 900px) {
+    .crew { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .crew b { font-size: min(calc(3rem * var(--ks)), calc((100cqi - 24px) / (var(--n) * .5))); }
+    .case { padding: 34px 30px; }
+    .tapes { gap: 22px 16px; }
+    .tapes li { font-size: calc(1.75rem * var(--ks)); }
+  }
+</style>

@@ -1,0 +1,187 @@
+---
+// Film fra oss: one of the site's films (src/data/filmer.json, found by its title: deler.ts), shown its own way, not as on Hjem
+// (Christopher, 2026-11-27). Kinosal: the screen seen from the seats, velvet curtains either side; while the film runs the
+// projector's beam shows over our heads and the curtains darken, as the hall lights go down. VHS: an old TV with the tape counter
+// in the corner, and the tape's sleeve leaning against it. From the course page preview (K1).
+// On the screen, the film's short silent loop plays while it is on the screen and can be paused (LoopControl.astro: it stands still
+// for visitors who ask for less motion, and nothing is fetched until it plays). Phones get a small copy (slug_loop_liten.mp4,
+// 640 × 360), wide screens the loop from Hjem. "Se hele filmen" plays the whole film with sound on the same screen, with the
+// browser's own controls (and its full-screen button); "Lukk" brings the loop back. Without scripts it opens the film file.
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import LoopControl from '../../LoopControl.astro';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'film' }> }
+const { part } = Astro.props, film = part.film;
+const stills = import.meta.glob<ImageMetadata>('../../../assets/film/*.jpg', { eager: true, import: 'default' });
+const still = film && stills[`../../../assets/film/${film.slug}.jpg`];
+const credit = film && [film.kind, film.year, film.director && `Regi: ${film.director}`].filter(Boolean).join(' · ');
+// The seats: two rows of seat backs, the back row smaller and offset, lit along their tops by the screen
+const seat = (x: number, y: number, w: number, h: number) =>
+  `<path d="M${x + w * .08} ${y + h}V${y + h * .3}Q${x + w * .08} ${y} ${x + w * .3} ${y}H${x + w * .7}Q${x + w * .92} ${y} ${x + w * .92} ${y + h * .3}V${y + h}Z"/>`;
+const seats = [...Array.from({ length: 21 }, (_, i) => seat(-26 + i * 52, 8, 52, 70)), ...Array.from({ length: 15 }, (_, i) => seat(i * 70, 42, 70, 82))].join('');
+---
+{part.label && <p class="lbl">{part.label}</p>}
+{!film ? <p class="none">Ingen film valgt ennå</p> : (
+  <div class="film" data-look={part.look} data-title={film.title}>
+    {(() => {
+      const screen = (
+        <>
+          {still && <Picture src={still} formats={['avif', 'webp']} widths={[480, 800, 1200]} alt=""
+            sizes={part.look === 'cinema' ? '(min-width: 1290px) 980px, 76vw' : '(min-width: 900px) 680px, calc(100vw - 72px)'} />}
+          <video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true">
+            <source src={`/video/${film.slug}_loop.mp4`} media="(min-width: 900px)" type="video/mp4" />
+            <source src={`/video/${film.slug}_loop_liten.mp4`} type="video/mp4" />
+          </video>
+        </>
+      );
+      return part.look === 'cinema' ? (
+        <div class="hall">
+          <span class="cur" aria-hidden="true"></span><span class="cur r" aria-hidden="true"></span><span class="beam" aria-hidden="true"></span>
+          <div class="scr" data-loop data-screen>{screen}<LoopControl /></div>
+          <svg class="seats" viewBox="0 0 1000 122" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+            <defs><linearGradient id={`seat-${part.n}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#211D1A" /><stop offset="1" stop-color="#050505" /></linearGradient></defs>
+            <g fill={`url(#seat-${part.n})`}><Fragment set:html={seats} /></g>
+          </svg>
+        </div>
+      ) : (
+        <div class="vhs">
+          <div class="tv" data-loop>
+            <div class="tscr" data-screen>
+              {screen}
+              <span class="trk" aria-hidden="true"></span>
+              <p class="osd play" aria-hidden="true"><span class="on">PLAY ▶</span><span class="off">PAUSE ❚❚</span></p>
+              <p class="osd tc" aria-hidden="true">SP 0:00:00</p>
+            </div>
+            <span class="panel" aria-hidden="true"><span class="led"></span><span class="grill"></span></span>
+            <LoopControl />
+          </div>
+          <div class="sleeve" aria-hidden="true"><span class="sl">
+            <span class="sl-top">FilmLab Ung presenterer</span>
+            {still ? <Picture src={still} formats={['avif', 'webp']} widths={[240, 480]} sizes="(min-width: 900px) 250px, 40vw" alt="" /> : <span></span>}
+            <span class="sl-title">{film.title}</span>
+            {film.director ? <span class="sl-by">En film av {film.director}</span> : <span></span>}
+            <span class="sl-foot"><span>PAL</span><span>{film.year}</span><span>{film.kind}</span></span>
+          </span></div>
+        </div>
+      );
+    })()}
+    <div class="info">
+      <h2 class:list={{ sign: part.look === 'cinema', sr: part.look === 'vhs' }}>{part.look === 'cinema' && <span class="no" aria-hidden="true">Sal 1</span>} <span>{film.title}</span></h2>
+      <p class="credit">{credit}</p>
+      <p class="desc">{film.text}</p>
+      <a class="btn watch" href={`/video/${film.slug}.mp4`}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z" /></svg></a>
+      <button class="ctl close" type="button" hidden>Lukk filmen</button>
+    </div>
+  </div>
+)}
+
+<script>
+  // "Se hele filmen": the whole film, with sound and the browser's controls, takes over the screen; the loop pauses (LoopControl
+  // looks again when told: "loopcheck"). "Lukk filmen", or the film ending, brings the loop back. The film pauses when scrolled away.
+  for (const box of document.querySelectorAll<HTMLElement>('.film')) {
+    const link = box.querySelector<HTMLAnchorElement>('.watch')!, close = box.querySelector<HTMLButtonElement>('.close')!;
+    const screen = box.querySelector<HTMLElement>('[data-screen]')!, loop = box.querySelector<HTMLElement>('[data-loop]')!;
+    let full: HTMLVideoElement | undefined;
+    const set = (on: boolean) => { loop.toggleAttribute('data-full', on); close.hidden = !on; link.hidden = on; loop.dispatchEvent(new Event('loopcheck')); };
+    const shut = () => { full?.remove(); full = undefined; set(false); link.focus(); };
+    link.addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // "open in a new tab" still works
+      e.preventDefault();
+      full = Object.assign(document.createElement('video'), { className: 'full', src: link.href, controls: true, autoplay: true, playsInline: true });
+      full.setAttribute('aria-label', box.dataset.title!);
+      full.addEventListener('ended', shut);
+      screen.append(full); set(true); close.focus();
+    });
+    close.addEventListener('click', shut);
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting) full?.pause(); }).observe(screen);
+
+    // VHS: the tape counter counts the loop's seconds, and PLAY turns to PAUSE when it stops
+    const counter = box.querySelector('.osd.tc'), video = loop.querySelector<HTMLVideoElement>('video:not(.full)');
+    if (counter && video) video.addEventListener('timeupdate', () => {
+      const t = Math.floor(video.currentTime);
+      counter.textContent = `SP 0:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    });
+  }
+</script>
+
+<style>
+  .lbl { margin-bottom: 26px; }
+  .none { padding: 48px 0; border: 2px dashed var(--quiet, var(--ln)); text-align: center; color: var(--mut); font: 800 .875rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .12em; }
+  .film :global(video), .film :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .film :global(video.full) { z-index: 5; object-fit: contain; background: #000; }
+  :global(.s[data-kind="film"]) { background: #060606; }
+
+  /* Kinosal. The hall reaches the edges of the page's column; on phones, the screen's own edges. */
+  .hall { --st: clamp(56px, 11vw, 130px); --sb: clamp(110px, 16vw, 170px); position: relative; isolation: isolate; overflow: hidden;
+    margin-inline: calc(var(--gl) * -1) calc(var(--gr) * -1); padding-block: var(--st) var(--sb); background: radial-gradient(75% 65% at 50% 40%, #1C1714, #080808 72%); }
+  .cur { position: absolute; z-index: 1; inset: 0 auto 0 0; width: 10%; background: repeating-linear-gradient(90deg, #330A06 0 4px, #5C150C 8px, #2A0805 13px);
+    -webkit-mask-image: linear-gradient(#000 62%, transparent 92%); mask-image: linear-gradient(#000 62%, transparent 92%); box-shadow: inset -16px 0 28px #000; }
+  .cur.r { left: auto; right: 0; box-shadow: inset 16px 0 28px #000; }
+  /* The hall lights going down: a dark layer over each curtain fades in (opacity only: the motion rules) */
+  .cur::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.8s; }
+  /* The beam: soft-edged light from the back of the hall, blurred once, faded in and out */
+  .beam { position: absolute; z-index: 0; inset: 0 0 auto; height: calc(var(--st) + 12px); filter: blur(9px); opacity: 0; transition: opacity 1.8s; }
+  .beam::before { content: ""; position: absolute; inset: 0; clip-path: polygon(41% 0, 59% 0, 88% 100%, 12% 100%);
+    background: linear-gradient(rgb(255 236 210 / 0), rgb(255 236 210 / .14) 50%, rgb(255 236 210 / .06)); }
+  .hall:has([data-playing], [data-full]) .beam { opacity: 1; }
+  .hall:has([data-playing], [data-full]) .cur::after { opacity: .6; }
+  .scr { position: relative; z-index: 2; width: min(76%, 980px); margin-inline: auto; aspect-ratio: 1.85; background: #000; border: 5px solid #030303;
+    box-shadow: 0 0 0 1px #1C1C1C, 0 0 60px 8px rgb(255 238 220 / .1), 0 30px 120px 30px rgb(255 220 180 / .06); }
+  .scr :global(.toggle) { top: 8px; right: 8px; }
+  .seats { position: absolute; z-index: 3; inset: auto 0 0; width: 100%; height: calc(var(--sb) - 14px); }
+  .seats :global(path) { stroke: rgb(255 226 196 / .2); stroke-width: 1.4; }
+  .sign { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; font: 900 calc(9vw + .9rem)/.9 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .sign .no { padding: 7px 10px 6px; background: var(--accent); color: var(--black); font-size: .42em; letter-spacing: .12em; }
+
+  /* VHS */
+  .vhs { display: grid; align-items: end; }
+  .tv { position: relative; padding: 16px 16px 50px; border-radius: 26px 26px 20px 20px; background: linear-gradient(#47423B, #2B2723 58%, #201D1A);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / .1), inset 0 -3px 0 rgb(0 0 0 / .45), 0 26px 44px -18px #000; }
+  .tscr { position: relative; overflow: hidden; container-type: inline-size; aspect-ratio: 4 / 3; border-radius: 24px / 32px; background: #050505; box-shadow: inset 0 0 0 6px #0E0E0E; }
+  .tscr :global(img), .tscr :global(video:not(.full)) { object-fit: contain; filter: saturate(1.4) contrast(1.08) blur(.4px); }
+  /* Scan lines and the glass's curve over the picture; not over the whole film, whose controls must be clear */
+  .tscr::before { content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / .3) 2px 3px); }
+  .tscr::after { content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(110% 80% at 28% 18%, rgb(255 255 255 / .12), transparent 42%), radial-gradient(130% 120% at 50% 50%, transparent 52%, rgb(0 0 0 / .7)); }
+  .tv[data-full] .tscr::before, .tv[data-full] .tscr::after, .tv[data-full] .osd, .tv[data-full] .trk { display: none; }
+  /* The tracking line rolling down the picture: it moves by translate only, and only while the loop plays */
+  .trk { position: absolute; z-index: 2; inset: 0 0 auto; height: 12%; background: var(--grain); opacity: .4; mix-blend-mode: screen; translate: 0 -100%; }
+  .tv[data-playing] .trk { animation: trk 7s linear infinite; }
+  @keyframes trk { to { translate: 0 860%; } }
+  .osd { position: absolute; z-index: 4; margin: 0; font: 400 clamp(1rem, 7.5cqi, 2.5rem)/1 var(--vcr); color: #F2F2EE; letter-spacing: .04em; text-shadow: 2px 0 rgb(40 160 255 / .55), -2px 0 rgb(255 50 50 / .5); }
+  .osd.play { top: 9%; left: 8%; }
+  .osd.tc { right: 8%; bottom: 9%; }
+  .tv:not([data-playing]) .osd .on, .tv[data-playing] .osd .off { display: none; }
+  .tv:not([data-started]) .osd { display: none; }   /* nothing on the screen's corners until the tape has played */
+  .panel { position: absolute; left: 20px; right: 64px; bottom: 9px; height: 32px; display: flex; align-items: center; gap: 12px; }
+  .led { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
+  .grill { flex: 1; height: 16px; border-radius: 3px; background: repeating-linear-gradient(90deg, #171513 0 3px, transparent 3px 6px); }
+  .tv > :global(.toggle) { right: 16px; bottom: 11px; }
+  /* The sleeve sizes what's printed on it; the inner layer carries the padding */
+  .sleeve { container-type: inline-size; position: relative; z-index: 2; justify-self: end; width: 40%; margin: -18% 4% 0 0; aspect-ratio: 105 / 187; rotate: 5deg; box-shadow: 0 20px 30px -12px #000; }
+  .sl { display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 3.5cqi; height: 100%; padding: 7cqi 7cqi 6cqi; background: linear-gradient(160deg, #1B1B1B, #0C0C0C); color: var(--white);
+    border-left: 6cqi solid var(--accent); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); overflow: hidden; }
+  .sl :global(picture), .sl :global(img) { position: relative; display: block; min-height: 0; }
+  .sl :global(img) { filter: grayscale(1) contrast(1.15); }
+  .sl-top { font: 800 5.5cqi/1.1 var(--display); text-transform: uppercase; letter-spacing: .2em; color: var(--accent); }
+  .sl-title { font: 900 15cqi/.86 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .sl-by { font: 600 5.5cqi/1.2 var(--body); color: var(--grey); }
+  .sl-foot { display: flex; justify-content: space-between; gap: 2cqi; padding-top: 3cqi; border-top: 1px solid rgb(244 244 240 / .25); font: 800 5.5cqi/1 var(--display); letter-spacing: .14em; text-transform: uppercase; }
+
+  /* The words under the screen */
+  .info { display: grid; gap: 12px; justify-items: start; margin-top: 26px; }
+  .credit { font: 600 .875rem/1.35 var(--display); text-transform: uppercase; letter-spacing: .14em; color: var(--grey); }
+  .desc { max-width: 34em; color: rgb(244 244 240 / .9); }
+  .watch svg { width: 14px; height: 14px; fill: currentColor; }
+  .close { position: static; }
+  .close[hidden], .watch[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { .cur::after, .beam { transition: none; } }
+  @media (min-width: 900px) {
+    .sign { font-size: min(5.5vw, 5.5rem); }
+    .vhs { grid-template-columns: 1.7fr 1fr; gap: 56px; }
+    .sleeve { width: min(100%, 250px); margin: 0; justify-self: start; rotate: -3deg; }
+  }
+</style>

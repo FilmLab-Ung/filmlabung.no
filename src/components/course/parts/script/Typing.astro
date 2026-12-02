@@ -1,0 +1,50 @@
+---
+// Manus, look "Skrives nå": the page types itself, line by line, when it is scrolled to, as if someone were writing it now. Only the
+// script does this, and only for visitors who haven't asked for less motion: otherwise the page is simply there, written. The words
+// waiting to be typed are there all along, only see-through, so the page doesn't grow as it types and screen readers read it whole.
+// It stops while off the screen, and "Vis hele manuset" ends it at once (it runs for longer than five seconds: WCAG 2.2.2).
+---
+<script>
+  const STEP = 18, LINE = 160, CHARS = 2;   // a step every 18 ms, two letters a step; a pause between lines
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const sheet of document.querySelectorAll<HTMLElement>('.sheet[data-typing]')) {
+      const lines = [...sheet.querySelectorAll<HTMLElement>('.tx')].map(tx => {
+        const text = tx.textContent ?? '', done = document.createElement('span'), todo = document.createElement('span');
+        todo.className = 'todo'; todo.textContent = text; tx.replaceChildren(done, todo);
+        return { tx, text, done, todo };
+      });
+      const skip = Object.assign(document.createElement('button'), { type: 'button', className: 'ctl skip', textContent: 'Vis hele manuset' });
+      sheet.after(skip);
+      let k = 0, timer: ReturnType<typeof setTimeout> | undefined, on = false;
+      const end = () => {
+        clearTimeout(timer); k = lines.length; skip.remove(); seen.disconnect();
+        for (const l of lines) l.tx.textContent = l.text;
+        sheet.querySelector('.cur')?.classList.remove('cur');
+      };
+      const step = () => {
+        const l = lines[k];
+        if (!l) return end();
+        sheet.querySelector('.cur')?.classList.remove('cur');
+        l.tx.closest('p')!.classList.add('cur');
+        l.done.textContent += l.todo.textContent!.slice(0, CHARS);
+        l.todo.textContent = l.todo.textContent!.slice(CHARS);
+        if (!l.todo.textContent) k++;
+        if (on) timer = setTimeout(step, l.todo.textContent ? STEP : LINE);
+      };
+      const seen = new IntersectionObserver(([e]) => {
+        on = e.isIntersecting; clearTimeout(timer);
+        if (on) timer = setTimeout(step, k ? LINE : 400);
+      }, { threshold: .2 });
+      seen.observe(sheet);
+      skip.addEventListener('click', end);
+    }
+  }
+</script>
+
+<style>
+  :global(.sheet .todo) { color: transparent; }
+  /* The cursor, just after the last letter typed; it takes no room, so the line doesn't move as it blinks */
+  :global(.sheet .cur .tx > :first-child)::after { content: "▍"; content: "▍" / ""; position: absolute; animation: blink 1s steps(1) infinite; }
+  :global(.skip) { position: relative; display: flex; width: fit-content; margin: 14px auto 0; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>

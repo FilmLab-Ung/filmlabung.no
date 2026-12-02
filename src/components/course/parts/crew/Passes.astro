@@ -1,0 +1,93 @@
+---
+// Hva du får prøve, look "Crewpass": a crew pass on a lanyard for each job. The front: the course, CREW, the job, a barcode. Tapped,
+// it turns over to say what the job is and what you learn. The tap is a real button over the whole pass (keyboard, screen readers:
+// "pressed" when turned). Without scripts, or for visitors who ask for less motion, nothing turns: the back stands under the front,
+// so everything can be read. The turn is drawn with the back hidden while it faces away, and, since WebKit (Safari) ignores that
+// when it draws the pass in 3D, each face also turns invisible at the half-way point, where it is edge-on (seen 2026-12-02).
+import type { Role } from '../../../../lib/deler';
+
+// The job's longest word, in letters: it sets how far the job's name shrinks to fit across the pass without breaking
+const letters = (s: string) => Math.max(...s.split(/\s+/).map(w => w.length));
+
+interface Props { roles: Role[]; on: string }
+const { roles, on } = Astro.props;
+---
+<ul class="passes">
+  {roles.map(r => (
+    <li style={`--n: ${letters(r.name)}`}>
+      <div class="pass">
+        <div class="in">
+          <div class="f" aria-hidden="true">
+            <span class="top">FilmLab Ung · {on}</span><span class="crewband">Crew</span><b class="role">{r.name}</b>
+            <span class="acc">Adgang: hele settet</span><span class="code"></span><span class="turn">Trykk for å snu ↻</span>
+          </div>
+          <div class="b">
+            <b class="role">{r.name}</b>
+            {r.what && <span>{r.what}</span>}
+            {r.learn.length > 0 && <><span class="pl">Du lærer</span><ul>{r.learn.map(x => <li>{x}</li>)}</ul></>}
+            {r.unfinished && <span class="wait">Vises ikke ennå</span>}
+            <span class="turn" aria-hidden="true">Trykk for å snu tilbake ↻</span>
+          </div>
+        </div>
+        <button class="flip" type="button" aria-pressed="false" hidden><span class="sr">Snu passet: {r.name}</span></button>
+      </div>
+    </li>
+  ))}
+</ul>
+
+<script>
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const list of document.querySelectorAll<HTMLElement>('.passes')) {
+      list.classList.add('turns');
+      for (const flip of list.querySelectorAll<HTMLButtonElement>('.flip')) {
+        flip.hidden = false;
+        flip.addEventListener('click', () => flip.setAttribute('aria-pressed', String(flip.getAttribute('aria-pressed') !== 'true')));
+      }
+    }
+  }
+</script>
+
+<style>
+  .passes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
+  .passes > li { display: grid; justify-items: center; }
+  /* The lanyard, in the page's colour, and the clip */
+  .passes > li::before { content: ""; width: 14px; height: 40px; background: repeating-linear-gradient(var(--accent) 0 6px, color-mix(in srgb, var(--accent) 72%, black) 6px 8px); }
+  .pass { position: relative; width: 100%; margin-top: 4px; perspective: 900px; container-type: inline-size; }
+  .pass::before { content: ""; position: absolute; z-index: 3; top: -12px; left: 50%; width: 24px; height: 18px; margin-left: -12px; border-radius: 4px;
+    background: linear-gradient(#EDEDE8, #8D8D88); box-shadow: 0 2px 3px rgb(0 0 0 / .5); pointer-events: none; }
+  .in { display: grid; gap: 10px; }
+  .f, .b { display: flex; flex-direction: column; gap: 7px; padding: 24px 12px 12px; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 24px -10px rgb(0 0 0 / .85); }
+  .f { position: relative; aspect-ratio: 54 / 86; background: #F4F4F0; color: #0B0B0B; }
+  .f::before { content: ""; position: absolute; top: 9px; left: 50%; width: 32px; height: 7px; margin-left: -16px; border-radius: 4px; background: #0B0B0B; }
+  .b { background: #161616; color: var(--white); }
+  .top { font: 700 .625rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .16em; color: #55554F; }
+  .crewband { margin-inline: -12px; padding: 6px 12px 5px; background: var(--accent); color: var(--black); font: 900 1.375rem/1 var(--stencil); letter-spacing: .14em; text-transform: uppercase; }
+  .role { font: 900 min(calc(2rem * var(--ks)), calc((100cqi - 24px) / (var(--n) * .5))) / .9 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
+  .acc { font: 700 .75rem/1.25 var(--display); text-transform: uppercase; letter-spacing: .12em; }
+  .code { margin-top: auto; height: 26px; background: repeating-linear-gradient(90deg, #0B0B0B 0 2px, transparent 2px 4px, #0B0B0B 4px 5px, transparent 5px 8px, #0B0B0B 8px 11px, transparent 11px 12px, #0B0B0B 12px 13px, transparent 13px 16px); }
+  .turn { display: none; font: 600 .75rem/1.2 var(--body); color: #55554F; }
+  .b > span:not(.turn, .pl, .wait), .b li { font-size: .875rem; line-height: 1.4; color: #D6D6D0; }
+  .b ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .b li::before { content: "· "; }
+  .pl { margin-top: 4px; font: 700 .6875rem/1 var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+
+  /* With the script: the two faces on top of each other, the back turned away; a tap turns the pass. Only the turn moves. */
+  .turns .in { display: grid; gap: 0; transition: rotate .6s cubic-bezier(.45, 0, .55, 1); transform-style: preserve-3d; }
+  /* The front keeps the pass's shape; a back with more words makes both faces taller, so nothing is cut off */
+  .turns .f, .turns .b { grid-area: 1 / 1; align-self: stretch; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .turns .b { rotate: y 180deg; }
+  /* Half-way (0.3 s, the timing is even both ways) the face turning away goes see-through: opacity, so screen readers still read it */
+  .turns :is(.f, .b) { transition: opacity 0s .3s; }
+  .turns .b, .turns .pass:has([aria-pressed="true"]) .f { opacity: 0; }
+  .turns .pass:has([aria-pressed="true"]) .b { opacity: 1; }
+  .turns .turn { display: block; }
+  .turns .b .turn { margin-top: auto; color: var(--grey); }
+  .turns .pass:has([aria-pressed="true"]) .in { rotate: y 180deg; }
+  .flip { position: absolute; inset: 0; z-index: 4; width: 100%; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+  .flip:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+
+  @media (min-width: 900px) {
+    .passes { grid-template-columns: repeat(3, minmax(0, 240px)); justify-content: center; gap: 34px 40px; }
+    .role { font-size: min(calc(2.5rem * var(--ks)), calc((100cqi - 24px) / (var(--n) * .5))); }
+  }
+</style>

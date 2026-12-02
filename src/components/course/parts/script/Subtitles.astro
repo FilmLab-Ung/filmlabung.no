@@ -1,0 +1,90 @@
+---
+// Manus, look "Undertekster": what is said in the script, as a film's subtitles over photos from a course, in black bars (a wide
+// film inside a 16:9 frame), with the scene and a timecode in the corner (deler.ts, subtitles). The photos are the part's own
+// ("Bare for Undertekster"), each shown behind its scene; without any, the frame is black, as a film before its first picture.
+// The photos only set the mood, so they have no description: the words are the content.
+// With scripts, one line at a time, the next every few seconds while the part is on the screen; it can be stopped, and stands still
+// for visitors who ask for less motion; "Neste replikk" steps through by hand. The lines not showing are still there for screen
+// readers, which read them all, in order. Without scripts the first photo, and every line under it, as a list.
+import { Image } from 'astro:assets';
+import { file, at } from '../../../../lib/bilder';
+import type { Part } from '../../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'script' }> }
+const { part } = Astro.props, { subtitles, photos } = part, first = subtitles[0];
+---
+<div class="subs" data-count={subtitles.length}>
+  <div class="screen">
+    <div class="frame">
+      {photos.map((photo, i) => (
+        <Image src={file(photo.image)} widths={[640, 960, 1280, 1600]} sizes="(min-width: 960px) 896px, calc(100vw - 40px)" alt=""
+          class:list={{ on: i === first?.photo }} style={at(photo)} loading="lazy" />
+      ))}
+      {first && <p class="tc" aria-hidden="true">{first.tc}</p>}
+    </div>
+    <ol>{subtitles.map((s, i) => <li class:list={{ on: i === 0 }} data-tc={s.tc} data-photo={s.photo}>{s.text}</li>)}</ol>
+  </div>
+  {subtitles.length > 1 && (
+    <div class="ctls" hidden>
+      <button class="ctl" type="button" data-sub-pause aria-label="Stopp undertekstene">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+      </button>
+      <span class="n" aria-hidden="true">1 / {subtitles.length}</span>
+      <button class="ctl" type="button" data-sub-next>Neste replikk <span aria-hidden="true">›</span></button>
+    </div>
+  )}
+</div>
+
+<script>
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  const EVERY = 2800, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const subs of document.querySelectorAll<HTMLElement>('.subs')) {
+    const lines = [...subs.querySelectorAll<HTMLElement>('li')], photos = [...subs.querySelectorAll<HTMLElement>('.frame img')];
+    const tc = subs.querySelector('.tc'), ctls = subs.querySelector<HTMLElement>('.ctls');
+    subs.classList.add('runs');
+    if (!ctls) continue;   // one line: nothing to step through
+    const pause = ctls.querySelector<HTMLButtonElement>('[data-sub-pause]')!, n = ctls.querySelector('.n')!;
+    let k = 0, stopped = still, seen = false, timer: ReturnType<typeof setInterval> | undefined;
+    const show = (to: number) => {
+      k = (to + lines.length) % lines.length;
+      lines.forEach((l, i) => l.classList.toggle('on', i === k));
+      photos.forEach((p, i) => p.classList.toggle('on', String(i) === lines[k].dataset.photo));
+      if (tc) tc.textContent = lines[k].dataset.tc!;
+      n.textContent = `${k + 1} / ${lines.length}`;
+    };
+    const run = () => {
+      clearInterval(timer);
+      if (seen && !stopped) timer = setInterval(() => show(k + 1), EVERY);
+      pause.setAttribute('aria-label', `${stopped ? 'Start' : 'Stopp'} undertekstene`);
+      pause.innerHTML = stopped ? PLAY : PAUSE;
+    };
+    ctls.hidden = false;
+    pause.addEventListener('click', () => { stopped = !stopped; run(); });
+    ctls.querySelector('[data-sub-next]')!.addEventListener('click', () => { show(k + 1); run(); });
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: .3 }).observe(subs);
+  }
+</script>
+
+<style>
+  .screen { position: relative; max-width: 56rem; margin-inline: auto; container-type: inline-size; }
+  .frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+  .frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s;
+    filter: grayscale(1) contrast(1.1) brightness(.8); }
+  .frame :global(img.on) { opacity: 1; }
+  /* The black bars: a 2.39:1 film inside the 16:9 frame */
+  .frame::before, .frame::after { content: ""; position: absolute; z-index: 1; inset-inline: 0; height: 12.5%; background: #000; }
+  .frame::before { top: 0; } .frame::after { bottom: 0; }
+  .tc { position: absolute; z-index: 2; top: 3%; left: 3%; font: 400 clamp(.625rem, 2.2cqi, .875rem)/1 var(--body); letter-spacing: .06em; color: rgb(255 255 255 / .7); font-variant-numeric: tabular-nums; }
+  /* Without scripts, the lines as a list under the frame */
+  ol { margin: 16px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
+  /* With scripts, one line at a time over the picture, as a subtitle; the others hidden only from the eye */
+  .runs ol { position: absolute; z-index: 2; left: 6%; right: 6%; bottom: 15%; margin: 0; padding: 0; list-style: none; display: block; }
+  .runs li { text-align: center; color: #fff; font: 600 clamp(.95rem, 3.6cqi, 2rem)/1.3 var(--body); text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; text-wrap: balance; }
+  .runs li:not(.on) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ctls { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
+  .ctls[hidden] { display: none; }
+  .ctls .ctl { position: static; }
+  .n { min-width: 4ch; text-align: center; font: 600 .875rem/1 var(--body); color: var(--mut); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .frame :global(img) { transition: none; } }
+</style>

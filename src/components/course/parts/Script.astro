@@ -1,0 +1,76 @@
+---
+// Manus: the course told as a scene in a screenplay, one line per row in the form, each of a kind (deler.ts, LINES), set the way
+// screenplays are: scene headings numbered on both sides, the name centred above what is said, a direction in brackets, a cut to the
+// right. Four looks. Manusside: the page, with three holes and two brass brads (how scripts are bound). Regissørens kopi: the same
+// page with the director's pencil, a note above a line, a ring round it or a line through it, as typed in the form. Skrives nå: the
+// page types itself when scrolled to (script/Typing.astro). Undertekster: what is said, as subtitles over photos (script/Subtitles.astro).
+// A line still in its starting words is left out; on the hidden pages it is shown, marked. From the course page preview (K1), with
+// one change: the pencil notes sit in the page's flow, above their line, so a long one wraps instead of running off the page.
+import Typing from './script/Typing.astro';
+import Subtitles from './script/Subtitles.astro';
+import type { Part } from '../../../lib/deler';
+
+interface Props { part: Extract<Part, { kind: 'script' }>; preview: boolean }
+const { part, preview } = Astro.props;
+const lines = preview ? part.lines : part.lines.filter(l => !l.unfinished), copy = part.look === 'copy';
+// The pencil changes colour from note to note, red then blue, as a director with two pencils
+const blue = (i: number) => lines.slice(0, i).filter(l => l.note).length % 2 === 1;
+---
+{part.title.lines.length > 0 && <h2 class="lbl">{part.title.lines.join(' ')}</h2>}
+{part.look === 'subtitles' ? <Subtitles {part} /> : (
+  <div class="sheet" data-typing={part.look === 'typing' ? '' : undefined}>
+    <p class="pg" aria-hidden="true">1.</p>
+    {copy && part.note && <p class="nt top"><span class="sr">Notat: </span>{part.note}</p>}
+    {lines.map((line, i) => (
+      <>
+        {copy && line.note && <p class:list={['nt', { blue: blue(i) }]} data-for={line.type}><span class="sr">Notat: </span>{line.note}</p>}
+        <p class={line.type} data-n={line.scene || undefined}>
+          {copy && line.mark === 'strike' ? <s class="tx">{line.text}</s>
+            : copy && line.mark === 'circle' ? <span class="tx circ">{line.text}</span>
+            : <span class="tx">{line.text}</span>}
+          {line.unfinished && <> <span class="wait">Vises ikke ennå</span></>}
+        </p>
+      </>
+    ))}
+  </div>
+)}
+{part.look === 'typing' && <Typing />}
+
+<style>
+  h2 { margin: 0 0 26px; }
+  .sheet { position: relative; max-width: 36rem; margin-inline: auto; padding: 40px 18px 40px 40px; color: #161616; font: 400 .9375rem/1.45 var(--type);
+    box-shadow: 0 16px 36px -10px rgb(0 0 0 / .6); overflow-wrap: break-word;
+    background: radial-gradient(circle at 18px 7%, #FBE7A1 0 1.5px, #C89B3C 2.5px 5px, #6E5014 6px, transparent 6.6px),
+      radial-gradient(circle at 18px 50%, #0B0B0B 0 4.5px, #B9B2A4 5px, transparent 5.6px),
+      radial-gradient(circle at 18px 93%, #FBE7A1 0 1.5px, #C89B3C 2.5px 5px, #6E5014 6px, transparent 6.6px), #F5F2EA; }
+  .sheet p { margin: 0 0 1em; white-space: pre-line; }
+  .sheet .pg { position: absolute; top: 14px; right: 18px; margin: 0; }
+  .scene { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; text-transform: uppercase; }
+  .scene::before, .scene::after { content: attr(data-n); font-weight: 400; }
+  .scene .tx { flex: 1; min-width: 0; }
+  .character { margin-top: 1.2em !important; padding-left: 30%; text-transform: uppercase; }
+  .parenthetical { padding-left: 22%; }
+  .dialogue { padding-inline: 14% 6%; }
+  .character + .parenthetical, .character + .dialogue, .parenthetical + .dialogue { margin-top: -1em !important; }
+  .transition { text-align: right; text-transform: uppercase; }
+  /* Regissørens kopi: the pencil. A note sits just above its line, as far in as the line; a scene's to the right. */
+  .nt { width: fit-content; max-width: 100%; margin: 0 0 .1em !important; font: 700 1.1875rem/1 var(--hand); color: #C4271B; rotate: -3deg; }
+  .nt.blue { color: #1F4FB5; rotate: 2deg; }
+  .nt.top { margin: -8px 0 14px !important; rotate: -4deg; }
+  .nt:is([data-for="scene"], [data-for="transition"]) { margin-left: auto !important; }
+  .nt[data-for="character"] { margin-top: .8em !important; padding-left: 30%; }
+  .nt[data-for="character"] + .character { margin-top: 0 !important; }
+  .nt[data-for="parenthetical"] { padding-left: 22%; }
+  .nt[data-for="dialogue"] { padding-left: 14%; }
+  .circ { position: relative; display: inline-block; }
+  .circ::after { content: ""; position: absolute; inset: -6px -12px -5px -11px; border: solid #C4271B; border-width: 2px 2.5px 1.5px 2px; border-radius: 50%; rotate: -4deg; pointer-events: none; }
+  s { text-decoration: line-through 2px #C4271B; }
+  .sheet .wait { font-family: var(--display); }
+  @media (min-width: 900px) {
+    .sheet { padding: 60px 64px 64px 80px; font-size: 1.0625rem; }
+    .character, .nt[data-for="character"] { padding-left: 38%; }
+    .parenthetical, .nt[data-for="parenthetical"] { padding-left: 30%; }
+    .dialogue { padding-inline: 22% 16%; }
+    .nt[data-for="dialogue"] { padding-left: 22%; }
+  }
+</style>
