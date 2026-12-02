@@ -2,6 +2,35 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-12-02: the course page's parts, batch 2 (Kurs module K3: Fakta, Program, Hvem leder kurset, Sitat, Oppfordring, Spraytekst, Sted og oppmøte)
+
+Built by Claude the night of 1–2 December, on the branch `k3-2-deler`, through the steps every batch goes through (KURS_PLAN, "K3, the plan"), up to the editing-tool test, which is Christopher's. The calls below marked "told" were told to Christopher before the session ("all three spray looks from the preview; Hvem leder kurset = the team picked from om-oss.json, plus an optional guest with a photo of their own; Fakta from the course's own facts; Sted og oppmøte's video = the preview's copy"); the rest are Claude's, settled while building, as the plan asks.
+
+| Decision | Why |
+|---|---|
+| Fakta, Oppfordring and Sted og oppmøte show what the course form already holds: the facts, the sign-up (button and line) and the place. The parts get the page they are on | Typed once (told, for Fakta). A course whose seats or deadline change can't disagree with itself |
+| Fakta's "5 dager" counts the days from the first to the last, both included | How the rest of the site already treats a course (Kalender shows every day between); a course meeting once a week would need its own form |
+| Store tall shows only facts with a number; "Gratis" is "0 kroner", as in the preview. With no number to show, the labels | A word like "Ungdom" has no place in a big-number look |
+| Fakta has a headline field and its size switch, though the preview gave it only a small label | Every kind keeps its main line in `title` (the form's folded list prints it), and the same fields in the same order help the form stay "oversiktlig". It starts empty |
+| Hvem leder kurset finds the team on Om oss by name (the first name is enough) and cuts each portrait around the face measured there; anyone else is a guest, with a photo of their own (cut around its focus point) or an empty frame | Told. Typing the name instead of picking it: the editing tool's choice lists are fixed in `.pages.yml`, so a picked list would need a developer each time the team changes. Portraits are decoration (alt=""): the name is written beside them |
+| New Hvem leder kurset parts start with Rawad, Bilge and Eirik, each with "[Skriv jobben på kurset]" | Filled in where the site knows, but nobody is shown as being on a course until a job is written for them |
+| Castingbilder two across on phones, not a sideways row as in the preview | All the people at once, and no sideways scrolling to make reachable by keyboard |
+| Rulletekst rolls only while on screen, can be stopped, and stands still as a plain list without scripts and for "less motion" | It moves for over five seconds (WCAG 2.2.2) and the motion rules from the Iris |
+| Dagsplan, Klippetidslinje: one day at a time with scripts; every day without | Nothing is lost without scripts. The playhead moves by position only and runs across the week once, in four seconds |
+| Dagsplan's info: the place, the hours, the phone and e-mail (site.json); scenes numbered through the week | A call sheet's contact lines; the preview's "Lunsj" and "Ferdig" would have had to be guessed from the plan |
+| Ukeplan slides sideways on phones and the row can be reached with the keyboard (tabindex) | As the preview; a sideways region nobody can reach by keyboard fails the accessibility check |
+| Spraytekst: all three looks (told). It lies across the edge between the parts around it, and its lines take their colours from what they lie on: over a white or coloured part, black instead of the colour or white; a single line lying on both a dark and a light part gets a thin black outline | Readable wherever Bilge moves it. Which earlier spray Christopher meant (asked twice) is still open, and not blocking |
+| Spraytekst's drips are drawn again whenever the letters' box changes size | Safari measured the stand-in letters before the spray font arrived and put the drips in the wrong place |
+| On the catalogue page a Spraytekst shares one block of captions with the parts either side of it | Otherwise it would lie between two caption lines, not between parts |
+| The door film is the preview's copy (told), its chapters read off the film frame by frame: Gata 0:00, Døra 0:08, Trappa 0:09, 3. etasje 0:13, Studioet 0:16 | The preview's were estimates (0:10, 0:14, 0:18) |
+| The film's still is fetched only when the film comes near the screen | Browsers fetch a poster at once, wherever it is on the page: with it, the catalogue's first screen was 376 of 300 kB |
+| The handwriting font in one weight | Each weight is 51 kB, fetched as soon as any text uses it |
+| Oppfordring: "Send til en venn" is not shown without scripts; on a phone it opens the share menu, elsewhere it copies the course page's address (`/kurs/`, never the hidden one) | Without scripts it couldn't work. The plan's wording |
+| Kinobillett: the shadow on an outer box, the notches on the inner one | The preview's shadow was cut off by its own notch ("Known, not fixed in v1") |
+| The door photo is shown in colour | It helps people find the door; the other photos keep the Foto switch |
+
+Tried before the tool test: 50 unit tests (6 new) and 50 checks on the Mac; the catalogue in Chrome and WebKit at 360, 390 and 1280 wide: no sideways scrolling, no script errors, every part appears when scrolled to; the day buttons, the clips, the credits and their stop button, the share button, the drips and the film's chapters tried in both. A rehearsal with the course switched on and every new kind added as the tool would start it, plus finished ones: `/kurs/` showed only the finished parts and items and no brackets, the hidden page listed the rest, and all 53 checks passed. The form's settings checked against Pages CMS 3.0's rules, read from its code. NOT tried: the editing tool itself, and a real phone. Found on the way, not changed (outside this batch): the site's server never sends part of a film, so in Chrome no film on the site can be jumped forward (the door film's chapters included); Safari can.
+
 ## 2026-12-01: the course page's parts, batch 1 (Kurs module K3: the frame, the catalogue page, Tekst, Spørsmål og svar, Bilder)
 
 Christopher, 2026-12-01: "i want everything for k3 built. but i want it organized carefully, elegantly, and inuitively, with the templatic nature seemlessly weaved in." He approved the plan ("ok": KURS_PLAN, "K3, the plan"): the frame set once, in this batch, then every batch through the same steps. What the plan left open is Claude's, settled while building, as the plan asked.
