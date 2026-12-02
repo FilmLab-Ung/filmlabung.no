@@ -170,8 +170,15 @@ components:
         summary: "{index}. {show} · {title}"
     blocks:
       - { name: text, component: del-tekst }
-      - { name: faq, component: del-sporsmal }
+      - { name: facts, component: del-fakta }
+      - { name: programme, component: del-program }
       - { name: photos, component: del-bilder }
+      - { name: people, component: del-hvem }
+      - { name: quote, component: del-sitat }
+      - { name: faq, component: del-sporsmal }
+      - { name: cta, component: del-oppfordring }
+      - { name: spray, component: del-spray }
+      - { name: place, component: del-sted }
 
   del-tekst:
     label: Tekst
@@ -280,6 +287,442 @@ components:
             type: string
             options: { maxlength: 80 }
       - { name: view, component: visning-med-foto }
+
+  # Fakta, Oppfordring and Sted og oppmøte show what the course form already holds (src/lib/kurs.ts), so it is typed once.
+  del-fakta:
+    label: Fakta
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Merkelapper: faktaene på rad. Filmklapper: på en filmklapper, med kursets navn øverst. Store tall: dagene, plassene, prisen og alderen som store tall. Faktaene skrives én gang, i skjemaet for kurset (på siden mellom kursene: alder og pris), og kommer hit av seg selv."
+        type: select
+        required: true
+        default: tags
+        options:
+          values:
+            - { value: tags, label: "Merkelapper" }
+            - { value: slate, label: "Filmklapper" }
+            - { value: numbers, label: "Store tall" }
+      - { name: label, component: liten-overskrift, default: "Kort fortalt" }
+      - { name: title, component: overskrift }
+      - { name: view, component: visning }
+
+  del-program:
+    label: Program
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Liste: dagene under hverandre. Dagsplan: planen et filmteam får for hver dag, én dag om gangen (man trykker på dagene). Klippetidslinje: uka som klipp i et klippeprogram. Ukeplan: dagene side om side."
+        type: select
+        required: true
+        default: list
+        options:
+          values:
+            - { value: list, label: "Liste" }
+            - { value: call, label: "Dagsplan" }
+            - { value: timeline, label: "Klippetidslinje" }
+            - { value: week, label: "Ukeplan" }
+      - { name: label, component: liten-overskrift, default: "Program" }
+      - { name: title, component: overskrift, default: "[Skriv overskriften her]" }
+      - name: days
+        label: Dagene
+        description: "Én linje per dag, i rekkefølge. Åpne en dag for å fylle den ut. En dag med tekst i [klammer] vises ikke før den er skrevet."
+        type: object
+        list:
+          min: 1
+          max: 10
+          collapsible:
+            collapsed: true
+            summary: "{title}"
+        default:
+          - { title: "[Skriv hva som skjer]" }
+          - { title: "[Skriv hva som skjer]" }
+          - { title: "[Skriv hva som skjer]" }
+          - { title: "[Skriv hva som skjer]" }
+          - { title: "[Skriv hva som skjer]" }
+        fields:
+          - name: date
+            label: Dato
+            description: "Tomt = Dag 1, Dag 2 … (som på siden mellom kursene)."
+            type: date
+            default: ""
+          - name: title
+            label: Hva skjer
+            description: "Kort, for eksempel Idé eller Opptak og klipp. Høyst 24 tegn."
+            type: string
+            required: true
+            options: { maxlength: 24 }
+          - name: text
+            label: Kort om dagen
+            description: "Én setning, for eksempel Vi blir kjent og finner historien. Kan stå tomt."
+            type: string
+            options: { maxlength: 120 }
+          - name: time
+            label: Klokkeslett
+            description: "For eksempel 10–15. Kan stå tomt."
+            type: string
+            options: { maxlength: 20 }
+          - name: plan
+            label: Dagens plan
+            description: "Time for time, for Dagsplan, Klippetidslinje og Ukeplan. Kan stå tom."
+            type: object
+            list:
+              max: 12
+              collapsible:
+                collapsed: true
+                summary: "{time} {what}"
+            fields:
+              - name: time
+                label: Klokka
+                description: "For eksempel 10.00"
+                type: string
+                options: { maxlength: 12 }
+              - name: what
+                label: Hva
+                type: string
+                required: true
+                options: { maxlength: 60 }
+              - name: mark
+                label: Fremhev
+                type: select
+                default: none
+                options:
+                  values:
+                    - { value: none, label: "Nei" }
+                    - { value: pause, label: "Som en pause (for eksempel lunsj)" }
+                    - { value: high, label: "Som høydepunktet (for eksempel premieren)" }
+          - name: call
+            label: Bare for Dagsplan
+            type: object
+            fields:
+              - name: scenes
+                label: Scener i dag
+                description: "Scenene som filmes denne dagen. De nummereres gjennom hele uka. Kan stå tomt."
+                type: object
+                list:
+                  max: 10
+                  collapsible:
+                    collapsed: true
+                    summary: "{set}"
+                fields:
+                  - name: set
+                    label: Sett
+                    description: "Hvor scenen foregår, for eksempel Int. Klasserom – dag"
+                    type: string
+                    required: true
+                    options: { maxlength: 40 }
+                  - { name: what, label: Hva skjer, type: string, options: { maxlength: 60 } }
+                  - name: pages
+                    label: Sider
+                    description: "Lengden i åttendedels sider, som på en ekte dagsplan, for eksempel 1 2/8"
+                    type: string
+                    options: { maxlength: 8 }
+                  - name: roles
+                    label: Roller
+                    description: "Hvem som er med, for eksempel Maja, Adam"
+                    type: string
+                    options: { maxlength: 40 }
+              - name: jobs
+                label: Hvem gjør hva
+                description: "Kan stå tomt."
+                type: object
+                list:
+                  max: 8
+                  collapsible:
+                    collapsed: true
+                    summary: "{job}: {who}"
+                fields:
+                  - { name: job, label: Jobb, type: string, required: true, options: { maxlength: 24 } }
+                  - { name: who, label: Hvem, type: string, required: true, options: { maxlength: 40 } }
+          - name: timeline
+            label: Bare for Klippetidslinje
+            type: object
+            fields:
+              - name: image
+                label: Bilde i klippet
+                description: "Kan stå tomt. Bildet trenger ingen beskrivelse: dagen står skrevet i klippet."
+                type: image
+                options:
+                  path: src/assets/kursside
+      - name: call
+        label: Bare for Dagsplan
+        type: object
+        fields:
+          - name: note
+            label: Beskjed nederst
+            description: "Står nederst på hver dag, for eksempel Husk: telefonen på lydløs under opptak. Kan stå tomt."
+            type: string
+            options: { maxlength: 120 }
+      - { name: view, component: visning }
+
+  # The people start as the team on Om oss when this was written, each with a job still to write; the code finds anyone on Om oss
+  # by name (src/lib/deler.ts, member), so a change of team needs no change here, only perhaps in these starting names.
+  del-hvem:
+    label: Hvem leder kurset
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Castingbilder: polaroider med fornavn og jobb skrevet for hånd. Kort: bilde, navn, jobb og én linje. Rulletekst: navnene ruller som på slutten av en film. Lenken til teamet på Om oss står alltid under."
+        type: select
+        required: true
+        default: casting
+        options:
+          values:
+            - { value: casting, label: "Castingbilder" }
+            - { value: cards, label: "Kort" }
+            - { value: credits, label: "Rulletekst" }
+      - { name: label, component: liten-overskrift, default: "Hvem leder kurset" }
+      - { name: title, component: overskrift, default: "Disse\nmøter du" }
+      - name: people
+        label: Folka
+        description: "Skriv navnet slik det står på Om oss (fornavnet holder), så hentes portrettet derfra. Andre, for eksempel en gjest, kan få eget bilde under «Bare for gjester». En person med tekst i [klammer] vises ikke før den er skrevet."
+        type: object
+        list:
+          min: 1
+          max: 8
+          collapsible:
+            collapsed: true
+            summary: "{name}: {job}"
+        default:
+          - { name: "Rawad", job: "[Skriv jobben på kurset]" }
+          - { name: "Bilge", job: "[Skriv jobben på kurset]" }
+          - { name: "Eirik", job: "[Skriv jobben på kurset]" }
+        fields:
+          - name: name
+            label: Navn
+            type: string
+            required: true
+            options: { maxlength: 40 }
+          - name: job
+            label: Jobben på kurset
+            description: "For eksempel Veileder eller Gjesteregissør. Tomt = den siste rollen på Om oss."
+            type: string
+            options: { maxlength: 30 }
+          - name: line
+            label: Én linje
+            description: "Står i Kort, for eksempel Veileder hele uka. Kan stå tomt."
+            type: string
+            options: { maxlength: 80 }
+          - name: guest
+            label: Bare for gjester
+            description: "For den som ikke er på Om oss. Uten bilde står rammen tom."
+            type: object
+            fields:
+              - name: image
+                label: Bilde
+                description: "Et portrett, minst 800 piksler bredt. Det trenger ingen beskrivelse: navnet står ved siden av."
+                type: image
+                options:
+                  path: src/assets/kursside
+              - { name: focus, component: fokus }
+      - name: text
+        label: Tekst under
+        description: "Én setning under folka, for eksempel Eirik og Rawad er med hele uka. Kan stå tomt."
+        type: text
+        options: { maxlength: 160 }
+      - name: credits
+        label: Bare for Rulletekst
+        type: object
+        fields:
+          - name: small
+            label: Siste linje, liten
+            type: string
+            default: "Og i hovedrollen"
+            options: { maxlength: 40 }
+          - name: big
+            label: Siste linje, stor
+            description: "Tomt = ingen siste linje."
+            type: string
+            default: "Deg"
+            options: { maxlength: 24 }
+      - { name: view, component: visning-med-foto }
+
+  del-sitat:
+    label: Sitat
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Enkel: sitatet i vanlig skrift. Anmeldelse med stjerner: store bokstaver med stjerner over, som på en filmplakat."
+        type: select
+        required: true
+        default: plain
+        options:
+          values:
+            - { value: plain, label: "Enkel" }
+            - { value: review, label: "Anmeldelse med stjerner" }
+      - name: title
+        label: Sitatet
+        description: "Uten anførselstegn: siden setter «» selv. Høyst 140 tegn; kort er best, særlig med stjerner."
+        type: text
+        required: true
+        default: "[Skriv sitatet her]"
+        options: { maxlength: 140 }
+      - name: by
+        label: Hvem sa det
+        description: "For eksempel Ida, 15. Kan stå tomt."
+        type: string
+        default: "[Skriv hvem som sa det]"
+        options: { maxlength: 40 }
+      - name: review
+        label: Bare for Anmeldelse med stjerner
+        type: object
+        fields:
+          - name: stars
+            label: Stjerner
+            type: select
+            default: "5"
+            options:
+              values:
+                - { value: "5", label: "★★★★★" }
+                - { value: "4", label: "★★★★☆" }
+                - { value: "3", label: "★★★☆☆" }
+      - { name: view, component: visning }
+
+  del-oppfordring:
+    label: Oppfordring
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Enkel: en stor linje og knappen. Kinobillett: kurset som en kinobillett over knappen. Knappen og linja om påmeldingen er kursets egne, fra skjemaet for kurset."
+        type: select
+        required: true
+        default: plain
+        options:
+          values:
+            - { value: plain, label: "Enkel" }
+            - { value: ticket, label: "Kinobillett" }
+      - { name: label, component: liten-overskrift }
+      - { name: title, component: overskrift, default: "Har du en idé?\nBli med." }
+      - name: text
+        label: Kort linje
+        description: "Under overskriften, for eksempel Du trenger ikke kunne noe fra før. Kan stå tomt."
+        type: string
+        options: { maxlength: 100 }
+      - name: share
+        label: Vis «Send til en venn»
+        description: "En knapp som deler lenken til kurssiden: på telefon med telefonens egen deling, ellers kopieres lenken."
+        type: boolean
+        default: true
+      - name: button
+        label: Knappen på sidens farge
+        description: "Gjelder bare når Bakgrunn er Sidens farge."
+        type: select
+        required: true
+        default: a
+        options:
+          values:
+            - { value: a, label: "Svart knapp med skrift i sidens farge" }
+            - { value: b, label: "Knapp i sidens farge, med svart kant" }
+      - { name: view, component: visning }
+
+  # Spraytekst has no background or height of its own: it lies across the edge between the parts around it
+  del-spray:
+    label: Spraytekst
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "En skrå linje sprayet over kanten mellom delen over og delen under. Flytt den i lista for å flytte den på siden. Sprayet med drypp: malingen renner. Sjablong: sprayet gjennom en sjablong."
+        type: select
+        required: true
+        default: spray
+        options:
+          values:
+            - { value: spray, label: "Sprayet" }
+            - { value: drips, label: "Sprayet med drypp" }
+            - { value: stencil, label: "Sjablong" }
+      - name: title
+        label: Teksten som sprayes
+        description: "Én linje per rad, helst to korte; den første får sidens farge. Høyst 30 tegn."
+        type: text
+        required: true
+        default: "[Skriv teksten her]"
+        options: { maxlength: 30 }
+      - name: side
+        label: Side
+        type: select
+        required: true
+        default: left
+        options:
+          values:
+            - { value: left, label: "Venstre" }
+            - { value: middle, label: "Midten" }
+            - { value: right, label: "Høyre" }
+      - name: tilt
+        label: Skråstilling
+        type: select
+        required: true
+        default: some
+        options:
+          values:
+            - { value: slight, label: "Nesten rett" }
+            - { value: some, label: "Litt skrå" }
+            - { value: much, label: "Mye skrå" }
+            - { value: other, label: "Andre veien" }
+      - name: scale
+        label: Størrelse
+        type: select
+        required: true
+        default: medium
+        options:
+          values:
+            - { value: small, label: "Liten" }
+            - { value: medium, label: "Middels" }
+            - { value: large, label: "Stor" }
+      - name: view
+        label: Visning
+        type: object
+        fields:
+          - { name: entrance, component: inngang }
+
+  del-sted:
+    label: Sted og oppmøte
+    type: object
+    fields:
+      - { name: show, component: vis-pa-siden }
+      - name: look
+        label: Utseende
+        description: "Med video: filmen fra gata, gjennom døra og opp til studioet på Kulturkammeret (32 sekunder, med lyd). Med bilde av døra: et bilde av inngangen, valgt lenger ned."
+        type: select
+        required: true
+        default: video
+        options:
+          values:
+            - { value: video, label: "Med video" }
+            - { value: door, label: "Med bilde av døra" }
+      - { name: label, component: liten-overskrift, default: "Sted og oppmøte" }
+      - { name: title, component: overskrift, default: "Her møtes\nvi" }
+      - name: text
+        label: Tekst
+        description: "Når dere møtes, og hva man gjør hvis døra er låst. En tom linje mellom avsnittene. Stedet og kartlenken kommer av seg selv, fra skjemaet for kurset."
+        type: text
+        default: "[Skriv når dere møtes, og hva man gjør hvis døra er låst]"
+      - name: door
+        label: Bare for Med bilde av døra
+        type: object
+        fields:
+          - name: image
+            label: Bilde av inngangen
+            type: image
+            options:
+              path: src/assets/kursside
+          - name: alt
+            label: Beskrivelse av bildet
+            description: "For dem som ikke kan se bildet: hvordan inngangen ser ut, for eksempel Et lyst trehus med en brun dobbeltdør. Tomt = Inngangen til Kulturkammeret."
+            type: text
+          - { name: focus, component: fokus }
+      - { name: view, component: visning }
 
   # The words and switches the parts share
   vis-pa-siden:
