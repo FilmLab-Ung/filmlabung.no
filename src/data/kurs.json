@@ -23,11 +23,26 @@
     "poster": {
       "presents": "FilmLab Ung presenterer",
       "credits": [
-        { "job": "Regi", "name": "Deg" },
-        { "job": "Manus", "name": "Deg" },
-        { "job": "Foto", "name": "Deg" },
-        { "job": "Lyd", "name": "Deg" },
-        { "job": "Klipp", "name": "Deg" }
+        {
+          "job": "Regi",
+          "name": "Deg"
+        },
+        {
+          "job": "Manus",
+          "name": "Deg"
+        },
+        {
+          "job": "Foto",
+          "name": "Deg"
+        },
+        {
+          "job": "Lyd",
+          "name": "Deg"
+        },
+        {
+          "job": "Klipp",
+          "name": "Deg"
+        }
       ],
       "premiere": "Premiere 26. februar"
     },
@@ -41,5 +56,69 @@
   "look": {
     "colour": "orange",
     "headings": "block"
-  }
+  },
+  "sections": [
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "plain",
+      "label": "Om kurset",
+      "title": "[Skriv overskriften her]",
+      "text": "[Skriv teksten her]",
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "tags",
+      "label": "Kort fortalt",
+      "view": {
+        "bg": "darkroom",
+        "size": "normal",
+        "height": "compact",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "label": "Spørsmål og svar",
+      "title": "Lurer du\npå noe?",
+      "items": [
+        {
+          "question": "Må jeg kunne noe om film fra før?",
+          "answer": "[Skriv svaret her]"
+        },
+        {
+          "question": "Trenger jeg eget utstyr?",
+          "answer": "[Skriv svaret her]"
+        }
+      ],
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Har du en idé?\nBli med.",
+      "share": true,
+      "button": "a",
+      "view": {
+        "bg": "colour",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    }
+  ]
 }
