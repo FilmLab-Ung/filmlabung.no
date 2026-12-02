@@ -59,7 +59,6 @@
   },
   "sections": [
     {
-      "_block": "text",
       "show": "Vises",
       "look": "plain",
       "label": "Om kurset",
@@ -70,10 +69,10 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      }
+      },
+      "_block": "text"
     },
     {
-      "_block": "facts",
       "show": "Vises",
       "look": "tags",
       "label": "Kort fortalt",
@@ -82,10 +81,10 @@
         "size": "normal",
         "height": "compact",
         "entrance": "fade"
-      }
+      },
+      "_block": "facts"
     },
     {
-      "_block": "faq",
       "show": "Vises",
       "label": "Spørsmål og svar",
       "title": "Lurer du\npå noe?",
@@ -104,10 +103,10 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      }
+      },
+      "_block": "faq"
     },
     {
-      "_block": "cta",
       "show": "Vises",
       "look": "plain",
       "title": "Har du en idé?\nBli med.",
@@ -118,7 +117,114 @@
         "size": "normal",
         "height": "normal",
         "entrance": "fade"
-      }
+      },
+      "_block": "cta"
+    },
+    {
+      "show": "Vises",
+      "look": "page",
+      "title": "Kurset som en scene",
+      "lines": [
+        {
+          "type": "scene",
+          "text": "This is a test, yes a test",
+          "mark": "circle"
+        },
+        {
+          "type": "action",
+          "text": "We are doing a test.",
+          "mark": "strike"
+        },
+        {
+          "type": "character",
+          "text": "just a test.",
+          "mark": "none"
+        },
+        {
+          "type": "dialogue",
+          "text": "[Skriv replikken her]",
+          "mark": "strike"
+        }
+      ],
+      "copy": {},
+      "subtitles": {
+        "photos": []
+      },
+      "view": {
+        "bg": "black",
+        "height": "normal",
+        "entrance": "fade"
+      },
+      "_block": "script"
+    },
+    {
+      "show": "Vises",
+      "look": "roles",
+      "label": "Hva du får prøve",
+      "title": "This is your test, Filmlab Ung test.",
+      "roles": [
+        {
+          "name": "Regi",
+          "what": "Du bestemmer hvordan scenen skal se ut.",
+          "learn": "Hvor kameraet skal stå\nÅ gi skuespillerne beskjed"
+        },
+        {
+          "name": "Manus",
+          "what": "Du skriver historien og replikkene.",
+          "learn": "Å bygge opp en scene\nReplikker som høres ekte ut"
+        },
+        {
+          "name": "Skuespill",
+          "what": "Du står foran kameraet.",
+          "learn": "Å spille samme scene mange ganger\nÅ treffe merket på gulvet"
+        },
+        {
+          "name": "Foto",
+          "what": "Du velger bildet: nært, langt unna eller i bevegelse.",
+          "learn": "Utsnitt og vinkler\nLys og skarphet"
+        },
+        {
+          "name": "Lyd",
+          "what": "Du holder bommen og lytter på opptaket.",
+          "learn": "Å holde mikrofonen utenfor bildet\nÅ høre om opptaket er rent"
+        },
+        {
+          "name": "Klipp",
+          "what": "Du setter bitene sammen til en film.",
+          "learn": "Å velge den beste tagningen\nRytme, musikk og lyd"
+        }
+      ],
+      "gear": [
+        {
+          "name": "Kamera"
+        },
+        {
+          "name": "Mikrofon"
+        },
+        {
+          "name": "Lys"
+        },
+        {
+          "name": "Klippemaskin"
+        }
+      ],
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      },
+      "_block": "crew"
+    },
+    {
+      "show": "Vises",
+      "look": "cinema",
+      "label": "Laget hos oss",
+      "title": "Et fordømt liv",
+      "view": {
+        "entrance": "fade"
+      },
+      "_block": "film"
     }
   ]
 }
