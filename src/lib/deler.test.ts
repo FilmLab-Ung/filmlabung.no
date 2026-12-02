@@ -47,6 +47,18 @@ test('every starting text in the forms and the templates is known as one, so non
   assert.deepEqual([...found].filter(w => !isPlaceholder(w)), []);
 });
 
+test('every starting item in a list of the forms has the fields the form requires, so a new part never opens with red boxes', async () => {
+  // Found in Christopher's editing-tool test of batch 4's second half: Manus's starting lines had no Blyantmerke, a required
+  // choice, and the tool marked the line, the part and the form around it red until one was picked
+  const { readFileSync } = await import('node:fs');
+  const { parse } = await import('yaml');
+  const { components } = parse(readFileSync('.pages.yml', 'utf8'));
+  const missing = Object.entries(components as Record<string, { fields?: { name: string; list?: unknown; default?: Record<string, unknown>[]; fields?: { name: string; required?: boolean }[] }[] }>)
+    .flatMap(([name, c]) => (c.fields ?? []).filter(f => f.list && Array.isArray(f.default)).flatMap(f =>
+      (f.fields ?? []).filter(x => x.required && f.default!.some(item => !(x.name in item))).map(x => `${name}/${f.name}/${x.name}`)));
+  assert.deepEqual(missing, []);
+});
+
 test('a text part: the headline line by line, the paragraphs, the standard choices', () => {
   const p = as(only({ _block: 'text', title: ' Fra idé \n\n til premiere ', text: 'Først.\nSamme avsnitt.\n\n\nAndre.' }), 'text');
   assert.deepEqual(p.title, { lines: ['Fra idé', 'til premiere'], longest: 8 });

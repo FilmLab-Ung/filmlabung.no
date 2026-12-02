@@ -907,10 +907,10 @@ components:
             collapsed: true
             summary: "{text}"
         default:
-          - { type: scene, text: "[Skriv hvor og når scenen skjer]" }
-          - { type: action, text: "[Skriv hva som skjer]" }
-          - { type: character, text: "[Skriv hvem som snakker]" }
-          - { type: dialogue, text: "[Skriv replikken her]" }
+          - { type: scene, text: "[Skriv hvor og når scenen skjer]", mark: none }
+          - { type: action, text: "[Skriv hva som skjer]", mark: none }
+          - { type: character, text: "[Skriv hvem som snakker]", mark: none }
+          - { type: dialogue, text: "[Skriv replikken her]", mark: none }
         fields:
           - name: type
             label: Hva slags linje
@@ -938,8 +938,8 @@ components:
             options: { maxlength: 60 }
           - name: mark
             label: Blyantmerke (bare i Regissørens kopi)
+            description: "Tomt = Ingen."
             type: select
-            required: true
             default: none
             options:
               values:
