@@ -191,6 +191,650 @@
         { "image": "/src/assets/kalender/julefest_2026.jpg", "alt": "Plakat: Julefest, tirsdag 1. desember kl. 16.30–18, FilmLab Ung, Kulturkammeret. En ungdom i rød nissedrakt holder opp en filmklapper med «Julefest 01.12.2026», foran et juletre med lys og gullstjerne." }
       ],
       "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "fade", "photo": "colour", "grain": false }
+    },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "tags",
+      "label": "Kort fortalt",
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "slate",
+      "label": "Kort fortalt",
+      "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "numbers",
+      "label": "Med overskrift",
+      "title": "Alt du\ntrenger å vite",
+      "view": { "bg": "colour", "size": "small", "height": "normal", "entrance": "fade" }
+    },
+    { "_block": "facts", "show": "Vises", "look": "numbers", "view": {"bg": "white", "size": "normal", "height": "compact", "entrance": "none"} },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "slate",
+      "label": "Foto bak",
+      "view": { "bg": "photo", "size": "normal", "height": "full", "entrance": "develop", "bgImage": "/src/assets/studio_action.jpg" }
+    },
+    {
+      "_block": "programme",
+      "show": "Vises",
+      "look": "list",
+      "label": "Program",
+      "title": "Fem dager\nfra start til slutt",
+      "days": [
+        { "date": "2027-02-22", "title": "Idé", "text": "Vi blir kjent og finner historien.", "time": "10–15" },
+        { "date": "2027-02-23", "title": "Manus", "text": "Vi skriver manus og lager en opptaksplan.", "time": "10–15" },
+        { "date": "2027-02-24", "title": "Opptak", "text": "Kamera, lyd og lys. Vi filmer.", "time": "10–15" },
+        { "date": "2027-02-25", "title": "Opptak og klipp", "text": "De siste scenene, så setter vi filmen sammen.", "time": "10–15" },
+        { "date": "2027-02-26", "title": "Klipp og premiere", "text": "Finpuss på dagen. Premiere kl. 18.", "time": "10–15 og 18" }
+      ],
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "programme",
+      "show": "Vises",
+      "look": "call",
+      "label": "Dagsplan",
+      "title": "Slik ser\nen dag ut",
+      "days": [
+        {
+          "date": "2027-02-22",
+          "title": "Idé",
+          "text": "Vi blir kjent og finner historien.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Bli kjent" },
+            { "time": "10.45", "what": "Idémyldring i gruppa" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Vi velger historien" },
+            { "time": "14.30", "what": "Dette skjer i morgen" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": { "jobs": [{"job": "Alle", "who": "prøver alle jobbene i dag"}] },
+          "timeline": { "image": "/src/assets/kurs/1_ide_0650.jpg" }
+        },
+        {
+          "date": "2027-02-23",
+          "title": "Manus",
+          "text": "Vi skriver manus og lager en opptaksplan.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Manus, scene for scene" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Opptaksplan og roller" },
+            { "time": "14.00", "what": "Prøveopptak med kamera" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "jobs": [
+              { "job": "Manus", "who": "alle" },
+              { "job": "Opptaksplan", "who": "gruppe 1" },
+              { "job": "Roller", "who": "gruppe 2" },
+              { "job": "Prøveopptak", "who": "gruppe 3" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/2_manus_0536.jpg" }
+        },
+        {
+          "date": "2027-02-24",
+          "title": "Opptak",
+          "text": "Kamera, lyd og lys. Vi filmer.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte og sminke" },
+            { "time": "10.15", "what": "Opptak: scene 1 og 2" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Opptak: scene 3 og 4" },
+            { "time": "14.30", "what": "Vi ser på dagens opptak" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "scenes": [
+              { "set": "Int. Klasserom – dag", "what": "Maja finner lappen.", "pages": "1 2/8", "roles": "Maja" },
+              { "set": "Int. Gang – dag", "what": "Maja følger etter Adam.", "pages": "5/8", "roles": "Maja, Adam" },
+              { "set": "Ekst. Skolegård – dag", "what": "Ingen sier noe.", "pages": "1/8", "roles": "Alle" },
+              { "set": "Int. Studio – kveld", "what": "Lappen blir lest opp.", "pages": "2 1/8", "roles": "Maja, Adam, Ida" }
+            ],
+            "jobs": [
+              { "job": "Regi", "who": "gruppe 1" },
+              { "job": "Foto", "who": "gruppe 2" },
+              { "job": "Lyd", "who": "gruppe 3" },
+              { "job": "Skuespill", "who": "den som vil" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/3_opptak_0432.jpg" }
+        },
+        {
+          "date": "2027-02-25",
+          "title": "Opptak og klipp",
+          "text": "De siste scenene, så setter vi filmen sammen.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Opptak: scene 5" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Klipp: første versjon" },
+            { "time": "14.30", "what": "Vi ser den sammen" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "scenes": [
+              { "set": "Int. Studio – kveld", "what": "Siste scene. Alle er med.", "pages": "1 4/8", "roles": "Alle" }
+            ],
+            "jobs": [
+              { "job": "Regi", "who": "gruppe 2" },
+              { "job": "Foto", "who": "gruppe 3" },
+              { "job": "Lyd", "who": "gruppe 1" },
+              { "job": "Klipp", "who": "alle, fra 12.45" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/4_klipp_0677.jpg" }
+        },
+        {
+          "date": "2027-02-26",
+          "title": "Klipp og premiere",
+          "text": "Finpuss på dagen. Premiere kl. 18.",
+          "time": "10–15 og 18",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Klipp: siste finpuss" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Lyd og musikk" },
+            { "time": "14.30", "what": "Filmen er ferdig" },
+            { "time": "15.00", "what": "Hjem og hvil" },
+            { "time": "18.00", "what": "Premiere på lerretet", "mark": "high" }
+          ],
+          "call": {
+            "jobs": [
+              { "job": "Klipp", "who": "alle" },
+              { "job": "Plakat", "who": "gruppe 3" },
+              { "job": "Premieren", "who": "alle, med familie og venner" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/5_premiere_studio.jpg" }
+        }
+      ],
+      "call": { "note": "Husk: telefonen på lydløs under opptak. Alt utstyr ligger klart." },
+      "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "programme",
+      "show": "Vises",
+      "look": "timeline",
+      "label": "Klippetidslinje",
+      "title": "Uka\nsom klipp",
+      "days": [
+        {
+          "date": "2027-02-22",
+          "title": "Idé",
+          "text": "Vi blir kjent og finner historien.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Bli kjent" },
+            { "time": "10.45", "what": "Idémyldring i gruppa" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Vi velger historien" },
+            { "time": "14.30", "what": "Dette skjer i morgen" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": { "jobs": [{"job": "Alle", "who": "prøver alle jobbene i dag"}] },
+          "timeline": { "image": "/src/assets/kurs/1_ide_0650.jpg" }
+        },
+        {
+          "date": "2027-02-23",
+          "title": "Manus",
+          "text": "Vi skriver manus og lager en opptaksplan.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Manus, scene for scene" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Opptaksplan og roller" },
+            { "time": "14.00", "what": "Prøveopptak med kamera" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "jobs": [
+              { "job": "Manus", "who": "alle" },
+              { "job": "Opptaksplan", "who": "gruppe 1" },
+              { "job": "Roller", "who": "gruppe 2" },
+              { "job": "Prøveopptak", "who": "gruppe 3" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/2_manus_0536.jpg" }
+        },
+        {
+          "date": "2027-02-24",
+          "title": "Opptak",
+          "text": "Kamera, lyd og lys. Vi filmer.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte og sminke" },
+            { "time": "10.15", "what": "Opptak: scene 1 og 2" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Opptak: scene 3 og 4" },
+            { "time": "14.30", "what": "Vi ser på dagens opptak" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "scenes": [
+              { "set": "Int. Klasserom – dag", "what": "Maja finner lappen.", "pages": "1 2/8", "roles": "Maja" },
+              { "set": "Int. Gang – dag", "what": "Maja følger etter Adam.", "pages": "5/8", "roles": "Maja, Adam" },
+              { "set": "Ekst. Skolegård – dag", "what": "Ingen sier noe.", "pages": "1/8", "roles": "Alle" },
+              { "set": "Int. Studio – kveld", "what": "Lappen blir lest opp.", "pages": "2 1/8", "roles": "Maja, Adam, Ida" }
+            ],
+            "jobs": [
+              { "job": "Regi", "who": "gruppe 1" },
+              { "job": "Foto", "who": "gruppe 2" },
+              { "job": "Lyd", "who": "gruppe 3" },
+              { "job": "Skuespill", "who": "den som vil" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/3_opptak_0432.jpg" }
+        },
+        {
+          "date": "2027-02-25",
+          "title": "Opptak og klipp",
+          "text": "De siste scenene, så setter vi filmen sammen.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Opptak: scene 5" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Klipp: første versjon" },
+            { "time": "14.30", "what": "Vi ser den sammen" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "scenes": [
+              { "set": "Int. Studio – kveld", "what": "Siste scene. Alle er med.", "pages": "1 4/8", "roles": "Alle" }
+            ],
+            "jobs": [
+              { "job": "Regi", "who": "gruppe 2" },
+              { "job": "Foto", "who": "gruppe 3" },
+              { "job": "Lyd", "who": "gruppe 1" },
+              { "job": "Klipp", "who": "alle, fra 12.45" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/4_klipp_0677.jpg" }
+        },
+        {
+          "date": "2027-02-26",
+          "title": "Klipp og premiere",
+          "text": "Finpuss på dagen. Premiere kl. 18.",
+          "time": "10–15 og 18",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Klipp: siste finpuss" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Lyd og musikk" },
+            { "time": "14.30", "what": "Filmen er ferdig" },
+            { "time": "15.00", "what": "Hjem og hvil" },
+            { "time": "18.00", "what": "Premiere på lerretet", "mark": "high" }
+          ],
+          "call": {
+            "jobs": [
+              { "job": "Klipp", "who": "alle" },
+              { "job": "Plakat", "who": "gruppe 3" },
+              { "job": "Premieren", "who": "alle, med familie og venner" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/5_premiere_studio.jpg" }
+        }
+      ],
+      "view": { "bg": "black", "size": "small", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "programme",
+      "show": "Vises",
+      "look": "week",
+      "title": "Ukeplan",
+      "days": [
+        {
+          "date": "2027-02-22",
+          "title": "Idé",
+          "text": "Vi blir kjent og finner historien.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Bli kjent" },
+            { "time": "10.45", "what": "Idémyldring i gruppa" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Vi velger historien" },
+            { "time": "14.30", "what": "Dette skjer i morgen" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": { "jobs": [{"job": "Alle", "who": "prøver alle jobbene i dag"}] },
+          "timeline": { "image": "/src/assets/kurs/1_ide_0650.jpg" }
+        },
+        {
+          "date": "2027-02-23",
+          "title": "Manus",
+          "text": "Vi skriver manus og lager en opptaksplan.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Manus, scene for scene" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Opptaksplan og roller" },
+            { "time": "14.00", "what": "Prøveopptak med kamera" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "jobs": [
+              { "job": "Manus", "who": "alle" },
+              { "job": "Opptaksplan", "who": "gruppe 1" },
+              { "job": "Roller", "who": "gruppe 2" },
+              { "job": "Prøveopptak", "who": "gruppe 3" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/2_manus_0536.jpg" }
+        },
+        {
+          "date": "2027-02-24",
+          "title": "Opptak",
+          "text": "Kamera, lyd og lys. Vi filmer.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte og sminke" },
+            { "time": "10.15", "what": "Opptak: scene 1 og 2" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Opptak: scene 3 og 4" },
+            { "time": "14.30", "what": "Vi ser på dagens opptak" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "scenes": [
+              { "set": "Int. Klasserom – dag", "what": "Maja finner lappen.", "pages": "1 2/8", "roles": "Maja" },
+              { "set": "Int. Gang – dag", "what": "Maja følger etter Adam.", "pages": "5/8", "roles": "Maja, Adam" },
+              { "set": "Ekst. Skolegård – dag", "what": "Ingen sier noe.", "pages": "1/8", "roles": "Alle" },
+              { "set": "Int. Studio – kveld", "what": "Lappen blir lest opp.", "pages": "2 1/8", "roles": "Maja, Adam, Ida" }
+            ],
+            "jobs": [
+              { "job": "Regi", "who": "gruppe 1" },
+              { "job": "Foto", "who": "gruppe 2" },
+              { "job": "Lyd", "who": "gruppe 3" },
+              { "job": "Skuespill", "who": "den som vil" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/3_opptak_0432.jpg" }
+        },
+        {
+          "date": "2027-02-25",
+          "title": "Opptak og klipp",
+          "text": "De siste scenene, så setter vi filmen sammen.",
+          "time": "10–15",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Opptak: scene 5" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Klipp: første versjon" },
+            { "time": "14.30", "what": "Vi ser den sammen" },
+            { "time": "15.00", "what": "Ferdig for i dag" }
+          ],
+          "call": {
+            "scenes": [
+              { "set": "Int. Studio – kveld", "what": "Siste scene. Alle er med.", "pages": "1 4/8", "roles": "Alle" }
+            ],
+            "jobs": [
+              { "job": "Regi", "who": "gruppe 2" },
+              { "job": "Foto", "who": "gruppe 3" },
+              { "job": "Lyd", "who": "gruppe 1" },
+              { "job": "Klipp", "who": "alle, fra 12.45" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/4_klipp_0677.jpg" }
+        },
+        {
+          "date": "2027-02-26",
+          "title": "Klipp og premiere",
+          "text": "Finpuss på dagen. Premiere kl. 18.",
+          "time": "10–15 og 18",
+          "plan": [
+            { "time": "09.45", "what": "Oppmøte" },
+            { "time": "10.00", "what": "Klipp: siste finpuss" },
+            { "time": "12.00", "what": "Lunsj", "mark": "pause" },
+            { "time": "12.45", "what": "Lyd og musikk" },
+            { "time": "14.30", "what": "Filmen er ferdig" },
+            { "time": "15.00", "what": "Hjem og hvil" },
+            { "time": "18.00", "what": "Premiere på lerretet", "mark": "high" }
+          ],
+          "call": {
+            "jobs": [
+              { "job": "Klipp", "who": "alle" },
+              { "job": "Plakat", "who": "gruppe 3" },
+              { "job": "Premieren", "who": "alle, med familie og venner" }
+            ]
+          },
+          "timeline": { "image": "/src/assets/kurs/5_premiere_studio.jpg" }
+        }
+      ],
+      "view": { "bg": "white", "size": "large", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "programme",
+      "show": "Vises",
+      "look": "list",
+      "label": "Uten datoer",
+      "title": "Slik pleier\nuka å gå",
+      "days": [
+        { "title": "Idé og manus", "text": "Dere finner historien og skriver den." },
+        { "title": "Opptak", "text": "Kamera, lyd og lys." },
+        { "title": "[Skriv hva som skjer]" },
+        { "title": "Klipp og premiere", "text": "Filmen vises på lerretet." }
+      ],
+      "view": { "bg": "colour", "size": "normal", "height": "compact", "entrance": "fade" }
+    },
+    {
+      "_block": "people",
+      "show": "Vises",
+      "look": "casting",
+      "label": "Hvem leder kurset",
+      "title": "Disse\nmøter du",
+      "people": [
+        { "name": "Eirik", "job": "Veileder" },
+        { "name": "Rawad", "job": "Filmskaper" },
+        { "name": "Bilge", "job": "Medieproduksjon" },
+        { "name": "Gjest", "job": "Gjesteregissør" }
+      ],
+      "text": "Eirik, Rawad og Bilge er med hele uka, sammen med en gjesteregissør.",
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "people",
+      "show": "Vises",
+      "look": "cards",
+      "label": "Kort",
+      "title": "Folka\npå kurset",
+      "people": [
+        { "name": "Eirik", "job": "Veileder", "line": "Veileder hele uka." },
+        { "name": "Rawad", "job": "Filmskaper", "line": "Med på opptakene." },
+        { "name": "Bilge", "job": "Medieproduksjon", "line": "Lager plakaten til premieren." },
+        {
+          "name": "Gjest",
+          "job": "Eget bilde",
+          "line": "En gjest med eget bilde, beskåret rundt fokuspunktet.",
+          "guest": { "image": "/src/assets/studio_action.jpg", "focus": {"x": 60, "y": 40} }
+        }
+      ],
+      "view": { "bg": "white", "size": "normal", "height": "normal", "entrance": "develop", "photo": "colour", "grain": false }
+    },
+    {
+      "_block": "people",
+      "show": "Vises",
+      "look": "credits",
+      "title": "Rulletekst",
+      "people": [
+        { "name": "Eirik", "job": "Veileder" },
+        { "name": "Rawad", "job": "Filmskaper" },
+        { "name": "Bilge", "job": "Medieproduksjon" },
+        { "name": "Navn kommer", "job": "Gjesteregissør" }
+      ],
+      "credits": { "small": "Og i hovedrollen", "big": "Deg" },
+      "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "fade", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "people",
+      "show": "Vises",
+      "look": "casting",
+      "label": "Farger og filmkorn",
+      "title": "Med\nfilmkorn",
+      "people": [
+        { "name": "Rawad Ajameah", "job": "Filmskaper" },
+        { "name": "Eirik", "job": "[Skriv jobben på kurset]" }
+      ],
+      "view": { "bg": "colour", "size": "large", "height": "normal", "entrance": "rise", "photo": "colour", "grain": true }
+    },
+    {
+      "_block": "quote",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Jeg trodde ikke jeg kunne lage film. Nå har jeg laget tre.",
+      "by": "Sara, 16",
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "quote",
+      "show": "Vises",
+      "look": "review",
+      "title": "Beste uka i hele vinterferien!",
+      "by": "Ida, 15",
+      "review": { "stars": "5" },
+      "view": { "bg": "colour", "size": "normal", "height": "full", "entrance": "fade" }
+    },
+    {
+      "_block": "quote",
+      "show": "Vises",
+      "look": "review",
+      "title": "Vi lagde en film om en reke som ville bli skuespiller. Den vant ingenting, men hele salen lo, og det var det beste jeg har vært med på.",
+      "by": "Jonas, 17",
+      "review": { "stars": "4" },
+      "view": { "bg": "white", "size": "small", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "quote",
+      "show": "Vises",
+      "look": "plain",
+      "title": "«Jeg gleder meg allerede til neste gang.»",
+      "view": { "bg": "photo", "size": "small", "height": "normal", "entrance": "rise", "bgImage": "/src/assets/kurs/5_premiere_studio.jpg" }
+    },
+    {
+      "_block": "spray",
+      "show": "Vises",
+      "look": "spray",
+      "title": "Ingen erfaring\ntrengs!",
+      "side": "left",
+      "tilt": "some",
+      "scale": "medium",
+      "view": { "entrance": "fade" }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Har du en idé?\nBli med.",
+      "share": true,
+      "button": "a",
+      "view": { "bg": "colour", "size": "normal", "height": "normal", "entrance": "rise" }
+    },
+    {
+      "_block": "spray",
+      "show": "Vises",
+      "look": "drips",
+      "title": "Siste\nplasser!",
+      "side": "right",
+      "tilt": "much",
+      "scale": "large",
+      "view": { "entrance": "rise" }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Kom\nsom du er",
+      "text": "Du trenger ikke kunne noe fra før.",
+      "share": false,
+      "button": "b",
+      "view": { "bg": "colour", "size": "small", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "ticket",
+      "share": true,
+      "button": "a",
+      "view": { "bg": "darkroom", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "spray",
+      "show": "Vises",
+      "look": "stencil",
+      "title": "Gratis!",
+      "side": "middle",
+      "tilt": "slight",
+      "scale": "small",
+      "view": { "entrance": "develop" }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "ticket",
+      "label": "Kinobillett",
+      "title": "Ses\nvi?",
+      "share": true,
+      "button": "a",
+      "view": { "bg": "white", "size": "normal", "height": "normal", "entrance": "none" }
+    },
+    {
+      "_block": "spray",
+      "show": "Vises",
+      "look": "spray",
+      "title": "Ta med\nen venn",
+      "side": "left",
+      "tilt": "other",
+      "scale": "large",
+      "view": { "entrance": "none" }
+    },
+    {
+      "_block": "place",
+      "show": "Vises",
+      "look": "video",
+      "label": "Sted og oppmøte",
+      "title": "Her møtes\nvi",
+      "text": "Oppmøte mandag kl. 09.45. Er døra låst, ring på, eller ring oss på 465 88 809.",
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "place",
+      "show": "Vises",
+      "look": "door",
+      "label": "Med bilde av døra",
+      "title": "Inngangen",
+      "text": "Den brune dobbeltdøra midt på huset. Studioet er i 3. etasje.",
+      "door": {
+        "image": "/src/assets/film/hvordan-kommer-du-hit.jpg",
+        "alt": "Kulturkammeret: et lyst trehus med en brun dobbeltdør midt på.",
+        "focus": { "x": 70, "y": 40 }
+      },
+      "view": { "bg": "white", "size": "normal", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "place",
+      "show": "Vises",
+      "look": "door",
+      "title": "Uten bilde",
+      "text": "Velges «Med bilde av døra» uten bilde, står adressen og teksten alene.",
+      "view": { "bg": "darkroom", "size": "small", "height": "compact", "entrance": "fade" }
     }
   ]
 }
