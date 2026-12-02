@@ -1,15 +1,18 @@
 ---
 // The two hidden pages, as they are now, whatever the switch says: the page between courses and the course. Bilge's sandbox.
+// And one per template (/mal-<name>/): the template's parts on the page it is made for, as "Start fra en mal" would leave it.
 // Not in the menu or the sitemap (astro.config.mjs), and search engines are asked to leave them out. A mistake in a form
 // (no headline, a picture that isn't there) is listed here instead of stopping the build, so a draft never stops anyone's save.
 import Base from '../../../layouts/Base.astro';
 import CoursePage from '../../../components/course/CoursePage.astro';
 import { exists } from '../../../lib/bilder';
-import { kurs, between, type Page } from '../../../lib/kurs';
+import { kurs, between, withParts, type Page } from '../../../lib/kurs';
+import { TEMPLATES } from '../../../lib/maler';
 
 export const getStaticPaths = () => [
   { params: { side: 'mellom-kursene' }, props: { page: between, name: 'siden mellom kursene' } },
   { params: { side: 'kurset' }, props: { page: kurs, name: 'kurset' } },
+  ...Object.entries(TEMPLATES).map(([id, t]) => ({ params: { side: `mal-${id}` }, props: { page: withParts(t.for, t.sections), name: `malen «${t.name}»` } })),
 ];
 const { page, name } = Astro.props as { page: Page; name: string };
 const problems = [...page.problems.map(([, no]) => no), page.top.image && !exists(page.top.image) && `bildet øverst finnes ikke (${page.top.image})`,

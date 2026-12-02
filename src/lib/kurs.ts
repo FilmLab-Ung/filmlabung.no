@@ -132,6 +132,11 @@ export const asEvent = (k: Page): Event | null => k.kind === 'course' && k.publi
     href: '/kurs/', link: joinable(k) ? toCourse(k).text : 'Les om kurset' }
   : null;
 
+// A template's parts on the page it is made for, as pressing "Start fra en mal" would leave it: the page's own top, look and facts
+// (maler.ts). For its hidden page; never published.
+export const withParts = (form: 'kurs' | 'mellom-kursene', sections: StoredPart[]): Page =>
+  form === 'kurs' ? readCourse({ ...stored as StoredCourse, sections }) : readBetween({ ...storedBetween as StoredBetween, sections });
+
 export const show = pick(storedShow.show, ['none', 'between', 'course'] as const);
 export const kurs = readCourse(stored as StoredCourse, show === 'course');
 export const between = readBetween(storedBetween as StoredBetween, show === 'between');
