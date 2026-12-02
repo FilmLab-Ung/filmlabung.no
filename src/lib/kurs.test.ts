@@ -7,7 +7,7 @@ const home = { name: 'Kulturkammeret', map: 'https://kart.example/kk' };
 const top = { image: '/src/assets/kursside/jente_kamera.jpg', alt: 'Ei jente med kamera.' };
 const course = { name: 'Vinterkurs 2027', lead: 'Fem dager.', start: '2027-02-22', end: '2027-02-26', time: '10–15', age: '13–20 år', price: 'Gratis', seats: 15 };
 // The course as /kurs/ shows it (shown), or only on its hidden page
-const k = (data: Partial<StoredCourse>, shown = true) => readCourse({ course, top, ...data }, shown, home, 'post@example.no');
+const k = (data: Partial<StoredCourse>, shown = true) => readCourse({ course, top, ...data }, shown, home);
 const b = (data: Partial<StoredBetween>, shown = true) => readBetween({ name: 'Neste kurs', age: '13–20 år', price: 'Gratis', top, ...data }, shown, home);
 
 test('the facts, the dates and the place', () => {
@@ -25,12 +25,13 @@ test('the facts, the dates and the place', () => {
 test('signing up: open, full, closed', () => {
   const open = k({ course: { ...course, deadline: '2027-02-12' } }).signup;
   assert.equal(open.text, 'Meld deg på');
-  assert.equal(open.href, 'mailto:post@example.no?subject=P%C3%A5melding%3A%20Vinterkurs%202027');
+  assert.equal(open.href, '/kurs/pamelding/');   // the sign-up form
+  assert.equal(k({}, false).signup.href, '/kurs/forhandsvisning/pamelding/');   // not published: its hidden copy
   assert.equal(open.status, 'Påmeldingen er åpen · frist fredag 12. februar');
   assert.equal(k({}).signup.status, 'Påmeldingen er åpen');   // no deadline
   const full = k({ course: { ...course, signup: 'full' } }).signup;
   assert.equal(full.text, 'Sett meg på venteliste');
-  assert.match(full.href, /subject=Venteliste%3A%20Vinterkurs/);
+  assert.equal(full.href, '/kurs/pamelding/');   // the same form, for the waiting list
   const closed = k({ course: { ...course, signup: 'closed' } });
   assert.deepEqual([closed.signup.text, closed.signup.href], ['Gi meg beskjed om neste kurs', '/neste-kurs/']);
 });

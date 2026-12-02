@@ -32,13 +32,14 @@ export interface StoredCourse {
 }
 export interface StoredBetween { name?: string; lead?: string; age?: string; price?: string; top?: StoredTop; look?: StoredLook; sections?: StoredPart[] }
 
-// Until the sign-up is settled, signing up (or joining the waiting list) opens an e-mail to us with the course in its subject
-const SIGNUP: Record<Signup, (name: string, email: string, deadline: string) => { text: string; href: string; status: string }> = {
-  open: (name, email, deadline) => ({ text: 'Meld deg på', href: mail(email, `Påmelding: ${name}`), status: `Påmeldingen er åpen${deadline && ` · frist ${deadline}`}` }),
-  full: (name, email) => ({ text: 'Sett meg på venteliste', href: mail(email, `Venteliste: ${name}`), status: 'Kurset er fullt · du kan stå på venteliste' }),
+// Signing up, or joining the waiting list, is the sign-up form (README, "The sign-up form"): /kurs/pamelding/ while the course is
+// published, otherwise its hidden copy beside the hidden course page. With sign-up closed, the short form (Christopher, 2026-12-02).
+const SIGNUP: Record<Signup, (form: string, deadline: string) => { text: string; href: string; status: string }> = {
+  open: (form, deadline) => ({ text: 'Meld deg på', href: form, status: `Påmeldingen er åpen${deadline && ` · frist ${deadline}`}` }),
+  full: form => ({ text: 'Sett meg på venteliste', href: form, status: 'Kurset er fullt · du kan stå på venteliste' }),
   closed: () => ({ text: 'Gi meg beskjed om neste kurs', href: '/neste-kurs/', status: 'Påmeldingen er stengt' }),
 };
-const mail = (email: string, subject: string) => `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+export const SIGNUP_FORM = { published: '/kurs/pamelding/', preview: '/kurs/forhandsvisning/pamelding/' };
 const longDay = (s: string) => { const d = day(s); return `${DAYS_LONG[d.getDay()]} ${d.getDate()}. ${MONTHS_LONG[d.getMonth()]}`; };   // 'fredag 12. februar'
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const words = (...fields: (string | undefined)[]) => fields.map(f => f?.trim() ?? '').filter(Boolean);
@@ -70,7 +71,7 @@ const topProblems = (t: StoredTop = {}) => [
 ];
 
 // The course page. shown: it is what /kurs/ shows (the switch says "course").
-export function readCourse(data: StoredCourse, shown = false, home: Place = site.place, email = site.email) {
+export function readCourse(data: StoredCourse, shown = false, home: Place = site.place) {
   const c = data.course ?? {}, name = c.name?.trim() ?? '', start = c.start ?? '', end = c.end || start;
   const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim(), page = shared(name, data.top, data.look, 'Vises nå', data.sections);
   return {
@@ -85,7 +86,7 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
     // One by one, for the parts that show them (Fakta, Oppfordring). days: from the first to the last, both counted
     age: c.age?.trim() ?? '', price: c.price?.trim() ?? '', seats: c.seats ?? 0,
     days: isDate(start) && isDate(end) && end >= start ? Math.round((day(end).getTime() - day(start).getTime()) / 864e5) + 1 : 0,
-    signup: { state, ...SIGNUP[state](name, email, isDate(c.deadline) ? longDay(c.deadline!) : '') },
+    signup: { state, ...SIGNUP[state](shown ? SIGNUP_FORM.published : SIGNUP_FORM.preview, isDate(c.deadline) ? longDay(c.deadline!) : '') },
     problems: found(
       !name && ['no name', 'kurset mangler navn'],
       !isDate(start) && ['no first day', 'første dag mangler'],
@@ -109,7 +110,7 @@ export function readBetween(data: StoredBetween, shown = false, home: Place = si
     place: home,
     facts: words(data.price, data.age),
     age: data.age?.trim() ?? '', price: data.price?.trim() ?? '', seats: 0, days: 0,
-    signup: { state: 'closed' as Signup, ...SIGNUP.closed('', '', ''), status: 'Ingen kurs med påmelding akkurat nå' },
+    signup: { state: 'closed' as Signup, ...SIGNUP.closed('', ''), status: 'Ingen kurs med påmelding akkurat nå' },
     problems: found(!name && ['no headline', 'overskriften mangler'], ...topProblems(data.top), ...page.sections.problems),
   };
 }
