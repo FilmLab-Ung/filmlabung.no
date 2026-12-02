@@ -8,9 +8,23 @@
 #
 # When a save from the editing tool is stopped (a check fails, or the upload does), post@ gets an e-mail in Norwegian saying
 # what, why and what to do (README, "The notice"). That needs a third secret, VARSEL_NOKKEL, the same as on Cloudflare.
+#
+# "Start fra en mal" in the editing tool saves through another workflow (mal.yml), and a save made by a workflow doesn't start
+# this one by itself (GitHub's rule), so mal.yml calls it, with the commit to check and what the notice needs to know about it.
 name: Sjekk
 
-on: push
+on:
+  push:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }         # the commit the template made
+      lagring: { type: string, required: true }     # its commit message
+      lagret_av: { type: string, required: false }  # who pressed the button
+      lagret: { type: string, required: false }     # when
+    secrets:
+      CLOUDFLARE_API_TOKEN: { required: false }
+      CLOUDFLARE_ACCOUNT_ID: { required: false }
+      VARSEL_NOKKEL: { required: false }
 
 permissions:
   contents: read
@@ -29,6 +43,8 @@ jobs:
       CAN_NOTIFY: ${{ secrets.VARSEL_NOKKEL != '' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}   # empty after a push: the pushed commit
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -49,8 +65,8 @@ jobs:
         run: node .github/varsel.ts
         env:   # the key is handed to this step only
           VARSEL_NOKKEL: ${{ secrets.VARSEL_NOKKEL }}
-          LAGRING: ${{ github.event.head_commit.message }}
-          LAGRET_AV: ${{ github.event.head_commit.author.name }}
-          LAGRET: ${{ github.event.head_commit.timestamp }}
+          LAGRING: ${{ inputs.lagring || github.event.head_commit.message }}
+          LAGRET_AV: ${{ inputs.lagret_av || github.event.head_commit.author.name }}
+          LAGRET: ${{ inputs.lagret || github.event.head_commit.timestamp }}
           KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OPPLASTING_FEILET: ${{ steps.publiser.outcome == 'failure' }}
