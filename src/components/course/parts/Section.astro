@@ -6,6 +6,10 @@
 // photos in from blank paper instead of animating filters.
 // A part is a plain <section>, not a named region: two parts may have the same headline (every new part starts with the same
 // placeholder), and two regions with one name fail the accessibility check, which would stop every save. Its <h2> gives the outline.
+// A part far below the screen is not drawn until the visitor scrolls near it (content-visibility), so the fonts its look needs are
+// fetched only then, not with the first screen: without it, every look with letters of its own added 14–51 kB to what a phone loads
+// before scrolling, wherever the part was, and a page using many could pass the 300 kB limit and stop every save (measured
+// 2026-12-02). It also spares a phone drawing a long page at once. The words stay there for find-in-page and screen readers.
 import { Image } from 'astro:assets';
 import { file } from '../../../lib/bilder';
 import type { Part } from '../../../lib/deler';
@@ -32,6 +36,8 @@ const { part, preview, fallback } = Astro.props, { view } = part;
      the colours are made to be read on black, not on white. */
   .s { --fg: var(--white); --mut: var(--grey); --ln: var(--line); --a: var(--accent); --on-a: var(--black); --ks: 1;
     position: relative; isolation: isolate; background: var(--black); color: var(--fg); border-top: 1px solid var(--line); padding-block: 72px; }
+  /* Not drawn until near the screen. 800px stands in for its height until it has been drawn once; then its real height is kept. */
+  .s { content-visibility: auto; contain-intrinsic-size: auto 800px; }
   .s[data-bg="darkroom"] { background: var(--safelight); --fg: #F6E7E1; --mut: #D9A99D; --ln: rgb(246 231 225 / .2); }
   .s[data-bg="colour"] { background: var(--accent); --fg: var(--black); --mut: rgb(11 11 11 / .78); --ln: rgb(11 11 11 / .3); --quiet: rgb(11 11 11 / .45); --a: var(--black); --on-a: var(--white); border-top-color: transparent; }
   .s[data-bg="white"] { background: var(--white); --fg: var(--black); --mut: #55554F; --ln: #D4D4CC; --quiet: rgb(11 11 11 / .4); --a: var(--black); --on-a: var(--white); }

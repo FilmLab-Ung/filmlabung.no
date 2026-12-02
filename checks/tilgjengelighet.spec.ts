@@ -8,6 +8,13 @@ import { pages } from './pages';
 
 const sizes = { phone: { width: 360, height: 780 }, desktop: { width: 1280, height: 800 } };
 const scan = async (page: import('@playwright/test').Page) => {
+  // The course page's parts are drawn only when a visitor scrolls near them (content-visibility in Section.astro, so their fonts wait).
+  // The scan doesn't scroll, and on a part not drawn yet it reads black text on black: it would report every part below the screen
+  // as weak contrast. So every part is drawn first, as a visitor sees it on reaching it, and the scan waits two frames for that.
+  await page.evaluate(() => {
+    for (const part of document.querySelectorAll<HTMLElement>('.s')) part.style.contentVisibility = 'visible';
+    return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
   // One line per problem: what is wrong, and where
   return violations.flatMap(v => v.nodes.map(n => `${v.id}: ${v.help} → ${n.target.join(' ')}`)).filter(line => !accepted.test(line));
@@ -15,7 +22,6 @@ const scan = async (page: import('@playwright/test').Page) => {
 // Accepted, with the reason: the logo is written "FilmLabUng" without a space but named "FilmLab Ung, til forsiden" for screen readers.
 // The scan compares letter by letter and calls that a mismatch; a person reads the logo as the two words the name starts with.
 const accepted = /^label-content-name-mismatch: .*\.logo\[/;
-
 for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
   test(`${path} on a ${name}`, async ({ page }) => {
     await page.setViewportSize(size);
