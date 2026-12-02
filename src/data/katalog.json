@@ -835,6 +835,128 @@
       "title": "Uten bilde",
       "text": "Velges «Med bilde av døra» uten bilde, står adressen og teksten alene.",
       "view": { "bg": "darkroom", "size": "small", "height": "compact", "entrance": "fade" }
+    },
+    {
+      "_block": "title",
+      "show": "Vises",
+      "look": "block",
+      "label": "FilmLab Ung presenterer",
+      "title": "Fem dager.\nÉn film.\nDin.",
+      "view": { "bg": "black", "size": "normal", "height": "full", "entrance": "fade", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "title",
+      "show": "Vises",
+      "look": "spray",
+      "label": "Del 2",
+      "title": "Uka,\ndag for dag",
+      "view": { "bg": "photo", "bgImage": "/src/assets/kurs/4_klipp_0677.jpg", "size": "normal", "height": "normal", "entrance": "develop", "photo": "colour", "grain": true }
+    },
+    {
+      "_block": "title",
+      "show": "Vises",
+      "look": "block",
+      "title": "Filmfestivalpremiere\nfor alle",
+      "view": { "bg": "white", "size": "small", "height": "compact", "entrance": "none", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "title",
+      "show": "Vises",
+      "look": "spray",
+      "label": "Uten bilde valgt: bildet øverst",
+      "title": "Ingen erfaring\ntrengs!",
+      "view": { "bg": "photo", "size": "large", "height": "normal", "entrance": "rise", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "ticker",
+      "show": "Vises",
+      "title": "Gratis\n13–20 år\n15 plasser\nIngen erfaring trengs\nPremiere fredag 26. februar\nLån utstyr",
+      "scale": "medium",
+      "view": { "bg": "colour" }
+    },
+    {
+      "_block": "ticker",
+      "show": "Vises",
+      "title": "Gratis",
+      "scale": "small",
+      "view": { "bg": "black" }
+    },
+    {
+      "_block": "ticker",
+      "show": "Vises",
+      "title": "Ingen erfaring trengs\nLån kamera, lyd og lys\nPremiere på lerretet",
+      "scale": "large",
+      "view": { "bg": "white" }
+    },
+    {
+      "_block": "ticker",
+      "show": "Vises",
+      "title": "Kom innom\nÅpent studio\nTirsdag og torsdag",
+      "scale": "medium",
+      "view": { "bg": "photo" }
+    },
+    {
+      "_block": "countdown",
+      "show": "Vises",
+      "look": "numbers",
+      "to": "start",
+      "view": { "bg": "black", "height": "normal", "entrance": "fade" }
+    },
+    {
+      "_block": "countdown",
+      "show": "Vises",
+      "look": "leader",
+      "to": "deadline",
+      "view": { "bg": "darkroom", "height": "full", "entrance": "fade" }
+    },
+    {
+      "_block": "countdown",
+      "show": "Vises",
+      "look": "numbers",
+      "to": "premiere",
+      "title": "Premieren starter om",
+      "time": "18",
+      "view": { "bg": "colour", "height": "compact", "entrance": "rise" }
+    },
+    {
+      "_block": "countdown",
+      "show": "Vises",
+      "look": "leader",
+      "to": "premiere",
+      "time": "18.30",
+      "view": { "bg": "white", "height": "normal", "entrance": "none" }
+    },
+    {
+      "_block": "side",
+      "show": "Vises",
+      "image": "/src/assets/kurs/5_premiere_studio.jpg",
+      "alt": "Deltakere viser filmen sin på lerretet for resten av gruppa.",
+      "focus": { "x": 38, "y": 50 },
+      "label": "Fredag kveld",
+      "title": "Premiere\npå lerretet",
+      "text": "Uka ender med at filmen deres vises på lerretet på Kulturkammeret. Ta med familie og venner. Etterpå får du filmen med deg hjem.",
+      "side": "left",
+      "view": { "bg": "black", "size": "normal", "height": "normal", "entrance": "rise", "photo": "bw", "grain": false }
+    },
+    {
+      "_block": "side",
+      "show": "Vises",
+      "image": "/src/assets/kurs/3_opptak_0432.jpg",
+      "alt": "En gutt holder opp en filmklapper.",
+      "label": "Onsdag",
+      "title": "Scene fire,\ntagning tolv",
+      "text": "Midt i uka filmer dere. Alle prøver alle jobbene: kamera, lyd, lys, klapper og regi.\n\nDet tar tid, og det er meningen.",
+      "side": "right",
+      "view": { "bg": "darkroom", "size": "large", "height": "full", "entrance": "develop", "photo": "colour", "grain": true }
+    },
+    {
+      "_block": "side",
+      "show": "Vises",
+      "alt": "[Beskriv bildet her]",
+      "title": "Uten bilde",
+      "text": "En ny Side om side starter uten bilde, og vises ikke før et bilde er valgt. Her står en tom ramme der bildet skal være.",
+      "side": "left",
+      "view": { "bg": "white", "size": "small", "height": "compact", "entrance": "fade", "photo": "bw", "grain": false }
     }
   ]
 }
