@@ -114,7 +114,7 @@ export function emailFor(s: Signup, sent: Date) {
       sign('Tatt imot av'),
       '', '-- ',
       `Sendt fra påmeldingsskjemaet på filmlabung.no ${day(sent)}. Trykk Svar for å svare ${name}.`,
-      'Personvern: skriv ut påmeldingen, og slett e-posten når den er skrevet under.',
+      'Personvern: slett e-posten når påmeldingen er skrevet ut.',
     ].join('\n'),
   };
 }
