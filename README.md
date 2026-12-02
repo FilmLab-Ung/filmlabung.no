@@ -29,6 +29,7 @@ Needs Node 22.23.4 or newer.
 | `src/data/mellom-kursene.json` | The page between courses: its headline, short line and facts, the first screen's look and words, its colour and heading style, and the parts under the first screen |
 | `src/data/kurs.json` | The course page: the course's facts, the first screen's look and words, the course colour and heading style, and the parts under the first screen |
 | `src/data/katalog.json` | Example content for the catalogue page `/kurs/forhandsvisning/alle-delene/`: every part in every look. Not in the editing tool |
+| `src/data/maler/` | The templates for the course pages' button "Start fra en mal", one file each (below, "The templates"). Not in the editing tool |
 | `src/data/hjem.json` | The photos on Hjem: the poster, Åpent studio, the five course steps, Hvem du møter her |
 | `src/data/filmer.json` | The films shown on Hjem |
 | `src/data/om-oss.json` | Om oss: mission, vision and the photo behind them, the team and the board |
@@ -39,6 +40,7 @@ Needs Node 22.23.4 or newer.
 | `src/lib/innhold.ts` | Reads `aktiviteter.json` once and tidies it for the rest of the code |
 | `src/lib/kurs.ts` | Reads the three course files, checks the page `/kurs/` shows, and works out the course's dates, its sign-up button and line, and what the rest of the site shows of it, down to where the menu's "Kurs" leads. Tested in `kurs.test.ts` |
 | `src/lib/deler.ts` | Reads the parts of a course page (both course forms, and the catalogue): the kinds, their looks and switches, the placeholders. Tested in `deler.test.ts` |
+| `src/lib/maler.ts` | The templates: the list of them, and what the button does with one (`apply`). Tested in `maler.test.ts`, which also checks every template against the form's own rules in `.pages.yml` |
 | `src/lib/kalender.ts` | The Kalender page: one month (what goes in the grid and in the list) and the events still to come, listed above it. Tested in `kalender.test.ts` |
 | `src/lib/skjema.ts` | The short form: the rules for its fields (used by the page and by the server code) and the e-mail it becomes. Tested in `skjema.test.ts` |
 | `src/lib/varsel.ts` | The notice: why a save was stopped, and the e-mail that says so. Tested in `varsel.test.ts` |
@@ -49,7 +51,7 @@ Needs Node 22.23.4 or newer.
 | `src/components/course/` | The two course pages: their four first screens, the sign-up under them, and the parts under those (`parts/`) |
 | `src/pages/` | One file per page. The `.md` ones are plain text (Markdown) |
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It sends itself (below, "The short form"); the site stores nothing |
-| `src/pages/kurs/` | `/kurs/` (`[...rest].astro`, built only while the switch shows a page) and the hidden pages: `/kurs/forhandsvisning/` (`index.astro`), `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/` (`[side].astro`), and the catalogue `/kurs/forhandsvisning/alle-delene/` (`alle-delene.astro`) |
+| `src/pages/kurs/` | `/kurs/` (`[...rest].astro`, built only while the switch shows a page) and the hidden pages: `/kurs/forhandsvisning/` (`index.astro`), `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/` and one per template, `/kurs/forhandsvisning/mal-<name>/` (`[side].astro`), and the catalogue `/kurs/forhandsvisning/alle-delene/` (`alle-delene.astro`) |
 | `src/pages/neste-kurs/` | The two pages after Send: `takk.md` ("Takk!") and `ikke-sendt.md`. Kept out of search results and the sitemap |
 | `worker/index.ts` | The site's only server code: sends the short form and the notice to post@ as e-mails. Runs only for `/skjema/…` and `/varsel` |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`, the course page's photo or flyer in `kursside/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
@@ -58,8 +60,9 @@ Needs Node 22.23.4 or newer.
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro`. The course page makes its own (below, "The course page") |
 | `public/video/` | The film files: the top film, the whole films, the loops behind the films' texts, and the way from the street to the studio (`hvordan-kommer-du-hit.mp4`, the course page's Sted og oppmøte). Cloudflare refuses any file over 25 MB |
 | `checks/` | The automatic checks: links, accessibility, weight, the short form, the notice. Settings in `playwright.config.ts` |
-| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass, or sends the notice when a save is stopped |
+| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass, or sends the notice when a save is stopped. Also called by `mal.yml` |
 | `.github/varsel.ts` | Run by GitHub after a failed run on `main`: works out why a save from the editing tool was stopped, and hands it to the server code |
+| `.github/workflows/mal.yml`, `.github/mal.ts` | The button "Start fra en mal": puts a template's parts in a course form's file, saves, and calls `sjekk.yml` (below, "The templates") |
 | `astro.config.mjs` | Site address, the fonts (served from our own address: two for every page; four more that only the course page loads, each only where it is used) and the list of pages for search engines |
 | `wrangler.jsonc` | Cloudflare settings: the files to serve, the server code and what it may use (e-mail, the limit per visitor), and the site's address |
 
@@ -108,7 +111,7 @@ The form at `/neste-kurs/` ("Vil du bli med?") sends itself. Send hands it to `/
 
 ## The notice
 
-When a save from the editing tool is stopped, by a check or by a failed upload, post@ gets an e-mail in Norwegian within a few minutes: which form, when, who saved it (when GitHub knows), why in plain words, and what to do, with a link to the run on GitHub at the bottom for whoever looks after the code. No e-mail means the save went live. Pushes of code get no notice: GitHub e-mails whoever pushed.
+When a save from the editing tool is stopped (a template from "Start fra en mal" included), by a check or by a failed upload, post@ gets an e-mail in Norwegian within a few minutes: which form, when, who saved it (when GitHub knows), why in plain words, and what to do, with a link to the run on GitHub at the bottom for whoever looks after the code. No e-mail means the save went live. Pushes of code get no notice: GitHub e-mails whoever pushed.
 
 - **How:** after a failed run on `main`, GitHub's step "Varsle" (`.github/workflows/sjekk.yml`) runs `.github/varsel.ts`. It works out why: a picture that isn't there (the build's "No picture at …"), a page too heavy, an accessibility finding or a broken link (from the checks' results, `test-results/sjekk.json`), or a failed upload. Anything else is "annet": "send this e-mail to whoever looks after the code". It hands that short report to the server code at `/varsel`, which writes the e-mail and sends it the same way as the short form, from `varsel@nettside.filmlabung.no`. The reasons and the Norwegian text: `src/lib/varsel.ts`.
 - **The key:** only GitHub can send a notice. It must show a key, `VARSEL_NOKKEL`, which is a secret in two places and never in the code: on Cloudflare (`npx wrangler secret put VARSEL_NOKKEL` in SITE/, which asks for it) and on GitHub (Settings → Secrets and variables → Actions → `VARSEL_NOKKEL`). A new key: make one (`openssl rand -hex 32`) and put the same one in both places. Without the key on GitHub, the step is skipped.
@@ -192,6 +195,25 @@ Under the first screen, each course page is built of parts, "Delene på siden" i
 - **The catalogue page**, `/kurs/forhandsvisning/alle-delene/` (`alle-delene.astro`, content in `src/data/katalog.json`): every part in every look, every background per kind, and the hard cases (one photo and twelve, a tall photo, the longest words the form allows, empty optional fields, placeholders, two parts with the same headline, a guest without a photo, a week without dates, Spraytekst over dark and light parts). Fakta, Oppfordring and Sted og oppmøte show the course from its form. A Spraytekst shares one block of captions with the parts either side of it, so it lies across the edge between parts here too. The automatic checks test it at every save, so every look is tried even when no page uses it; the build stops if the catalogue leaves a part out. It is also the address for phone checks, and where editors can browse the looks.
 
 Adding a kind of part: its reader in `deler.ts` (and tests), its file in `parts/` (a look that needs a script or a font gets a file of its own, so they reach only pages that use it; a new font also goes in `astro.config.mjs` and in `fonts()`), one line in `Parts.astro`, its block and form in `.pages.yml` (same order and words as the others), and an example of every look in `katalog.json`.
+
+### The templates
+
+Both course forms have a button, "Start fra en mal": the editor picks a template, and a minute or two later the form's "Delene på siden" are the template's parts. Everything else in the form stays (the top, the look, the course's facts). What was in the list before is gone from the form (Git still has it). Each template can be seen first at `/kurs/forhandsvisning/mal-<name>/`, on the page it is made for, with that page's own top and facts: what pressing the button now would give. `/kurs/forhandsvisning/` lists them.
+
+| Template | In the form | What it is |
+|---|---|---|
+| Mellom kursene (`mellom-kursene.json`) | Kurssiden: mellom kursene | The page between courses as it started (2026-12-02): filled in where the site already knows (what a course is, from Hjem; the facts; the way to the studio and the phone number; the short form), and in brackets what only the editor can write (a quote, the answers to three questions) |
+| Ferieuke (`ferieuke.json`) | Kurssiden: kurset | A week-long course told in full: text, the clapperboard, the days, a Spraytekst, the people, a review, questions, the way there and the cinema ticket |
+| Kort og enkelt (`kort.json`) | Kurssiden: kurset | Only what is needed: text, the facts, two questions and the button |
+
+A template is the list of parts exactly as the tool stores them. Words only the editor can write are in [square brackets], so nothing a template brings goes live before it is written; no template picks photos (photos are chosen with the team, never guessed).
+
+- **How.** The button is a Pages CMS "action" (`actions` under each course form in `.pages.yml`), which starts the GitHub workflow `.github/workflows/mal.yml` on the branch the tool has open, with what Pages CMS sends: the template's name, the form, who pressed. Its first job runs `.github/mal.ts` (`apply` in `src/lib/maler.ts`), commits the file as a save from the tool would be named ("Update src/data/kurs.json (via Pages CMS)", the body naming the template and who pressed), and pushes. Its second job calls `sjekk.yml` with that new commit: a commit pushed by a workflow doesn't start other workflows (GitHub's rule), so without the call nothing would be checked or uploaded. So the button's run in the tool turns green only when the template has passed the checks, and, on `main`, gone live; a template the checks stop gets the same notice to post@ as a stopped save.
+- **Safety.** Pages CMS's docs: treat all it sends as typed by whoever pressed. It reaches commands only as environment values, never written into them; only a template from the fixed list (`TEMPLATES`), in the form it is made for, and only the two course files are accepted (tested); only the first job may write to the repository; the upload keys are handed only to the called checks, as in a push. The run can't be stopped halfway from the tool (`cancelable: false`), which would leave the parts saved but not checked.
+- **Two at once.** If a save comes in between pressing and pushing, the template goes on top of it (one try; if that fails, the run fails, nothing changes, and pressing again works). If a save arrives while the template's checks run, the newer run takes over (the runs on a branch share one queue), checks both, and puts both live; the button's run then shows as cancelled. Unsaved changes in the open form: the tool shows both versions, field by field, when it is saved.
+- **Adding a template.** Its file in `src/data/maler/` (`name`, `about`, `for`: the form's name in `.pages.yml`, and `sections`), one line in `TEMPLATES` (`maler.ts`), and one option under that form's button in `.pages.yml`, its label "<name>: <about>". `maler.test.ts` checks that the options and the templates agree, that every part is read in full, and that every value keeps to the form's rules (offered choices, lengths, required fields, no unknown fields), so the tool can always save a form after the button.
+- **Limits.** GitHub starts a workflow from a button only if the workflow's file is on the default branch (`main`), so a change to `mal.yml` can't be tried from a branch: try `.github/mal.ts` on the Mac (below), and the button after the merge. What Pages CMS sends includes the whole form, and GitHub takes at most 65,535 characters: a form holding all 46 parts of the catalogue page comes to about 58,500, so a real course page is far from it.
+- **Trying it on the Mac:** `PAYLOAD='{"inputs":{"mal":"kort"},"context":{"name":"kurs"}}' node .github/mal.ts` changes `src/data/kurs.json` as the button would; `git checkout src/data/kurs.json` puts it back.
 
 ## Swapping a photo
 

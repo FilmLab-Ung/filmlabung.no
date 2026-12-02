@@ -2,6 +2,26 @@
 
 Why the site is built the way it is. Newest first. One line of reasoning per decision; add to it when something changes.
 
+## 2026-12-02: the templates and the guided page between courses (Kurs module K3, batch 3)
+
+Built by Claude on 2 December, on the branch `k3-3-maler`, after Christopher's "start batch 3", following the plan's design for the templates (KURS_PLAN, "K3, the plan", approved 2026-12-01). Which templates, their names and their words are Claude's proposal, as the plan asks: Christopher and Bilge decide, and changing them is a matter of editing their files.
+
+| Decision | Why |
+|---|---|
+| The button "Start fra en mal" is a Pages CMS action on each course form, which starts a GitHub workflow (`mal.yml`) | The plan. Pages CMS has no templates of its own. Its old (2.1.8) and new (3.0.x) versions take the same action settings and send the same payload (both read in their code), so it works whichever the hosted tool runs |
+| The workflow calls `sjekk.yml` itself after saving | A commit pushed by a workflow starts no other workflow (GitHub's rule), so nothing would be checked or put live. Calling it makes the button's run green only when the template has passed the checks and, on `main`, gone live; a template the checks stop gets the same notice as a stopped save |
+| The save is named as the tool names its own, "Update src/data/kurs.json (via Pages CMS)", the template and who pressed in its body, made by github-actions[bot] | The notice recognises a save from the tool by that first line, so it needs no second rule; no editor's e-mail address goes into Git |
+| Only a template from a fixed list, in the form it is made for, and only the two course files; what Pages CMS sends reaches commands only as environment values | Pages CMS's docs: treat the whole payload as user input. Tested, including names like `__proto__` |
+| The run can't be stopped from the tool (`cancelable: false`) | Stopped between the save and the checks, the parts would be saved but not checked or live |
+| A template replaces all the parts; everything else in the form stays | The plan. The dialog says so, and asks to save first; the old parts stay only in Git |
+| Templates are files in the code (`src/data/maler/`), not made in the tool | The plan. A template is design work; making them in the tool would need a collection of its own and a longer form |
+| Three templates: Mellom kursene (the guided page between courses), Ferieuke (a week told in full), Kort og enkelt (only what is needed) | Claude's proposal ("a couple", Christopher 2026-11-27). None picks photos (photos are chosen with the team); none uses batch 4's parts yet, which can join them then |
+| Each form offers only its own templates, listed as "<name>: <about>" | A template made for one page never lands on the other. The dialog's list and the files are checked against each other (`maler.test.ts`) |
+| Every template is checked against the form's own rules (choices offered, lengths, required fields, no unknown fields), reading `.pages.yml` with `yaml` (now a development dependency; it was already installed, through Astro) | The tool refuses to save a form whose values break its rules: a template that did would leave the editor with an English error and a form that can't be saved |
+| The guided page between courses is the template Mellom kursene, put in place once with the button's own script | The plan: one way, not two. Filled in where the site already knows (what a course is, from Hjem's five steps and "fast gruppe, egen veileder"; the facts; the way to the studio and the phone number; the short form); in brackets what only Bilge can write, a quote and three answers (Christopher, 2026-12-01: "tutorial style, but not over the top") |
+| Each template has its own hidden page, `/kurs/forhandsvisning/mal-<name>/`, on the page it is made for, with that page's own top and facts | The plan ("with the course's real name and dates"): what pressing now would give |
+| A waiting Spraytekst's note gets the same white label as other waiting parts | Seen in this batch's screenshots: the label's look reached only parts inside a frame, so a waiting Spraytekst's note was bare white text over the letters (batch 2). Its own commit, so it can be left out |
+
 ## 2026-12-02: the course page's parts, batch 2 (Kurs module K3: Fakta, Program, Hvem leder kurset, Sitat, Oppfordring, Spraytekst, Sted og oppmøte)
 
 Built by Claude the night of 1–2 December, on the branch `k3-2-deler`, through the steps every batch goes through (KURS_PLAN, "K3, the plan"), up to the editing-tool test, which is Christopher's. The calls below marked "told" were told to Christopher before the session ("all three spray looks from the preview; Hvem leder kurset = the team picked from om-oss.json, plus an optional guest with a photo of their own; Fakta from the course's own facts; Sted og oppmøte's video = the preview's copy"); the rest are Claude's, settled while building, as the plan asks.
