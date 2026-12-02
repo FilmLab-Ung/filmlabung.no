@@ -225,6 +225,43 @@
         "entrance": "fade"
       },
       "_block": "film"
+    },
+    {
+      "show": "Vises",
+      "look": "page",
+      "title": "Kurset som en scene",
+      "lines": [
+        {
+          "type": "scene",
+          "text": "[Skriv hvor og når scenen skjer]",
+          "mark": "none"
+        },
+        {
+          "type": "action",
+          "text": "[Skriv hva som skjer]",
+          "mark": "none"
+        },
+        {
+          "type": "character",
+          "text": "[Skriv hvem som snakker]",
+          "mark": "none"
+        },
+        {
+          "type": "dialogue",
+          "text": "[Skriv replikken her]",
+          "mark": "none"
+        }
+      ],
+      "copy": {},
+      "subtitles": {
+        "photos": []
+      },
+      "view": {
+        "bg": "black",
+        "height": "normal",
+        "entrance": "fade"
+      },
+      "_block": "script"
     }
   ]
 }
