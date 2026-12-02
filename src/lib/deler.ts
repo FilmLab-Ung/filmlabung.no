@@ -4,8 +4,13 @@
 // For the build only, like kurs.ts, which uses it. Tested in deler.test.ts.
 //
 // A placeholder is a whole field in square brackets, e.g. "[Skriv svaret her]": text that still has to be written. It is never
-// shown to visitors (Christopher, 2026-12-01). In a list (questions, photos) only that item is left out; anywhere else the
-// whole part is. The hidden pages show them marked, and list them.
+// shown to visitors (Christopher, 2026-12-01). In a list (questions, photos, days, people) only that item is left out; anywhere
+// else the whole part is. The hidden pages show them marked, and list them.
+//
+// Some parts show what the page itself already knows, so it is typed once, in the course form: Fakta (the facts), Oppfordring
+// (the sign-up), Sted og oppmøte (the place). Hvem leder kurset finds the team's portraits on Om oss (src/data/om-oss.json).
+import om from '../data/om-oss.json' with { type: 'json' };
+import { DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, day } from './aktiviteter.ts';
 
 // The switches the parts share ("Visning" in the form), with their Norwegian names as the form has them. The first choice is
 // the standard one. Each background has text colours of its own, so words stay readable on it (Section.astro).
@@ -22,13 +27,30 @@ type Choice<K extends Exclude<Switch, 'grain'>> = keyof typeof VIEW[K]['choices'
 
 // The kinds of part: their Norwegian names and looks as in the form (the first look is the standard one), and the switches each
 // takes, as the course page preview's table has them (MOCKUPS/K1_kurs, "const T"). A switch a kind doesn't take keeps its standard.
+// Fakta also takes the headline's size: the preview gave it only a small label, the form gives it a headline as every other kind.
 export const KINDS = {
   text: { name: 'Tekst', looks: { plain: 'Vanlig', intro: 'Stor ingress' }, view: ['bg', 'size', 'height', 'entrance'] },
-  faq: { name: 'Spørsmål og svar', looks: {}, view: ['bg', 'size', 'height', 'entrance'] },
+  facts: { name: 'Fakta', looks: { tags: 'Merkelapper', slate: 'Filmklapper', numbers: 'Store tall' }, view: ['bg', 'size', 'height', 'entrance'] },
+  programme: { name: 'Program', looks: { list: 'Liste', call: 'Dagsplan', timeline: 'Klippetidslinje', week: 'Ukeplan' }, view: ['bg', 'size', 'height', 'entrance'] },
   photos: { name: 'Bilder', looks: { big: 'Store bilder', contact: 'Kontaktark', line: 'Tørkesnor', wall: 'Plakatvegg', stills: 'Stillbilder med tekst' },
     view: ['bg', 'size', 'height', 'entrance', 'photo', 'grain'] },
+  people: { name: 'Hvem leder kurset', looks: { casting: 'Castingbilder', cards: 'Kort', credits: 'Rulletekst' },
+    view: ['bg', 'size', 'height', 'entrance', 'photo', 'grain'] },
+  quote: { name: 'Sitat', looks: { plain: 'Enkel', review: 'Anmeldelse med stjerner' }, view: ['bg', 'size', 'height', 'entrance'] },
+  faq: { name: 'Spørsmål og svar', looks: {}, view: ['bg', 'size', 'height', 'entrance'] },
+  cta: { name: 'Oppfordring', looks: { plain: 'Enkel', ticket: 'Kinobillett' }, view: ['bg', 'size', 'height', 'entrance'] },
+  spray: { name: 'Spraytekst', looks: { spray: 'Sprayet', drips: 'Sprayet med drypp', stencil: 'Sjablong' }, view: ['entrance'] },
+  place: { name: 'Sted og oppmøte', looks: { video: 'Med video', door: 'Med bilde av døra' }, view: ['bg', 'size', 'height', 'entrance'] },
 } as const satisfies Record<string, { name: string; looks: object; view: readonly Switch[] }>;
 type Kind = keyof typeof KINDS;
+type Look<K extends Kind> = keyof typeof KINDS[K]['looks'];
+
+// Spraytekst's own switches: it lies across the edge between two parts, so it has no background or height of its own
+export const SPRAY = {
+  side: { name: 'Side', choices: { left: 'Venstre', middle: 'Midten', right: 'Høyre' } },
+  tilt: { name: 'Skråstilling', choices: { some: 'Litt skrå', slight: 'Nesten rett', much: 'Mye skrå', other: 'Andre veien' } },
+  scale: { name: 'Størrelse', choices: { medium: 'Middels', small: 'Liten', large: 'Stor' } },
+} as const;
 
 // A mistake that would break a page, in English (the build's message) and in Norwegian (shown on the hidden page)
 export type Problem = readonly [en: string, no: string];
@@ -37,21 +59,48 @@ export type Problem = readonly [en: string, no: string];
 export const pick = <T extends string>(value: string | undefined, choices: readonly T[]) =>
   (choices as readonly string[]).includes(value ?? '') ? value as T : choices[0];
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
+const look = <K extends Kind>(kind: K, value?: string) => pick(value, keys(KINDS[kind].looks) as Look<K>[]);
 
 export const isPlaceholder = (s?: string) => !!s && /^\[[^\]]*\]$/.test(s.trim());
-const clean = (s?: string) => s?.trim() ?? '';
+const clean = (s?: string) => typeof s === 'string' ? s.trim() : '';
 const paragraphs = (s?: string) => clean(s).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+const longest = (lines: string[]) => Math.max(0, ...lines.flatMap(l => l.split(/\s+/)).map(w => w.length));   // in letters
+const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const list = <T>(items: unknown) => (Array.isArray(items) ? items : []).filter((x): x is T => !!x && typeof x === 'object');
+type Focus = { x: number; y: number };
 
 // As the editing tool stores them: the kind under "_block", "Vis på siden" as the word itself (so the form's folded list can
-// print it), an empty field left out
+// print it), an empty field left out (or, sometimes, stored empty)
 interface StoredView { bg?: string; bgImage?: string; size?: string; height?: string; entrance?: string; photo?: string; grain?: boolean }
-interface StoredPhoto { image?: string; alt?: string; focus?: { x: number; y: number }; name?: string; subtitle?: string }
+interface StoredPhoto { image?: string; alt?: string; focus?: Focus; name?: string; subtitle?: string }
+interface StoredDay { date?: string; title?: string; text?: string; time?: string; plan?: { time?: string; what?: string; mark?: string }[];
+  call?: { scenes?: { set?: string; what?: string; pages?: string; roles?: string }[]; jobs?: { job?: string; who?: string }[] }; timeline?: { image?: string } }
+interface StoredPerson { name?: string; job?: string; line?: string; guest?: { image?: string; focus?: Focus } }
 export interface StoredPart {
-  _block?: string; show?: string; look?: string; label?: string; title?: string; text?: string;
-  items?: { question?: string; answer?: string }[]; photos?: StoredPhoto[]; view?: StoredView;
+  _block?: string; show?: string; look?: string; label?: string; title?: string; text?: string; view?: StoredView;
+  items?: { question?: string; answer?: string }[];                           // Spørsmål og svar
+  photos?: StoredPhoto[];                                                     // Bilder
+  days?: StoredDay[]; call?: { note?: string };                               // Program
+  people?: StoredPerson[]; credits?: { small?: string; big?: string };        // Hvem leder kurset
+  by?: string; review?: { stars?: string };                                   // Sitat
+  share?: boolean; button?: string;                                           // Oppfordring
+  side?: string; tilt?: string; scale?: string;                               // Spraytekst
+  door?: { image?: string; alt?: string; focus?: Focus };                     // Sted og oppmøte
 }
 
-export interface Photo { image: string; alt: string; focus?: { x: number; y: number }; name: string; subtitle: string; unfinished: boolean }
+export interface Photo { image: string; alt: string; focus?: Focus; name: string; subtitle: string; unfinished: boolean }
+// A day of Program. when: how the day is named, from its date, or "Dag 1" without one.
+export interface Day {
+  date: string; when: { wd: string; n: string; month: string; long: string }; title: string; text: string; time: string;
+  plan: { time: string; what: string; mark: 'none' | 'pause' | 'high' }[];
+  scenes: { set: string; what: string; pages: string; roles: string }[]; jobs: { job: string; who: string }[];
+  image: string; unfinished: boolean;
+}
+// Someone in Hvem leder kurset: from the team on Om oss (member: their portrait and face are used) or a guest with a photo of their own
+export interface Person {
+  name: string; first: string; job: string; line: string; member: boolean;
+  image: string; focus?: Focus; face?: { x: number; y: number; d: number }; unfinished: boolean;
+}
 interface Shared {
   n: number;   // its place in the form's list, from 1, as the form numbers it
   label: string;
@@ -60,9 +109,16 @@ interface Shared {
   unfinished: boolean;   // a placeholder in the part itself, or nothing finished in its list: only on the hidden pages, marked
 }
 export type Part = Shared & (
-  | { kind: 'text'; look: keyof typeof KINDS.text.looks; paragraphs: string[] }
+  | { kind: 'text'; look: Look<'text'>; paragraphs: string[] }
+  | { kind: 'facts'; look: Look<'facts'> }
+  | { kind: 'programme'; look: Look<'programme'>; days: Day[]; note: string }
+  | { kind: 'photos'; look: Look<'photos'>; photos: Photo[] }
+  | { kind: 'people'; look: Look<'people'>; people: Person[]; text: string; credits: { small: string; big: string } }
+  | { kind: 'quote'; look: Look<'quote'>; quote: string; by: string; stars: number }
   | { kind: 'faq'; items: { question: string; answer: string[]; unfinished: boolean }[] }
-  | { kind: 'photos'; look: keyof typeof KINDS.photos.looks; photos: Photo[] }
+  | { kind: 'cta'; look: Look<'cta'>; text: string; share: boolean; button: 'a' | 'b' }
+  | { kind: 'spray'; look: Look<'spray'>; side: keyof typeof SPRAY.side.choices; tilt: keyof typeof SPRAY.tilt.choices; scale: keyof typeof SPRAY.scale.choices }
+  | { kind: 'place'; look: Look<'place'>; paragraphs: string[]; door: { image: string; alt: string; focus?: Focus } }
 );
 
 function view(kind: Kind, stored: StoredView = {}): Shared['view'] {
@@ -74,10 +130,24 @@ function view(kind: Kind, stored: StoredView = {}): Shared['view'] {
   };
 }
 
+// A day's name: "man 22. feb" from its date, or "Dag 1" without one (the page between courses has no dates)
+function when(date: string | undefined, i: number): Day['when'] {
+  if (!isDate(date)) return { wd: 'Dag', n: String(i + 1), month: '', long: '' };
+  const d = day(date!);
+  return { wd: DAYS[d.getDay()], n: String(d.getDate()), month: MONTHS[d.getMonth()], long: `${DAYS_LONG[d.getDay()]} ${d.getDate()}. ${MONTHS_LONG[d.getMonth()]}` };
+}
+
+// Someone on the team, by full name or first name ("Rawad"), whatever the capitals. Two with the same first name: the full name is needed.
+type Member = { name: string; role: string; photo: string; face: { x: number; y: number; d: number } };
+export function member(name: string, team: readonly Member[]) {
+  const n = name.toLowerCase(), hits = team.filter(m => [m.name, m.name.split(' ')[0]].some(x => x.toLowerCase() === n));
+  return { found: hits.length === 1 ? hits[0] : undefined, several: hits.length > 1 };
+}
+
 // stored: the list as the form saved it. parts: what is shown ("Vis på siden": Vises), the unfinished ones included, marked;
 // the page /kurs/ shows leaves those out (Parts.astro). notes: for the hidden pages, in Norwegian. images: every picture the
-// shown parts name, so the hidden pages can say which are missing instead of stopping the build.
-export function readParts(stored: unknown) {
+// shown parts name, so the hidden pages can say which are missing instead of stopping the build. team: the people on Om oss.
+export function readParts(stored: unknown, team: readonly Member[] = om.team) {
   const parts: Part[] = [], notes: string[] = [], problems: Problem[] = [], images: string[] = [];
   (Array.isArray(stored) ? stored : []).forEach((raw: StoredPart | null, i) => {
     const n = i + 1;
@@ -86,40 +156,93 @@ export function readParts(stored: unknown) {
     const kind = raw._block as Kind, lines = clean(raw.title).split('\n').map(l => l.trim()).filter(Boolean);
     const named = `Del ${n}, ${KINDS[kind].name}${lines.length ? ` «${lines.join(' ')}»` : ''}`;
     if (clean(raw.show) === 'Skjult') return notes.push(`${named}: skjult («Vis på siden»).`);
+    const empty = (why = 'tom') => notes.push(`${named}: ${why}, vises ikke.`);
 
-    const marked = [raw.label, raw.title, raw.text].some(isPlaceholder);
+    // Fields outside a list: one placeholder holds back the whole part
+    const marked = [raw.label, raw.title, raw.text, raw.by, raw.call?.note, raw.credits?.small, raw.credits?.big, raw.door?.alt].some(isPlaceholder);
     const shared: Shared = {
-      n, label: clean(raw.label), title: { lines, longest: Math.max(0, ...lines.flatMap(l => l.split(/\s+/)).map(w => w.length)) },
+      n, label: clean(raw.label), title: { lines, longest: longest(lines) },
       view: view(kind, raw.view), unfinished: marked,
     };
     let part: Part;
     if (kind === 'text') {
-      part = { ...shared, kind, look: pick(raw.look, keys(KINDS.text.looks)), paragraphs: paragraphs(raw.text) };
-      if (!lines.length && !part.paragraphs.length) return notes.push(`${named}: tom, vises ikke.`);
-    } else if (kind === 'faq') {
-      const items = (raw.items ?? []).map(q => ({ question: clean(q?.question), answer: paragraphs(q?.answer), unfinished: isPlaceholder(q?.question) || isPlaceholder(q?.answer) }))
-        .filter(q => q.question);
-      if (!items.length) return notes.push(`${named}: ingen spørsmål, vises ikke.`);
-      part = { ...shared, kind, items };
-    } else {
-      const photos = (raw.photos ?? []).filter(p => p && typeof p === 'object').map(p => ({
+      part = { ...shared, kind, look: look(kind, raw.look), paragraphs: paragraphs(raw.text) };
+      if (!lines.length && !part.paragraphs.length) return empty();
+    } else if (kind === 'facts') {
+      part = { ...shared, kind, look: look(kind, raw.look) };
+    } else if (kind === 'programme') {
+      const days = list<StoredDay>(raw.days).map((d, j): Day => ({
+        date: isDate(d.date) ? d.date! : '', when: when(d.date, j), title: clean(d.title), text: clean(d.text), time: clean(d.time),
+        plan: list<NonNullable<StoredDay['plan']>[number]>(d.plan).map(p => ({ time: clean(p.time), what: clean(p.what), mark: pick(p.mark, ['none', 'pause', 'high'] as const) }))
+          .filter(p => p.time || p.what),
+        scenes: list<NonNullable<NonNullable<StoredDay['call']>['scenes']>[number]>(d.call?.scenes)
+          .map(s => ({ set: clean(s.set), what: clean(s.what), pages: clean(s.pages), roles: clean(s.roles) })).filter(s => s.set || s.what),
+        jobs: list<NonNullable<NonNullable<StoredDay['call']>['jobs']>[number]>(d.call?.jobs).map(x => ({ job: clean(x.job), who: clean(x.who) })).filter(x => x.job || x.who),
+        image: clean(d.timeline?.image),
+        unfinished: [d.title, d.text, d.time, ...(d.plan ?? []).flatMap(p => [p?.time, p?.what])].some(isPlaceholder),
+      })).filter(d => d.title);
+      if (!days.length) return empty('ingen dager');
+      days.forEach(d => d.image && images.push(d.image));
+      part = { ...shared, kind, look: look(kind, raw.look), days, note: clean(raw.call?.note) };
+    } else if (kind === 'photos') {
+      const photos = list<StoredPhoto>(raw.photos).map(p => ({
         image: clean(p.image), alt: clean(p.alt), ...(p.focus ? { focus: p.focus } : {}), name: clean(p.name), subtitle: clean(p.subtitle),
         unfinished: [p.alt, p.name, p.subtitle].some(isPlaceholder),
       }));
-      if (!photos.length) return notes.push(`${named}: ingen bilder, vises ikke.`);
+      if (!photos.length) return empty('ingen bilder');
       photos.forEach((p, j) => {
         if (!p.image) problems.push([`part ${n} (photos): photo ${j + 1} has no picture`, `${named}: bilde ${j + 1} mangler selve bildet`]);
         else images.push(p.image);
         if (!p.alt) problems.push([`part ${n} (photos): photo ${j + 1} has no description`, `${named}: bilde ${j + 1} mangler beskrivelse`]);
       });
-      part = { ...shared, kind, look: pick(raw.look, keys(KINDS.photos.looks)), photos };
+      part = { ...shared, kind, look: look(kind, raw.look), photos };
+    } else if (kind === 'people') {
+      const people = list<StoredPerson>(raw.people).map((p): Person => {
+        const name = clean(p.name), { found, several } = member(name, team), image = clean(p.guest?.image);
+        if (several) notes.push(`${named}: flere på Om oss heter «${name}». Skriv hele navnet, så finnes portrettet.`);
+        else if (!found && !image && name && !isPlaceholder(name)) notes.push(`${named}: «${name}» er ikke på Om oss og har ikke eget bilde, så rammen er tom.`);
+        const full = found?.name ?? name;
+        return {
+          name: full, first: full.split(' ')[0], job: clean(p.job) || (found?.role.split(' · ').at(-1) ?? ''), line: clean(p.line), member: !!found,
+          image: found ? found.photo : image, ...(found ? { face: found.face } : p.guest?.focus ? { focus: p.guest.focus } : {}),
+          unfinished: [p.name, p.job, p.line].some(isPlaceholder),
+        };
+      }).filter(p => p.name);
+      if (!people.length) return empty('ingen folk');
+      people.forEach(p => !p.member && p.image && images.push(p.image));
+      part = { ...shared, kind, look: look(kind, raw.look), people, text: clean(raw.text),
+        credits: { small: clean(raw.credits?.small), big: clean(raw.credits?.big) } };
+    } else if (kind === 'quote') {
+      // The quote marks are the page's: any the editor typed around it are taken off, so they are never doubled
+      const quote = lines.join('\n').replace(/^[«"“”']+|[»"“”']+$/g, '').trim();
+      if (!quote) return empty();
+      // Its longest word as shown, with the marks, sets how far it shrinks in the big look
+      const title = { lines, longest: longest(`«${quote}»`.split('\n')) };
+      part = { ...shared, title, kind, look: look(kind, raw.look), quote, by: clean(raw.by), stars: Number(pick(raw.review?.stars, ['5', '4', '3'])) };
+    } else if (kind === 'faq') {
+      const items = (raw.items ?? []).map(q => ({ question: clean(q?.question), answer: paragraphs(q?.answer), unfinished: isPlaceholder(q?.question) || isPlaceholder(q?.answer) }))
+        .filter(q => q.question);
+      if (!items.length) return empty('ingen spørsmål');
+      part = { ...shared, kind, items };
+    } else if (kind === 'cta') {
+      part = { ...shared, kind, look: look(kind, raw.look), text: clean(raw.text), share: raw.share !== false, button: pick(raw.button, ['a', 'b'] as const) };
+    } else if (kind === 'spray') {
+      if (!lines.length) return empty();
+      part = { ...shared, kind, look: look(kind, raw.look), side: pick(raw.side, keys(SPRAY.side.choices)), tilt: pick(raw.tilt, keys(SPRAY.tilt.choices)),
+        scale: pick(raw.scale, keys(SPRAY.scale.choices)) };
+    } else {
+      const image = clean(raw.door?.image);
+      if (image) images.push(image);
+      part = { ...shared, kind, look: look(kind, raw.look), paragraphs: paragraphs(raw.text),
+        door: { image, alt: clean(raw.door?.alt), ...(raw.door?.focus ? { focus: raw.door.focus } : {}) } };
     }
     if (marked) notes.push(`${named}: vises ikke før teksten i [klammer] er byttet ut.`);
     // In a list only the unfinished items wait; a list with nothing finished has nothing to show yet, so the whole part waits
-    const [items, what]: [{ unfinished: boolean }[], string] = part.kind === 'faq' ? [part.items, 'spørsmål']
-      : part.kind === 'photos' ? [part.photos, part.photos.length === 1 ? 'bilde' : 'bilder'] : [[], ''];
+    const [items, one, many]: [{ unfinished: boolean }[], string, string] = part.kind === 'faq' ? [part.items, 'spørsmål', 'spørsmål']
+      : part.kind === 'photos' ? [part.photos, 'bilde', 'bilder'] : part.kind === 'programme' ? [part.days, 'dag', 'dager']
+      : part.kind === 'people' ? [part.people, 'person', 'personer'] : [[], '', ''];
     const done = items.filter(x => !x.unfinished).length;
-    if (done < items.length) notes.push(`${named}: ${items.length - done} av ${items.length} ${what} vises ikke før teksten i [klammer] er byttet ut.`);
+    if (done < items.length) notes.push(`${named}: ${items.length - done} av ${items.length} ${items.length === 1 ? one : many} vises ikke før teksten i [klammer] er byttet ut.`);
     if (items.length && !done) part.unfinished = true;
     if (part.view.bg === 'photo' && part.view.bgImage) images.push(part.view.bgImage);
     parts.push(part);
@@ -127,3 +250,31 @@ export function readParts(stored: unknown) {
   return { parts, notes, problems, images };
 }
 export type Parts = ReturnType<typeof readParts>;
+
+// What a page shows: on the hidden pages every part, the unfinished ones marked; on the page /kurs/ shows only the finished ones
+export const shownOn = (parts: Part[], preview: boolean) => preview ? parts : parts.filter(p => !p.unfinished);
+
+// The fonts a page's parts need beyond its own: a look that needs a font gets it only on the pages that use that look
+// (astro.config.mjs). Spraytekst: spray letters, or stencil letters for Sjablong; Castingbilder: handwriting; Dagsplan: a typewriter.
+export const fonts = (parts: Part[]) => new Set(parts.flatMap(p =>
+  p.kind === 'spray' ? [p.look === 'stencil' ? '--stencil' : '--spray'] as const
+  : p.kind === 'people' && p.look === 'casting' ? ['--hand'] as const
+  : p.kind === 'programme' && p.look === 'call' ? ['--type'] as const : []));
+
+// Fakta: the facts the page already knows, in its three looks. Typed once, in the course form (src/lib/kurs.ts); the page
+// between courses knows fewer (no dates, time or seats).
+export interface PageFacts { name: string; short: string; time: string; place: { name: string }; age: string; price: string; seats: number; days: number }
+export function factsFor(p: PageFacts) {
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  // Store tall: a number and its word. "Gratis" is 0 kroner, as in the preview; a price or age without a number has no place here.
+  const price = /^gratis$/i.test(p.price) ? ['0', 'kroner'] : p.price.match(/^(\d[\d .]*?)\s*([^\d\s].*)?$/)?.slice(1, 3).map((s, i) => s ?? ['', 'kroner'][i]);
+  const age = p.age.match(/^(\d+(?:\s*[–-]\s*\d+)?)\s*(år)?$/i);
+  return {
+    tags: [p.price, p.days && count(p.days, 'dag', 'dager'), p.age, p.seats && count(p.seats, 'plass', 'plasser'), p.time && `Kl. ${p.time}`, p.place.name]
+      .filter((x): x is string => !!x),
+    slate: ([['Kurs', p.name], ['Dato', p.short], ['Tid', p.time], ['Sted', p.place.name], ['Alder', p.age], ['Plasser', p.seats ? String(p.seats) : ''],
+      ['Pris', p.price]] as const).filter(([, value]) => value),
+    numbers: [p.days && [String(p.days), p.days === 1 ? 'dag' : 'dager'], p.seats && [String(p.seats), p.seats === 1 ? 'plass' : 'plasser'], price,
+      age && [age[1].replace(/\s/g, ''), 'år']].filter((x): x is string[] => Array.isArray(x)) as [string, string][],
+  };
+}

@@ -101,3 +101,115 @@ test('a photo without a picture or a description is a mistake (only a hand edit 
   assert.deepEqual(problems.map(([, no]) => no), ['Del 1, Bilder: bilde 1 mangler beskrivelse', 'Del 1, Bilder: bilde 2 mangler selve bildet']);
   assert.match(problems[0][0], /part 1 \(photos\): photo 1 has no description/);
 });
+
+// ---------- Batch 2: Fakta, Program, Hvem leder kurset, Sitat, Oppfordring, Spraytekst, Sted og oppmøte ----------
+import { factsFor, fonts, member } from './deler.ts';
+
+const team = [
+  { name: 'Rawad Ajameah', role: 'Daglig leder · Journalist · Filmskaper', photo: '/src/assets/team/rawad.jpg', face: { x: 46, y: 44, d: 20 } },
+  { name: 'Bilge Yaldiz', role: 'Markedsføring · Medieproduksjon', photo: '/src/assets/team/bilge.jpg', face: { x: 43, y: 36, d: 16 } },
+  { name: 'Eirik Arthur Hansen', role: 'Medielektor · Veileder', photo: '/src/assets/team/eirik.jpg', face: { x: 43, y: 42, d: 25 } },
+];
+
+test('Fakta: the facts the page already knows, in all three looks', () => {
+  const course = { name: 'Vinterkurs 2027', short: '22.–26. feb', time: '10–15', place: { name: 'Kulturkammeret' }, age: '13–20 år', price: 'Gratis', seats: 15, days: 5 };
+  const f = factsFor(course);
+  assert.deepEqual(f.tags, ['Gratis', '5 dager', '13–20 år', '15 plasser', 'Kl. 10–15', 'Kulturkammeret']);
+  assert.deepEqual(f.slate, [['Kurs', 'Vinterkurs 2027'], ['Dato', '22.–26. feb'], ['Tid', '10–15'], ['Sted', 'Kulturkammeret'], ['Alder', '13–20 år'],
+    ['Plasser', '15'], ['Pris', 'Gratis']]);
+  assert.deepEqual(f.numbers, [['5', 'dager'], ['15', 'plasser'], ['0', 'kroner'], ['13–20', 'år']]);
+  // The page between courses knows only the price, the age and the place; one of a thing is said so
+  const between = factsFor({ ...course, name: 'Neste kurs', short: '', time: '', seats: 0, days: 0 });
+  assert.deepEqual(between.tags, ['Gratis', '13–20 år', 'Kulturkammeret']);
+  assert.deepEqual(between.numbers, [['0', 'kroner'], ['13–20', 'år']]);
+  assert.deepEqual(factsFor({ ...course, seats: 1, days: 1 }).tags.slice(1, 4), ['1 dag', '13–20 år', '1 plass']);
+  // A price with a number keeps its own word; words without a number have no big number
+  assert.deepEqual(factsFor({ ...course, price: '200 kr', age: 'Ungdom', days: 0, seats: 0 }).numbers, [['200', 'kr']]);
+  assert.deepEqual(factsFor({ ...course, price: '50', age: '', days: 0, seats: 0 }).numbers, [['50', 'kroner']]);
+  // A Fakta part itself holds only its look and words
+  assert.deepEqual(as(only({ _block: 'facts', label: 'Kort fortalt' }), 'facts').look, 'tags');
+});
+
+test('Program: the days in the form\'s order, named by their dates or "Dag 1"; an unfinished day waits', () => {
+  const { parts, notes, images } = one({ _block: 'programme', look: 'call', title: 'Uka', call: { note: 'Husk lydløs.' }, days: [
+    { date: '2027-02-22', title: 'Idé', text: 'Vi finner historien.', time: '10–15', plan: [{ time: '10.00', what: 'Bli kjent' }, { time: '12.00', what: 'Lunsj', mark: 'pause' }, { time: '', what: '' }],
+      call: { scenes: [{ set: 'Int. Studio – dag', what: 'Maja finner lappen.', pages: '1 2/8', roles: 'Maja' }], jobs: [{ job: 'Regi', who: 'alle' }] },
+      timeline: { image: '/src/assets/kurs/1.jpg' } },
+    { title: '[Skriv hva som skjer]' },
+    { title: '' },   // a day with no name yet is left out, but the next keeps its number from the form
+    { title: 'Premiere', date: 'snart', plan: [{ time: '18.00', what: 'Premiere', mark: 'gala' }] },
+  ] });
+  const p = as(parts[0], 'programme');
+  assert.deepEqual(p.days.map(d => [d.when, d.title, d.unfinished]), [
+    [{ wd: 'man', n: '22', month: 'feb', long: 'mandag 22. februar' }, 'Idé', false],
+    [{ wd: 'Dag', n: '2', month: '', long: '' }, '[Skriv hva som skjer]', true],
+    [{ wd: 'Dag', n: '4', month: '', long: '' }, 'Premiere', false]]);
+  assert.deepEqual(p.days[0].plan, [{ time: '10.00', what: 'Bli kjent', mark: 'none' }, { time: '12.00', what: 'Lunsj', mark: 'pause' }]);
+  assert.deepEqual([p.days[0].scenes.length, p.days[0].jobs, p.days[2].plan[0].mark, p.note], [1, [{ job: 'Regi', who: 'alle' }], 'none', 'Husk lydløs.']);
+  assert.deepEqual(images, ['/src/assets/kurs/1.jpg']);
+  assert.deepEqual(notes, ['Del 1, Program «Uka»: 1 av 3 dager vises ikke før teksten i [klammer] er byttet ut.']);
+  assert.deepEqual(one({ _block: 'programme', title: 'Uka', days: [{ title: '' }] }).notes, ['Del 1, Program «Uka»: ingen dager, vises ikke.']);
+});
+
+test('Hvem leder kurset: the team by name with their portraits from Om oss; anyone else is a guest with a photo of their own', () => {
+  assert.equal(member('rawad', team).found?.name, 'Rawad Ajameah');
+  assert.equal(member('Eirik Arthur Hansen', team).found?.name, 'Eirik Arthur Hansen');
+  assert.equal(member('Ola', team).found, undefined);
+  assert.equal(member('Rawad', [...team, { ...team[0], name: 'Rawad Nordmann' }]).several, true);
+
+  const { parts, notes, images } = readParts([{ _block: 'people', look: 'cards', title: 'Disse\nmøter du', people: [
+    { name: 'Rawad', job: 'Filmskaper', line: 'Med på opptakene.' },
+    { name: 'Eirik' },   // no job given: the last of his roles on Om oss
+    { name: 'Gjest', job: 'Gjesteregissør', guest: { image: '/src/assets/gjest.jpg', focus: { x: 40, y: 30 } } },
+    { name: 'Ola', job: 'Lyd' },   // not on Om oss, no photo: an empty frame
+    { name: 'Bilge', job: '[Skriv jobben på kurset]' },
+  ], credits: { small: 'Og i hovedrollen', big: 'Deg' } }], team);
+  const p = as(parts[0], 'people');
+  assert.deepEqual(p.people.map(x => [x.name, x.first, x.job, x.member, x.image, x.unfinished]), [
+    ['Rawad Ajameah', 'Rawad', 'Filmskaper', true, '/src/assets/team/rawad.jpg', false],
+    ['Eirik Arthur Hansen', 'Eirik', 'Veileder', true, '/src/assets/team/eirik.jpg', false],
+    ['Gjest', 'Gjest', 'Gjesteregissør', false, '/src/assets/gjest.jpg', false],
+    ['Ola', 'Ola', 'Lyd', false, '', false],
+    ['Bilge Yaldiz', 'Bilge', '[Skriv jobben på kurset]', true, '/src/assets/team/bilge.jpg', true]]);
+  assert.deepEqual([p.people[0].face, p.people[2].focus], [team[0].face, { x: 40, y: 30 }]);
+  assert.deepEqual(p.credits, { small: 'Og i hovedrollen', big: 'Deg' });
+  assert.deepEqual(images, ['/src/assets/gjest.jpg']);   // the team's portraits are Om oss's, checked there
+  assert.deepEqual(notes, [
+    'Del 1, Hvem leder kurset «Disse møter du»: «Ola» er ikke på Om oss og har ikke eget bilde, så rammen er tom.',
+    'Del 1, Hvem leder kurset «Disse møter du»: 1 av 5 personer vises ikke før teksten i [klammer] er byttet ut.']);
+});
+
+test('Sitat: the page sets the quote marks; the stars only as chosen', () => {
+  const p = as(only({ _block: 'quote', look: 'review', title: ' «Beste uka i hele vinterferien!» ', by: 'Ida, 15', review: { stars: '4' } }), 'quote');
+  assert.deepEqual([p.quote, p.by, p.stars, p.title.longest], ['Beste uka i hele vinterferien!', 'Ida, 15', 4, 14]);   // «…vinterferien!»
+  assert.equal(only({ _block: 'quote', title: 'Beste uka i hele vinterferien!' }).title.longest, 14);   // the same without the editor's marks
+  assert.equal(as(only({ _block: 'quote', title: '"Gøy"', review: { stars: '6' } }), 'quote').stars, 5);
+  assert.deepEqual(one({ _block: 'quote', title: '«»' }).notes, ['Del 1, Sitat ««»»: tom, vises ikke.']);
+  assert.equal(only({ _block: 'quote', title: 'Gøy!', by: '[Skriv hvem som sa det]' }).unfinished, true);
+});
+
+test('Oppfordring and Spraytekst: their own switches, with the standard choices', () => {
+  const cta = as(only({ _block: 'cta', title: 'Bli med' }), 'cta');
+  assert.deepEqual([cta.look, cta.share, cta.button], ['plain', true, 'a']);
+  assert.deepEqual([as(only({ _block: 'cta', share: false, button: 'b' }), 'cta').share, as(only({ _block: 'cta', button: 'c' }), 'cta').button], [false, 'a']);
+  const s = as(only({ _block: 'spray', title: 'Ingen erfaring\ntrengs!', look: 'drips', side: 'right', tilt: 'loddrett' }), 'spray');
+  assert.deepEqual([s.look, s.side, s.tilt, s.scale, s.title.lines], ['drips', 'right', 'some', 'medium', ['Ingen erfaring', 'trengs!']]);
+  // Spraytekst takes only Inngang: it has no background or height of its own
+  assert.deepEqual(only({ _block: 'spray', title: 'Hei', view: { bg: 'white', entrance: 'rise', height: 'full' } }).view,
+    { bg: 'black', bgImage: '', size: 'normal', height: 'normal', entrance: 'rise', photo: 'bw', grain: false });
+  assert.deepEqual(one({ _block: 'spray', title: ' ' }).notes, ['Del 1, Spraytekst: tom, vises ikke.']);
+});
+
+test('Sted og oppmøte: the text and the door\'s photo; the fonts a page\'s parts need', () => {
+  const { parts, images } = one({ _block: 'place', look: 'door', text: 'Ring på.\n\nVi henter deg.', door: { image: '/src/assets/dor.jpg', alt: 'Den grønne døra.' } });
+  const p = as(parts[0], 'place');
+  assert.deepEqual([p.look, p.paragraphs, p.door], ['door', ['Ring på.', 'Vi henter deg.'], { image: '/src/assets/dor.jpg', alt: 'Den grønne døra.' }]);
+  assert.deepEqual(images, ['/src/assets/dor.jpg']);
+  assert.equal(as(only({ _block: 'place' }), 'place').look, 'video');
+  assert.equal(only({ _block: 'place', door: { alt: '[Beskriv døra]' } }).unfinished, true);
+
+  const { parts: all } = readParts([{ _block: 'spray', title: 'A' }, { _block: 'spray', title: 'B', look: 'stencil' }, { _block: 'people', look: 'casting', people: [{ name: 'Rawad' }] },
+    { _block: 'programme', look: 'call', days: [{ title: 'Idé' }] }, { _block: 'programme', look: 'list', days: [{ title: 'Idé' }] }, { _block: 'text', title: 'C' }], team);
+  assert.deepEqual([...fonts(all)].sort(), ['--hand', '--spray', '--stencil', '--type']);
+  assert.deepEqual([...fonts(all.slice(4))], []);
+});

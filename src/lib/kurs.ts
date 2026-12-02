@@ -20,7 +20,7 @@ import { readParts, pick, type Problem, type StoredPart } from './deler.ts';
 export const COLOURS = { orange: '#FF5600', red: '#FF6B6B', gold: '#F5B82E', ice: '#8CCBFF', green: '#57D98B' } as const;
 
 type Signup = 'open' | 'full' | 'closed';
-interface Place { name: string; map: string }
+interface Place { name: string; address: string; map: string }   // address: empty for a place typed in the course form
 // As the editing tool stores them: an empty field is left out
 interface StoredTop { look?: 'poster' | 'sign' | 'frame' | 'flyer'; image?: string; alt?: string; focus?: { x: number; y: number };
   poster?: { presents?: string; credits?: { job: string; name: string }[]; premiere?: string }; sign?: { head?: string }; frame?: { label?: string } }
@@ -80,8 +80,11 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
     lead: c.lead?.trim() ?? '', start, end, time: c.time?.trim() ?? '', replacesStudio: !!c.replacesStudio,
     dates: start && dates({ start, end }, MONTHS_LONG),   // '22.–26. februar'
     short: start && dates({ start, end }),                // '22.–26. feb'
-    place: place ? { name: place, map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home,
+    place: place ? { name: place, address: '', map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home,
     facts: [...words(c.price, c.age), ...(c.seats ? [`${c.seats} ${c.seats === 1 ? 'plass' : 'plasser'}`] : [])],
+    // One by one, for the parts that show them (Fakta, Oppfordring). days: from the first to the last, both counted
+    age: c.age?.trim() ?? '', price: c.price?.trim() ?? '', seats: c.seats ?? 0,
+    days: isDate(start) && isDate(end) && end >= start ? Math.round((day(end).getTime() - day(start).getTime()) / 864e5) + 1 : 0,
     signup: { state, ...SIGNUP[state](name, email, isDate(c.deadline) ? longDay(c.deadline!) : '') },
     problems: found(
       !name && ['no name', 'kurset mangler navn'],
@@ -105,6 +108,7 @@ export function readBetween(data: StoredBetween, shown = false, home: Place = si
     lead: data.lead?.trim() ?? '', start: '', end: '', time: '', replacesStudio: false, dates: '', short: '',
     place: home,
     facts: words(data.price, data.age),
+    age: data.age?.trim() ?? '', price: data.price?.trim() ?? '', seats: 0, days: 0,
     signup: { state: 'closed' as Signup, ...SIGNUP.closed('', '', ''), status: 'Ingen kurs med påmelding akkurat nå' },
     problems: found(!name && ['no headline', 'overskriften mangler'], ...topProblems(data.top), ...page.sections.problems),
   };
