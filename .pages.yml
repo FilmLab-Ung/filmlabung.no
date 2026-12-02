@@ -1685,12 +1685,18 @@ content:
         description: "Vises i søkeresultater og når noen deler en lenke til nettsiden. Omtrent 160 tegn."
         type: text
         required: true
+      - name: about
+        label: Hva FilmLab Ung er, i én setning
+        description: "Står nederst på hver side. Søkemotorer og KI-verktøy som ChatGPT leser den for å forstå hvem dere er: si hva, for hvem og hvor."
+        type: string
+        required: true
       - name: place
         label: Besøksadresse
         type: object
         fields:
           - { name: name, label: Sted, type: string, required: true }
           - { name: address, label: Adresse, type: string, required: true }
+          - { name: postcode, label: Postnummer, type: string, required: true }
           - name: map
             label: Lenke til kartet
             description: "Åpnes når noen trykker på adressen. Må byttes hvis adressen endres."

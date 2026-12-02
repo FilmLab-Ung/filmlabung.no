@@ -20,6 +20,7 @@ const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube:
         <img src={symbol.src} alt="" width="56" height="55" loading="lazy">
         <span class="word">FilmLab<span>Ung</span></span>
       </a>
+      {site.about && <p class="about">{site.about}</p>}
       <ul class="social">
         {site.social.map(({ text, href }) => {
           const Logo = LOGOS[text.trim().toLowerCase()];
@@ -58,6 +59,8 @@ const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube:
   .brand .logo { gap: 10px; }
   .brand .logo img { width: 56px; }
   .brand .word { font-size: 2.25rem; }
+  /* What FilmLab Ung is, in one sentence ("about" in site.json): wraps to the logo's width instead of widening the column */
+  .about { width: 0; min-width: 100%; color: var(--grey); font-size: .9375rem; line-height: 1.5; }
   .social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
   .ring { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--quiet); border-radius: 50%; color: var(--white); transition: color .15s, border-color .15s; }
   .ring:hover { color: var(--orange); border-color: var(--orange); }
