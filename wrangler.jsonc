@@ -8,10 +8,10 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    // The code's two addresses (worker/index.ts) go to the code first. Without this, a browser sending the form (or opening
-    // any address with no file) gets the "not found" page straight from the files, and the code never runs. Every other
-    // address is answered from the files as before.
-    "run_worker_first": ["/skjema/*", "/varsel"]
+    // The code's addresses (worker/index.ts) go to the code first. Without this, a browser sending the form (or opening
+    // any address with no file) gets the "not found" page straight from the files, and the code never runs. /video/: the
+    // films, answered in the part a browser asks for. Every other address is answered from the files as before.
+    "run_worker_first": ["/skjema/*", "/varsel", "/video/*"]
   },
   // E-mail from the short form and the notice. On Cloudflare's free plan it may only go to addresses confirmed in the account
   // (post@ is), and only from a name with Email Routing on: nettside.filmlabung.no, so post@'s own mail settings are never

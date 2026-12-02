@@ -3,6 +3,8 @@
 //   /skjema/neste-kurs  the short form at /neste-kurs/ (README, "The short form")
 //   /skjema/pamelding   the sign-up form for a course, /kurs/pamelding/ (README, "The sign-up form")
 //   /varsel             a notice from GitHub when a check stops a save made in the editing tool (README, "The notice")
+// And one that sends nothing: /video/… answers with the part of a film a browser asks for, so a film can be jumped forward in
+// (README, "The films").
 // Any other address goes on to the built pages, which answer with the "not found" page.
 import { readForm, emailFor } from '../src/lib/skjema.ts';
 import { readSignup, emailFor as signupEmail } from '../src/lib/pamelding.ts';
@@ -31,9 +33,46 @@ export default {
     const { pathname } = new URL(request.url);
     if (Object.hasOwn(FORMS, pathname)) return form(request, env, FORMS[pathname]);
     if (pathname === '/varsel') return notice(request, env);
+    if (pathname.startsWith('/video/')) return film(request, env);
     return env.ASSETS.fetch(request);
   },
 };
+
+// A film, in the part asked for. To play a film from the middle (jumping forward, the door film's chapters), a browser asks
+// for part of the file (a "Range"); Cloudflare's static files always send the whole file instead (seen 2026-12-02), and Chrome
+// then can't jump at all (Safari copes). So the whole film is kept in Cloudflare's cache in this data centre, and the cache
+// cuts out the part asked for: it answers a Range request with "206 Partial Content" by itself, so no bytes pass through
+// this code. The copy is kept under the file's version (its ETag), so a film replaced under the same name is never served
+// stale. Only /video/ comes here (`run_worker_first`): every other file is still served by Cloudflare directly, free and
+// uncounted (Cloudflare's "Workers Caching" would also do this, but every request on the site would then count against
+// the free plan's daily limit). If the cache can't be used, the whole film, as before.
+const cache = (globalThis as unknown as { caches: { default: Cache } }).caches.default;
+async function film(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') return env.ASSETS.fetch(request);
+  const url = new URL(request.url);
+  url.search = '';
+  const head = await env.ASSETS.fetch(new Request(url, { method: 'HEAD' })), etag = head.headers.get('ETag');
+  if (!head.ok || !etag) return env.ASSETS.fetch(request);
+  const key = new URL(url);
+  key.searchParams.set('v', etag);
+  // The browser's own headers go along (Range, If-Range, If-None-Match): the cache answers them as a server would
+  const ask = () => cache.match(new Request(key, { headers: request.headers }));
+  let kept = await ask();
+  if (!kept) {
+    const whole = await env.ASSETS.fetch(new Request(url));
+    if (!whole.ok) return whole;
+    const copy = new Response(whole.body, whole);
+    copy.headers.set('Cache-Control', 'public, max-age=31536000, immutable');   // safe to keep: a new version gets a new key
+    await cache.put(key, copy).catch(() => undefined);
+    kept = await ask();
+    if (!kept) return env.ASSETS.fetch(request);
+  }
+  // To the browser, the same rules as every other file: check back each time (cheap: the ETag answers "unchanged")
+  const answer = new Response(kept.body, kept);
+  answer.headers.set('Cache-Control', head.headers.get('Cache-Control') ?? 'public, max-age=0, must-revalidate');
+  answer.headers.set('Accept-Ranges', 'bytes');
+  return answer;
+}
 
 async function form(request: Request, env: Env, { page, mail }: typeof FORMS[string]): Promise<Response> {
   const url = new URL(request.url);
