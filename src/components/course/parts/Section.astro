@@ -71,8 +71,8 @@ const { part, preview, fallback } = Astro.props, { view } = part;
   .mark { position: absolute; z-index: 3; top: 0; left: 0; right: 0; padding: 5px var(--gr) 5px var(--gl); text-align: center;
     background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); }
   .mark span { display: inline-block; padding: 4px 10px; background: var(--white); color: var(--black); font: 800 .875rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .08em; }
-  /* The same words on a single question or photo that waits */
-  .s :global(.wait) { display: inline-block; padding: 4px 7px 3px; background: var(--white); color: var(--black); border: 1px dashed var(--black);
+  /* The same words on a single question or photo that waits, and on a Spraytekst (Spray.astro, outside this frame, hence global) */
+  :global(.s .wait) { display: inline-block; padding: 4px 7px 3px; background: var(--white); color: var(--black); border: 1px dashed var(--black);
     font: 800 .75rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
 
   @media (min-width: 900px) {
