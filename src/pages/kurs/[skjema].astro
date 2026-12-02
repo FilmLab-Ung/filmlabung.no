@@ -1,0 +1,11 @@
+---
+// filmlabung.no/kurs/pamelding/: the sign-up form for the course /kurs/ shows (README, "The sign-up form"), built only while it
+// can be joined: published, with sign-up open or full. Otherwise there is no such page, and the course's buttons lead to the short
+// form instead (src/lib/kurs.ts). Its hidden copy is always built: /kurs/forhandsvisning/pamelding/. Out of the sitemap
+// (astro.config.mjs) and of search results.
+import SignupForm from '../../components/course/SignupForm.astro';
+import { kurs, joinable } from '../../lib/kurs';
+
+export const getStaticPaths = () => joinable(kurs) ? [{ params: { skjema: 'pamelding' } }] : [];
+---
+<SignupForm page={kurs} preview={false} />

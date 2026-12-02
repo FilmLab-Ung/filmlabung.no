@@ -1,6 +1,6 @@
 ---
 // /kurs/forhandsvisning/: one address for the sandbox. What filmlabung.no/kurs/ shows right now, the way to both hidden
-// pages and to each template's ([side].astro), and to every part in every look (alle-delene.astro). Not in the menu or the
+// pages and to each template's ([side].astro), to every part in every look (alle-delene.astro), and to the sign-up form's hidden copy. Not in the menu or the
 // sitemap; search engines are asked to leave it out.
 import Base from '../../../layouts/Base.astro';
 import { show } from '../../../lib/kurs';
@@ -20,6 +20,7 @@ const FORM = { kurs: 'Kurssiden: kurset', 'mellom-kursene': 'Kurssiden: mellom k
       <li><a class="btn" href="/kurs/forhandsvisning/kurset/">Kurset <span aria-hidden="true">→</span></a></li>
     </ul>
     <p>Alle delene du kan bygge sidene av, i alle utseender: <a class="more" href="/kurs/forhandsvisning/alle-delene/">Se alle delene →</a></p>
+    <p>Påmeldingsskjemaet til kurset, som «Meld deg på» leder til: <a class="more" href="/kurs/forhandsvisning/pamelding/">Se skjemaet →</a> Det du sender herfra, kommer fram merket TEST.</p>
     <h2 class="lbl" id="h-maler">Malene</h2>
     <p>Med knappen «Start fra en mal» i skjemaet får siden ferdige deler å begynne med. Her ser du hver mal på sin side, slik den blir hvis du trykker nå. Tekst i [klammer] skriver du selv; den vises ikke for andre før den er byttet ut.</p>
     <ul class="maler" aria-labelledby="h-maler">

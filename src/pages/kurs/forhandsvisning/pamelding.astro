@@ -1,0 +1,8 @@
+---
+// /kurs/forhandsvisning/pamelding/: the sign-up form's hidden copy, for the course in "Kurssiden: kurset" whatever the switch says.
+// For trying the form before a course is published, and so the automatic checks test it at every save. A send from here reaches
+// post@ marked TEST. Hidden like the rest of /kurs/forhandsvisning/.
+import SignupForm from '../../../components/course/SignupForm.astro';
+import { kurs } from '../../../lib/kurs';
+---
+<SignupForm page={kurs} preview />

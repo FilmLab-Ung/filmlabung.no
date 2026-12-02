@@ -1,0 +1,232 @@
+---
+// The sign-up form for a course, "Meld deg på" (README, "The sign-up form"): at /kurs/pamelding/ while the course can be joined
+// (src/pages/kurs/[skjema].astro), and always at /kurs/forhandsvisning/pamelding/ (preview: a send from there reaches post@ marked
+// TEST). The fields and words are the form they have been using (MOCKUPS/pamelding.html, kept as it is: Christopher, 2026-11-15).
+// Send hands it to the server code (worker/index.ts, /skjema/pamelding), which e-mails it to post@ to be printed and signed at the
+// office (Christopher, 2026-12-02). Nothing is stored on the site. The rules: src/lib/pamelding.ts, shared with the server code.
+// Without scripts it still works: the browser checks what is required, and the server checks everything again (a guardian under 18
+// included). The script adds the messages in Norwegian, and shows the guardian's tick only to someone under 18.
+// The two documents the paper form also names ("reglement for utleie", "branninstruks") are not online, so they are read and signed
+// at the office, and the tick covers the guidelines shown here.
+import Base from '../../layouts/Base.astro';
+import { MAX } from '../../lib/pamelding';
+import type { readCourse } from '../../lib/kurs';
+
+interface Props { page: ReturnType<typeof readCourse>; preview: boolean }
+const { page, preview } = Astro.props, waiting = page.signup.state === 'full';
+const facts = [page.dates, page.time && `kl. ${page.time}`, page.place.name, page.price].filter(Boolean).join(' · ');
+const course = [page.name, page.dates].filter(Boolean).join(', ');   // as the e-mail names it: "Vinterkurs 2027, 22.–26. februar"
+const longest = Math.max(page.title.longest, 'Meld'.length);         // the headline shrinks to fit its longest word on a phone
+const person = [['fornavn', 'Fornavn', 'given-name'], ['etternavn', 'Etternavn', 'family-name']] as const;
+const contact = [['tlf', 'Telefonnummer', 'tel', 'tel', MAX.tlf], ['epost', 'E-postadresse', 'email', 'email', MAX.epost]] as const;
+---
+<Base title={`Meld deg på ${page.name}`} description={`Påmelding til ${course}. Gratis kurs for unge på ${page.place.name}.`} noindex>
+  {preview && <p class="strip"><span>Forhåndsvisning av påmeldingen – ikke publisert. Det du sender herfra, kommer fram merket TEST.</span></p>}
+  <section class="wrap page">
+    <div class="top">
+      <p class="lbl">{waiting ? 'Kurset er fullt · venteliste' : 'Påmelding'}</p>
+      <h1 class="hl" style={`--n: ${longest}`}><span>Meld deg på</span> <span class="o">{page.name}</span></h1>
+      {facts && <p class="facts">{facts}</p>}
+      <p>{waiting ? 'Kurset er fullt. Fyll ut skjemaet, så står du på ventelisten og får plassen hvis noen melder seg av.' : 'Fyll ut skjemaet og trykk Send, så får vi påmeldingen på e-post.'} Du gjør den ferdig på kontoret når du kommer: der skriver du under, og en foresatt også hvis du er under 18. Ingenting lagres på nettsiden.</p>
+    </div>
+
+    <form id="form" action="/skjema/pamelding" method="post">
+      <input type="hidden" name="kurs" value={course}>
+      {waiting && <input type="hidden" name="liste" value="venteliste">}
+      {preview && <input type="hidden" name="test" value="ja">}
+
+      <fieldset>
+        <legend>Om deg</legend>
+        <div class="two">
+          {person.map(([id, label, autocomplete]) => (
+            <div class="f">
+              <label for={id}>{label}</label>
+              <p class="err" id={`err-${id}`} hidden></p>
+              <input {id} name={id} type="text" {autocomplete} required maxlength={MAX.navn} aria-describedby={`err-${id}`}>
+            </div>
+          ))}
+        </div>
+        <div class="f" role="group" aria-labelledby="fodt-q">
+          <span class="q" id="fodt-q">Fødselsdato</span>
+          <span class="hint" id="fodt-hint">For eksempel 27 3 2011</span>
+          <p class="err" id="err-fodt" hidden></p>
+          <div class="dob">
+            <label>Dag<input id="dag" name="dag" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="bday-day" required aria-describedby="fodt-hint err-fodt"></label>
+            <label>Måned<input id="mnd" name="mnd" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="bday-month" required aria-describedby="fodt-hint err-fodt"></label>
+            <label class="y">År<input id="aar" name="aar" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" required aria-describedby="fodt-hint err-fodt"></label>
+          </div>
+        </div>
+        <div class="f">
+          <label for="adresse">Adresse</label>
+          <p class="err" id="err-adresse" hidden></p>
+          <input id="adresse" name="adresse" type="text" autocomplete="street-address" required maxlength={MAX.adresse} aria-describedby="err-adresse">
+        </div>
+        <div class="two">
+          {contact.map(([id, label, type, autocomplete, max]) => (
+            <div class="f">
+              <label for={id}>{label}</label>
+              <p class="err" id={`err-${id}`} hidden></p>
+              <input {id} name={id} {type} {autocomplete} required maxlength={max} spellcheck="false" aria-describedby={`err-${id}`}>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Foresatt<small>Er du under 18 år, må en foresatt lese og godkjenne påmeldingen.</small></legend>
+        <p class="under18" id="u18" hidden>Du er under 18 år, så vi trenger en foresatt.</p>
+        <div class="two">
+          <div class="f">
+            <label for="fnavn">Foresattes navn</label>
+            <p class="err" id="err-fnavn" hidden></p>
+            <input id="fnavn" name="fnavn" type="text" autocomplete="off" maxlength={MAX.navn} aria-describedby="err-fnavn">
+          </div>
+          <div class="f">
+            <label for="ftlf">Foresattes telefonnummer</label>
+            <p class="err" id="err-ftlf" hidden></p>
+            <input id="ftlf" name="ftlf" type="tel" autocomplete="off" maxlength={MAX.tlf} aria-describedby="err-ftlf">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Regler</legend>
+        <details>
+          <summary>Les retningslinjene</summary>
+          <div class="rules">
+            <h3>Retningslinjer</h3>
+            <ul>
+              <li>Nøkkelkortet er personlig og kan ikke overdras andre eller lånes ut.</li>
+              <li>Det er ikke lov å slippe inn andre personer enn de som tilhører din gruppe.</li>
+              <li>Endringer i kontaktinformasjonen til den som har ansvar for nøkkelkortet, må meldes til administrasjonen på Kulturkammeret.</li>
+              <li>Nøkkelkort koster 175 kr for alle over 18 år. Er du under 18 år, får du det første kortet gratis.</li>
+              <li>Mister du nøkkelkortet, må du kjøpe nytt (175 kr).</li>
+              <li>Adgangskontroll blir loggført. Kulturkammeret kan kontrollere loggen ved hærverk eller andre brudd på reglementet for utleie av kommunale bygg.</li>
+            </ul>
+            <h3>Sanksjoner</h3>
+            <ul>
+              <li>Ved brudd på retningslinjene kan Kulturkammeret for eksempel stenge deg ute fra bygget eller sperre nøkkelkortet.</li>
+              <li>Hærverk og andre lovbrudd blir anmeldt til politiet.</li>
+            </ul>
+            <p>Reglement for utleie og branninstruks er også en del av avtalen. Dem leser du og skriver under på når du kommer på kontoret.</p>
+          </div>
+        </details>
+        <div class="f">
+          <p class="err" id="err-regler" hidden></p>
+          <label class="box"><input type="checkbox" id="regler" name="regler" value="ja" required aria-describedby="err-regler"><span>Jeg har lest og godtar retningslinjene.</span></label>
+        </div>
+        <div class="f" id="f-fregler">
+          <p class="err" id="err-fregler" hidden></p>
+          <label class="box"><input type="checkbox" id="fregler" name="fregler" value="ja" aria-describedby="err-fregler fregler-hint"><span>Jeg er foresatt, og jeg har lest og godtar det samme.</span></label>
+          <span class="hint" id="fregler-hint">Bare hvis du er under 18 år.</span>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Bilder og film<small>Vi tar ofte bilder og film på kurset. Kan vi vise bilder og film der du er med på nettsiden og i sosiale medier?</small></legend>
+        <div class="f">
+          <p class="err" id="err-bilder" hidden></p>
+          <div class="opts">
+            <label class="box"><input type="radio" id="bilder-ja" name="bilder" value="Ja" required aria-describedby="err-bilder bilder-hint"><span>Ja</span></label>
+            <label class="box"><input type="radio" id="bilder-nei" name="bilder" value="Nei" aria-describedby="err-bilder bilder-hint"><span>Nei</span></label>
+          </div>
+          <span class="hint" id="bilder-hint">Du kan ombestemme deg når som helst. Er du under 15 år, skriver en foresatt under på svaret når du kommer.</span>
+        </div>
+      </fieldset>
+
+      <!-- A trap for robots, which fill in every field they find. People don't see it, and screen readers and the Tab key skip it. -->
+      <div class="trap" aria-hidden="true">
+        <label for="nettside">Ikke fyll ut dette feltet</label>
+        <input id="nettside" name="nettside" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <button class="btn" type="submit">{waiting ? 'Sett meg på venteliste' : 'Send påmelding'} <span aria-hidden="true">→</span></button>
+      <p class="how">Slik bruker vi opplysningene dine: <a class="lk" href="/personvern/">Personvern</a></p>
+    </form>
+  </section>
+</Base>
+
+<script>
+  import { MESSAGES, ADULT, wrong, born, age, type Field, type Values } from '../../lib/pamelding';
+  const form = document.querySelector<HTMLFormElement>('#form')!, send = form.querySelector<HTMLButtonElement>('button[type="submit"]')!, label = send.innerHTML;
+  const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+  const values = (): Values => ({
+    ...Object.fromEntries(['fornavn', 'etternavn', 'dag', 'mnd', 'aar', 'adresse', 'tlf', 'epost', 'fnavn', 'ftlf'].map(id => [id, $(id).value.trim()])) as Omit<Values, 'regler' | 'fregler' | 'bilder'>,
+    regler: $('regler').checked, fregler: $('fregler').checked, bilder: form.querySelector<HTMLInputElement>('[name="bilder"]:checked')?.value ?? '',
+  });
+  // A rule's fields, and the one the cursor goes to; the rest are named after their field
+  const INPUTS: Partial<Record<Field, string[]>> = { fodt: ['dag', 'mnd', 'aar'], bilder: ['bilder-ja', 'bilder-nei'] };
+  form.noValidate = true;   // our messages replace the browser's own, which come in the browser's language and vanish after a few seconds
+
+  // Under 18: a note, and the guardian's tick. Without scripts the tick is always there, marked "Bare hvis du er under 18 år".
+  const minor = () => { const today = new Date(), b = born(values(), today); return !!b && age(b, today) < ADULT; };
+  const update = () => { const m = minor(); $('u18').hidden = !m; $('f-fregler').hidden = !m; };
+  ['dag', 'mnd', 'aar'].forEach(id => $(id).addEventListener('input', update));
+  update();
+
+  form.addEventListener('submit', e => {
+    const bad = new Set(wrong(values(), new Date()));
+    let first: HTMLInputElement | undefined;
+    for (const field of Object.keys(MESSAGES) as Field[]) {
+      const err = document.getElementById(`err-${field}`)!, isBad = bad.has(field), inputs = (INPUTS[field] ?? [field]).map($);
+      err.textContent = isBad ? MESSAGES[field] : ''; err.hidden = !isBad;
+      inputs.forEach(input => input.setAttribute('aria-invalid', String(isBad)));
+      if (isBad) first ??= inputs[0];
+    }
+    if (first) { e.preventDefault(); first.focus(); return; }   // a screen reader reads the field's message when it lands there
+    if (send.disabled) { e.preventDefault(); return; }   // already on its way: pressing twice sends once
+    send.disabled = true; send.textContent = 'Sender …';
+  });
+  addEventListener('pageshow', () => { send.disabled = false; send.innerHTML = label; });   // back from the next page: ready again
+</script>
+
+<style>
+  /* The strip on the hidden copy, as on the hidden course pages */
+  .strip { padding: 6px var(--gr) 6px var(--gl); background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); text-align: center; }
+  .strip span { display: inline-block; padding: 5px 12px; background: var(--white); color: var(--black); font: 800 .9375rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .1em; }
+
+  .page { --field: #161615; --error: #FF6B5C; display: grid; gap: 40px; padding-block: 48px 80px; }
+  .page > * { max-width: 40rem; }
+  .top { display: grid; gap: 14px; }
+  /* As big as a phone allows for the longest word (--n letters, block letters about .55 of their size wide) */
+  .hl { font-size: min(calc(11vw + .5rem), calc((100vw - var(--gl) - var(--gr)) / (var(--n) * .55))); }
+  .facts { font-weight: 600; }
+  .how, .hint { color: var(--grey); font-size: .9375rem; }
+
+  form { display: grid; gap: 40px; justify-items: start; }
+  fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 20px; min-width: 0; width: 100%; }
+  legend { padding: 0; margin-bottom: 4px; font: 800 1.5rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+  legend small { display: block; margin-top: 6px; font: 400 1rem/1.5 var(--body); text-transform: none; letter-spacing: 0; color: var(--grey); }
+  .f { display: grid; gap: 6px; width: 100%; }
+  .f > label, .q { font-weight: 600; }
+  input[type="text"], input[type="tel"], input[type="email"] { width: 100%; min-height: 48px; padding: 10px 12px; background: var(--field); border: 1px solid var(--grey); border-radius: 0; color: inherit; font: inherit; }
+  input:focus-visible { outline-offset: 0; border-color: var(--orange); }
+  .two { display: grid; gap: 20px; }
+  /* The birth date as three short boxes: easier to type than a date picker, and no scrolling back through the years */
+  .dob { display: flex; gap: 12px; }
+  .dob label { display: grid; gap: 4px; font-size: .9375rem; color: var(--grey); }
+  .dob input { width: calc(4.5ch + 26px); text-align: center; }
+  .dob .y input { width: calc(6ch + 26px); }
+  .err { color: var(--error); font-weight: 600; }
+  input[aria-invalid="true"] { border-color: var(--error); box-shadow: -4px 0 0 var(--error); }
+  /* Ticks and choices: big boxes to tap */
+  .box { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--grey); background: var(--field); cursor: pointer; }
+  .box input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--orange); }
+  .box:has(input[aria-invalid="true"]) { border-color: var(--error); box-shadow: -4px 0 0 var(--error); }
+  .opts { display: grid; gap: 10px; }
+  /* The guidelines, folded */
+  details { border-block: 1px solid var(--line); }
+  summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
+  details[open] summary { color: var(--orange); }
+  .rules { padding-bottom: 16px; display: grid; gap: 14px; color: var(--grey); font-size: .9375rem; }
+  .rules h3 { margin: 0; color: var(--white); font: 800 1.0625rem/1 var(--display); text-transform: uppercase; letter-spacing: .05em; }
+  .rules ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+  .under18 { padding: 12px 14px; border-left: 4px solid var(--orange); background: var(--field); }
+  .trap { position: absolute; left: -9999px; }
+  button:disabled { cursor: progress; }
+
+  @media (min-width: 600px) { .two, .opts { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) {
+    .page { padding-block: 80px 112px; }
+    .hl { font-size: min(6rem, calc(40rem / (var(--n) * .55))); margin-bottom: 10px; }
+  }
+</style>
