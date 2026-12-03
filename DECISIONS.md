@@ -2,6 +2,15 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-03: Løpebånd moves again; every animation name belongs to one file
+
+Found in Christopher's S23 check of Klipperommet E2, 2026-12-03 (the band stood still on the catalogue page, also on the live site). His go; built by Claude on the branch `lopebaand`.
+
+| Decision | Why |
+|---|---|
+| The band's animation is called `band` (was `tick`) | Utstyrsliste (batch 4, second half) also had an animation called `tick`. Animation names are shared by the whole page (Astro scopes a component's styles, not its animation names), so the band played Utstyrsliste's and stood still. Measured after: 70 px a second in Chrome and Safari's engine, as designed |
+| A check (`src/lib/animasjoner.test.ts`, in `npm test`) fails if two files use the same animation name | The fault is silent: nothing breaks, a part just stops moving. The check names both files |
+
 ## 2026-12-02: films can be jumped forward in, in Chrome too
 
 Christopher's go, 2026-12-02 (the open "Chrome film bug"). Built by Claude on the branch `film-hopp`.

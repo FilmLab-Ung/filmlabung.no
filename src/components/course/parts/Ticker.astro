@@ -71,9 +71,9 @@ const { part } = Astro.props;
   .tick:not(.runs) li:last-child::after { content: none; }
   .tick:not(.runs) .window { padding-right: var(--gr); }
   .runs .window { overflow-x: clip; }   /* sideways only: the ring on Å reaches above the line */
-  .runs .track { display: flex; width: max-content; animation: tick var(--dur, 30s) linear infinite; }
+  .runs .track { display: flex; width: max-content; animation: band var(--dur, 30s) linear infinite; }
   .runs ul { flex-wrap: nowrap; }
   .runs:is(.stopped, .away) .track { animation-play-state: paused; }
-  @keyframes tick { to { translate: -50% 0; } }
+  @keyframes band { to { translate: -50% 0; } }
   @media (min-width: 900px) { .tick[data-scale="large"] { --ks: 2.6; } }
 </style>
