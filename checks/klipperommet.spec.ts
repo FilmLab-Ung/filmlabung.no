@@ -1,0 +1,127 @@
+// Klipperommet, the on-page editor (README, "Klipperommet"): its engine. The server draws a course page from a draft
+// (src/pages/klipperommet/[side].astro), and the whole address is "not found" unless the KLIPPEROMMET setting is on (worker/index.ts).
+// The usual test copy has it off, as on Cloudflare; a second copy of the same built site has it on (playwright.config.ts).
+// The promise checked here: a draft drawn on request looks exactly as its hidden page under /kurs/forhandsvisning/ does once saved,
+// photos aside (the editor shows them as their original files; the built pages make them smaller).
+import { test, expect, type Browser, type Page } from '@playwright/test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dist } from './pages';
+
+const ON = 'http://localhost:4398';
+const PAGES = [   // each page the editor draws, the content file its draft is a copy of, and its hidden page
+  { side: 'kurset', draft: 'src/data/kurs.json', hidden: '/kurs/forhandsvisning/kurset/' },
+  { side: 'mellom-kursene', draft: 'src/data/mellom-kursene.json', hidden: '/kurs/forhandsvisning/mellom-kursene/' },
+  { side: 'alle-delene', draft: 'src/data/katalog.json', hidden: '/kurs/forhandsvisning/alle-delene/' },
+];
+const json = { 'Content-Type': 'application/json' };
+const draw = (side: string, draft: string | Buffer) => fetch(`${ON}/klipperommet/${side}/`, { method: 'POST', headers: json, body: draft });
+
+// A photo by its file, however it is asked for: made smaller at build ("/_astro/plakat_0521.V5pUf5d4_Z1abc.avif") or the original
+// on request ("/klipperommet/bilde?href=%2F_astro%2Fplakat_0521.V5pUf5d4.jpg&w=800&…")
+const ORIGINAL = /\/klipperommet\/bilde\?href=%2F_astro%2F([^"&\s,]+?\.[\w-]{8})\.\w+(?:&amp;[^"\s,]*)?/g;
+const photosAside = (html: string) => html.replace(ORIGINAL, 'foto:$1').replace(/\/_astro\/([^"/\s,]+?\.[\w-]{8})_[\w-]+\.\w+/g, 'foto:$1');
+// The page's own address, and how its styles are packed (the built pages share files; the page drawn on request has one of its own)
+const head = (html: string) => html
+  .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, '$1=""')
+  .replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css">|<style>[^<]*<\/style>/g, '');
+
+test('Klipperommet is "not found" unless switched on', async ({ request }) => {
+  const notFound = await (await request.get('/finnes-ikke/')).text();
+  const photo = readdirSync(`${dist}/_astro`).find(f => /^plakat_0521\.[\w-]{8}\.jpg$/.test(f));
+  expect(photo, 'an original photo to ask for').toBeTruthy();
+  for (const path of ['/klipperommet', '/klipperommet/', '/klipperommet/kurset/', '/klipperommet/alle-delene/', `/klipperommet/bilde?href=%2F_astro%2F${photo}`]) {
+    for (const answer of [await request.get(path), await request.post(path, { headers: json, data: readFileSync('src/data/kurs.json') })]) {
+      expect(answer.status(), path).toBe(404);
+      expect(await answer.text(), path).toBe(notFound);
+    }
+  }
+});
+
+for (const { side, draft, hidden } of PAGES) test(`${side}: a draft drawn on request is its hidden page`, async ({ browser, request }) => {
+  test.setTimeout(90_000);   // the catalogue page has some 3,000 elements to compare, twice
+  const drawn = await draw(side, readFileSync(draft));
+  expect(drawn.status).toBe(200);
+  const html = await drawn.text(), built = readFileSync(`${dist}${hidden}index.html`, 'utf8');
+
+  // The same page, word for word, with photos, its own address and the packing of its styles aside
+  expect(head(photosAside(html))).toBe(head(photosAside(built)));
+
+  // The styles, checked in the browser instead: every element looks the same, at phone and PC width. Scripts, photos and films are
+  // off, as they are compared above and below: the parts' scripts change their parts as they run (a countdown, a ticker), an original
+  // photo's shape differs from its smaller copies' by a fraction of a pixel, and a film's frame takes its size once the film is fetched.
+  const [onRequest, saved] = await Promise.all([still(browser, readFileSync(draft)), still(browser)]);
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    await Promise.all([onRequest.setViewportSize(viewport), saved.setViewportSize(viewport)]);
+    await Promise.all([opened(onRequest, `${ON}/klipperommet/${side}/`), opened(saved, `${ON}${hidden}`)]);
+    const [a, b] = await Promise.all([steady(onRequest), steady(saved)]);
+    expect(a.length, `elements at ${viewport.width} px`).toBe(b.length);
+    const i = a.findIndex((x, n) => x !== b[n]);
+    expect(i < 0 ? '' : await whatDiffers(onRequest, saved, i), `at ${viewport.width} px`).toBe('');
+  }
+  await Promise.all([onRequest.close(), saved.close()]);
+
+  // Every photo on it is the original file
+  for (const url of new Set([...html.matchAll(ORIGINAL)].map(([url]) => url.replaceAll('&amp;', '&')))) {
+    const photo = await request.get(`${ON}${url}`), file = new URL(url, ON).searchParams.get('href')!;
+    expect(photo.status(), url).toBe(200);
+    expect((await photo.body()).equals(readFileSync(`${dist}${file}`)), `${file} as it is`).toBe(true);
+  }
+});
+
+test('a changed draft is what is drawn', async () => {
+  const course = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
+  course.course.name = 'Klipperommet prøver';
+  expect(await (await draw('kurset', JSON.stringify(course))).text()).toContain('<title>Klipperommet prøver | FilmLab Ung</title>');
+});
+
+test('the drawing address takes only a draft', async () => {
+  expect((await fetch(`${ON}/klipperommet/kurset/`)).status).toBe(405);
+  expect((await draw('kurset', 'ikke en kladd')).status).toBe(400);
+  expect((await draw('noe-annet', '{}')).status).toBe(404);
+});
+
+// A page in a browser with scripts, photos and films off. draft: open the address by sending it the draft, as the editor will
+async function still(browser: Browser, draft?: Buffer) {
+  const page = await browser.newPage({ javaScriptEnabled: false, reducedMotion: 'reduce' });
+  await page.route('**/*', route => ['image', 'media'].includes(route.request().resourceType()) ? route.abort()
+    : draft && route.request().isNavigationRequest() ? route.continue({ method: 'POST', headers: { ...route.request().headers(), ...json }, postData: draft })
+    : route.continue());
+  return page;
+}
+// A page opened with every part drawn, every answer open and every font in. A part far below the screen is drawn, and fetches its
+// fonts, only when the browser gets to it (Section.astro), and what is folded away is worked out only when it opens; both vary.
+async function opened(page: Page, url: string) {
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    for (const part of document.querySelectorAll<HTMLElement>('.s')) part.style.contentVisibility = 'visible';
+    for (const folded of document.querySelectorAll('details')) folded.open = true;
+    return document.body.offsetHeight;   // laid out now, so the fonts it needs are asked for before the wait below
+  });
+  await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');
+}
+// What each element on the page looks like, as one short fingerprint per element: every style the browser worked out for it, and
+// where it lies and how big it is. Sizes and spacing are read off the box itself: Chrome reports some of them in the styles as
+// worked out at one moment and as written at another. Left out: two empty variables that Astro's CSS tool adds to the page drawn
+// on request, for older browsers.
+const looks = (page: Page) => page.evaluate(() => [...document.querySelectorAll('body, body *')].map(el => {
+  const style = getComputedStyle(el), box = el.getBoundingClientRect();
+  const fromBox = /^(width|height|inline-size|block-size|margin|padding|top|right|bottom|left|inset|transform-origin|perspective-origin|grid-template-(rows|columns))\b|^--lightningcss-/;
+  let hash = 2166136261;
+  for (const c of [...[...style].filter(n => !fromBox.test(n)).map(n => `${n}:${style.getPropertyValue(n)}`).sort(), box.x, box.y, box.width, box.height].join(';')) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  return `${el.tagName}:${hash >>> 0}`;
+}));
+// The same, once nothing on the page changes any more (the last fonts arriving, photos and films turned away)
+async function steady(page: Page) {
+  let last: string[] = [];
+  await expect.poll(async () => { const now = await looks(page), same = now.join() === last.join(); last = now; return same; }, { intervals: [200], timeout: 30_000 }).toBe(true);
+  return last;
+}
+// For the message when they differ: the element, and its styles that are not the same
+async function whatDiffers(a: Page, b: Page, i: number) {
+  const styles = (page: Page) => page.evaluate(i => {
+    const el = document.querySelectorAll('body, body *')[i], style = getComputedStyle(el), { x, y, width, height } = el.getBoundingClientRect();
+    return { el: `${el.tagName.toLowerCase()}.${el.className}`, all: [`box: ${[x, y, width, height].join(' ')}`, ...[...style].filter(n => !n.startsWith('--lightningcss-')).map(n => `${n}: ${style.getPropertyValue(n)}`)] };
+  }, i);
+  const [x, y] = await Promise.all([styles(a), styles(b)]);
+  return `${x.el}: on request ${x.all.filter(s => !y.all.includes(s)).slice(0, 5).join('; ')}; saved ${y.all.filter(s => !x.all.includes(s)).slice(0, 5).join('; ')}`;
+}

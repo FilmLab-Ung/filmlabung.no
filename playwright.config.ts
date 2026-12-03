@@ -12,6 +12,11 @@ export default defineConfig({
   // The list on screen; and the same results in a file, which tells the notice which check stopped a save (.github/varsel.ts)
   reporter: [['list'], ['json', { outputFile: 'test-results/sjekk.json' }]],
   use: { baseURL: address, channel: 'chrome' },
-  // The notice's key here is only for the checks (checks/varsel.spec.ts); the real one is a secret on Cloudflare and GitHub
-  webServer: { command: 'npx wrangler dev --port 4399 --var VARSEL_NOKKEL:bare-for-sjekkene', url: address, reuseExistingServer: false },
+  // The notice's key here is only for the checks (checks/varsel.spec.ts); the real one is a secret on Cloudflare and GitHub.
+  // A second copy of the same site has Klipperommet switched on, for its own check (checks/klipperommet.spec.ts); the first has
+  // it as on Cloudflare: off, its standard.
+  webServer: [
+    { command: 'npx wrangler dev --port 4399 --var VARSEL_NOKKEL:bare-for-sjekkene', url: address, reuseExistingServer: false },
+    { command: 'npx wrangler dev --port 4398 --var KLIPPEROMMET:on', url: 'http://localhost:4398', reuseExistingServer: false },
+  ],
 });
