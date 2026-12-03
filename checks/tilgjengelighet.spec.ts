@@ -1,5 +1,6 @@
 // Accessibility: every page is scanned with axe (the standard test tool) against WCAG 2.2 level AA, the level Norwegian law
 // asks of public websites, at phone and desktop size, and on phones once more with the menu open.
+// Also Klipperommet, the editor, on the test copy that has it switched on.
 // A scan finds roughly a third of all barriers (missing labels, weak contrast, wrong structure). It does not replace
 // trying the site with a keyboard and a screen reader.
 import { test, expect } from '@playwright/test';
@@ -11,7 +12,8 @@ const scan = async (page: import('@playwright/test').Page) => {
   // The course page's parts are drawn only when a visitor scrolls near them (content-visibility in Section.astro, so their fonts wait).
   // The scan doesn't scroll, and on a part not drawn yet it reads black text on black: it would report every part below the screen
   // as weak contrast. So every part is drawn first, as a visitor sees it on reaching it, and the scan waits two frames for that.
-  await page.evaluate(() => {
+  // Also in a frame: Klipperommet shows the page in one.
+  for (const frame of page.frames()) await frame.evaluate(() => {
     for (const part of document.querySelectorAll<HTMLElement>('.s')) part.style.contentVisibility = 'visible';
     return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
@@ -39,5 +41,24 @@ for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
       await page.reload();
       expect(await scan(page), 'every part in its final state (as with less motion)').toEqual([]);
     }
+  });
+}
+
+// Klipperommet (README, "Klipperommet"): its own tool layer, the marks it puts on the page in its frame, and its panel, open on a part
+// and on the whole page. On the test copy that has it switched on (playwright.config.ts). With "less motion", so nothing on the page
+// waits half-shown; the page itself is scanned above, as its hidden page.
+for (const [name, size] of Object.entries(sizes)) {
+  test(`Klipperommet on a ${name}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('http://localhost:4398/klipperommet/');
+    await expect(page.locator('#siden')).toHaveAttribute('aria-busy', 'false');
+    expect(await scan(page)).toEqual([]);
+    await page.frameLocator('#siden').locator('.km-merke').first().click();
+    await expect(page.locator('#panel')).toBeVisible();
+    expect(await scan(page), "a part's fields open").toEqual([]);
+    await page.locator('#hele').click();
+    await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+    expect(await scan(page), 'the whole page\'s fields open').toEqual([]);
   });
 }
