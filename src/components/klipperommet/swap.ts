@@ -1,8 +1,9 @@
 // Puts a new drawing of the page into the room's frame, changing only what changed (Klipperommet's plan, choice 2): the parts, the
 // top and the list of what visitors don't see yet are each compared, as HTML, with the drawing before. One that is the same stays
 // the very same element, so a film playing in it plays on and nothing in it restarts; one that changed is swapped for its new copy,
-// which starts by itself (custom elements: README, "The parts' scripts"). The page's colour and heading style are the course
-// page's own attributes, and change in place.
+// which starts by itself (custom elements: README, "The parts' scripts"). A part moved is the only one put in anew: the longest run
+// of parts that kept their order stays. The page's colour and heading style are the course page's own attributes, and change in
+// place.
 // Scripts are taken out of the copies: each kind's script runs once per page (a second customElements.define throws). A script the
 // page hasn't run yet (the first part of a kind, a look with a script of its own) is added once, and so is a new font.
 
@@ -32,26 +33,30 @@ export function framed(live: Document, drawn: Document) {
   });
   remember(live.body.querySelector('main')!, drawn.body.querySelector('main')!);
 
-  // Make the children of live the children of next, keeping each one that is the same. The course page itself is kept, and done
-  // the same way one level down.
+  // Make the children of live the children of next, keeping the longest run of them, in order, that is the same; the rest go, and
+  // a new copy is put in for each of next's that has none. The course page itself is kept, and done the same way one level down.
+  // Anything the room put on the page of its own (a hidden part's band) has nothing it came from, so it goes too, until put back.
   function match(live: Element, next: Element) {
-    const old = children(live);
-    let k = 0;
-    for (const node of children(next)) {
-      const course = node.matches('.course'), id = course ? '' : key(node);
-      const i = old.findIndex((el, j) => j >= k && (course ? el.matches('.course') : keys.get(el) === id));
-      if (i >= 0) {
-        old.slice(k, i).forEach(el => el.remove());   // gone from the page, or changed and already put in its place
-        k = i + 1;
-        if (course) { attributes(old[i], node); match(old[i], node); }
+    const old = children(live), news = children(next);
+    const id = (el: Element, fresh: boolean) => el.matches('.course') ? '.course' : fresh ? key(el) : keys.get(el);
+    const kept = same(old.map(el => id(el, false)), news.map(el => id(el, true)));   // old's place → next's place
+    const from = new Map([...kept].map(([i, j]) => [j, old[i]]));
+    old.forEach((el, i) => { if (!kept.has(i)) el.remove(); });
+    // From the end, so each new copy goes in front of the one after it
+    let after: Element | null = null;
+    for (let j = news.length - 1; j >= 0; j--) {
+      const node = news[j], el = from.get(j);
+      if (el) {
+        after = el;
+        if (node.matches('.course')) { attributes(after, node); match(after, node); }
         continue;
       }
       const copy = live.ownerDocument.importNode(node, true);
       for (const s of copy.querySelectorAll('script')) s.remove();
-      keys.set(copy, id);
-      live.insertBefore(copy, old[k] ?? null);
+      keys.set(copy, key(node));
+      live.insertBefore(copy, after);
+      after = copy;
     }
-    old.slice(k).forEach(el => el.remove());
   }
 
   return {
@@ -71,6 +76,20 @@ export function framed(live: Document, drawn: Document) {
       }
     },
   };
+}
+
+// The longest run of a's in b's order (a longest common subsequence: a few dozen parts at most): which of a stays, and where in b
+function same(a: (string | undefined)[], b: string[]) {
+  const n = a.length, m = b.length, run = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    run[i][j] = a[i] !== undefined && a[i] === b[j] ? run[i + 1][j + 1] + 1 : Math.max(run[i + 1][j], run[i][j + 1]);
+  const kept = new Map<number, number>();
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (a[i] !== undefined && a[i] === b[j]) kept.set(i++, j++);
+    else if (run[i + 1][j] >= run[i][j + 1]) i++;
+    else j++;
+  }
+  return kept;
 }
 
 function attributes(el: Element, from: Element) {
