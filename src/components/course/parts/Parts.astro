@@ -5,6 +5,9 @@
 // preview: a hidden page, where unfinished parts are shown, marked; the page /kurs/ shows leaves them out.
 // captions: the catalogue page, where a line above each part names it, its look and its switches as the form does. A Spraytekst
 // and the parts either side of it share one block of lines above them, so it lies across the edge between parts there too.
+// kept: Klipperommet's room, which already has these parts (by their number in the form's list): each is left out, and a
+// placeholder naming its fingerprint takes its place (README, "Klipperommet"). A part's fingerprint must hold everything it is
+// drawn from here (src/pages/klipperommet/[side].astro).
 // A new kind of part: its reader in deler.ts, its file here, one line below, and its block in .pages.yml (README, "The course page").
 import Section from './Section.astro';
 import Text from './Text.astro';
@@ -24,11 +27,11 @@ import SideBySide from './SideBySide.astro';
 import Script from './Script.astro';
 import Crew from './Crew.astro';
 import Film from './Film.astro';
-import { KINDS, VIEW, SPRAY, OWN, shownOn, type Part } from '../../../lib/deler';
+import { KINDS, VIEW, SPRAY, OWN, shownOn, lyingOn, type Part } from '../../../lib/deler';
 import type { Page } from '../../../lib/kurs';
 
-interface Props { parts: Part[]; page: Page; preview?: boolean; captions?: boolean }
-const { page, preview = false, captions = false } = Astro.props;
+interface Props { parts: Part[]; page: Page; preview?: boolean; captions?: boolean; kept?: ReadonlyMap<number, string> }
+const { page, preview = false, captions = false, kept } = Astro.props;
 const parts = shownOn(Astro.props.parts, preview), fallback = page.top.image;   // fallback: the picture for "Foto bak" when none is chosen
 
 const caption = (part: Part) => {
@@ -45,10 +48,6 @@ const caption = (part: Part) => {
       : [`${VIEW[s].name}: ${(VIEW[s].choices as Record<string, string>)[part.view[s]]}`]), ...own.filter(Boolean)].join(' · '),
   };
 };
-// Spraytekst takes the colours of what lies under it: the part above it and the part below it, past any other Spraytekst.
-// Light: white or the page's colour. The first screen above and the footer below are dark.
-const light = (part?: Part) => !!part && (part.view.bg === 'white' || part.view.bg === 'colour');
-const around = (i: number, step: 1 | -1) => { let j = i + step; while (parts[j]?.kind === 'spray') j += step; return parts[j]; };
 // The parts in runs, each run under one block of captions: a part on its own, or a Spraytekst with the parts either side of it
 const runs: Part[][] = [];
 parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[i - 1].kind === 'spray') ? runs.at(-1)!.push(part) : runs.push([part]));
@@ -56,8 +55,8 @@ parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[
 {runs.map(run => (
   <>
     {captions && <div class="cap wrap">{run.map(part => <p><b>{caption(part).title}</b> <span>{caption(part).switches}</span></p>)}</div>}
-    {run.map(part => { const i = parts.indexOf(part); return part.kind === 'spray'
-      ? <Spray {part} {preview} over={light(around(i, -1)) ? 'light' : 'dark'} under={light(around(i, 1)) ? 'light' : 'dark'} />
+    {run.map(part => kept?.has(part.n) ? <template data-behold={kept.get(part.n)} /> : part.kind === 'spray'
+      ? <Spray {part} {preview} {...lyingOn(parts, parts.indexOf(part))} />
       : (
         <Section {part} {preview} {fallback}>
           {part.kind === 'text' ? <Text {part} />
@@ -77,7 +76,7 @@ parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[
             : part.kind === 'crew' ? <Crew {part} {page} {preview} />
             : <Film {part} />}
         </Section>
-      ); })}
+      ))}
   </>
 ))}
 

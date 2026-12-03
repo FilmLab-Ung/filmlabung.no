@@ -2,6 +2,27 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-03: Klipperommet draws one part at a time
+
+Christopher's choice (2026-12-03), over Workers Paid ($5 a month): the room has only the parts that changed drawn, so each drawing stays inside the free plan's 10 ms. Built by Claude on the branch `en-del-om-gangen`; the calls below are Claude's, made while building. How it works: README, "Time, and one part at a time".
+
+| Decision | Why |
+|---|---|
+| The server still draws the page around the parts (the top, the list of what visitors don't see yet, the head with its fonts); only the parts the room already has are left out, each an empty placeholder | Measured on the Mac: the page around the parts costs almost nothing (0.1–0.5 ms); the parts are what grows. And all that depends on the parts around them (the fonts, the list, the spray paint) stays exact, with no second copy of that code |
+| What the room has is told by fingerprint: a SHA-256 of everything the part is drawn from (the part with its number, the page's own fields, what lies over and under a Spraytekst, the build of the site) | The same inputs give the same drawing, so the server can tell what to leave out without knowing what the frame shows. The number is in it because two kinds use it in their ids (Film fra oss, Dagsplan): a move or a removal draws the parts from that place on again. The page's own fields are in every part's (some kinds show the course's facts; "Foto bak" falls back on the top's photo): a change under "Hele siden" draws every part, as before. The build is in it so a part drawn before an update of the site is drawn again after it |
+| The fingerprints travel in headers (`Klipperommet-Avtrykk` out, `Klipperommet-Har` back), not in the page or the draft | The page drawn must stay exactly its hidden page (E1's check), and the draft sent must stay the content file byte for byte (E3's check) |
+| `draw.ts` puts the kept parts back and hands the room the whole page; `room.ts` and `swap.ts` are unchanged | E3's promise: either way out of the time limit changes only `draw.ts` and the drawing address. All the room's checks now run on pages put together this way. Two small changes beyond those two: `kept` passed down to `Parts.astro`, and the line below |
+| What lies over and under a Spraytekst is worked out in one place, `lyingOn` in `deler.ts`, used by `Parts.astro` and by the fingerprint | A second copy could drift, and the room would keep a Spraytekst in its old colours |
+| In a page put together, each script once; a script whose part went is put back at the end of the course page | A kind's script comes with the first part of its kind drawn: hide that part, and the others of its kind are kept without it. Written into a new frame (another page and back), they would never start |
+| A drawing Cloudflare turns away (503) is asked for again after 1 and then 3 seconds, unless a newer draft is waiting | Over the limit, Cloudflare refuses now and then, not each time (E1: 41 of the last 100). A newer draft holds the same change |
+| The check for starting words (`startingWords` in `deler.ts`) folds the 19 starting phrases once, not at every comparison | Measured: once the parts were left out, reading the draft was most of a drawing's time (40 Dagsplan parts took 10 ms just to read, in Node; now 0.8). The same answers (`npm test`), and the public pages are byte for byte the same |
+
+**Measured: what visitors get** (2026-12-03). `node checks/uendret.ts main`: 456 of 458 files byte for byte the same. The other two are the room's own script, under a new name as its content changed.
+
+**Measured: the time** (2026-12-03, on the Mac, the whole request, median; a request that draws nothing takes 2.4 ms). A course page with the catalogue's 74 parts: drawn whole 12.9 ms, one part changed 5.0 ms (before the starting words were folded once: 18.5 and 9.1). The real course page whole: 3.1 ms. The catalogue page whole: 11.9 ms (was 15.7). Not yet measured on Cloudflare. Set against E1's Cloudflare numbers for the same drawings, one part of the 74-part page would take about 6–7 ms there, and one part of a real course page about 3.
+
+**New checks** (`checks/rommet.spec.ts`): a change draws only the parts it reaches; after each kind of change (typing, a Spraytekst added and moved, the background over it, a Dagsplan added and moved, a part hidden, the page's colour and name, a part removed and Angre, a template tried and given up), the page in the frame is the page drawn whole; a page put together runs on its own in a new frame; a refused drawing is asked for again. Each of the middle two was run once with a deliberate mistake (what lies over a Spraytekst left out of its fingerprint; the lost scripts not put back) and failed, as it should.
+
 ## 2026-12-03: Løpebånd moves again; every animation name belongs to one file
 
 Found in Christopher's S23 check of Klipperommet E2, 2026-12-03 (the band stood still on the catalogue page, also on the live site). His go; built by Claude on the branch `lopebaand`.

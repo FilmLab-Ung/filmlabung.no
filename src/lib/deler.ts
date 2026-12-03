@@ -452,6 +452,17 @@ export const fonts = (parts: Part[]) => new Set<FontVar>(parts.flatMap((p): Font
 // Does the page need the spray paint (SprayFilter.astro)? Spraytekst, and Tittelkort's look Sprayet.
 export const sprayed = (parts: Part[]) => parts.some(p => p.kind === 'spray' || p.kind === 'title' && p.look === 'spray');
 
+// Spraytekst takes the colours of what lies under it (Spray.astro): the part above it and the part below it, past any other
+// Spraytekst. Light: white or the page's colour. The first screen above and the footer below are dark. parts: as the page shows them.
+export function lyingOn(parts: Part[], i: number) {
+  const light = (step: 1 | -1) => {
+    let j = i + step;
+    while (parts[j]?.kind === 'spray') j += step;
+    return parts[j]?.view.bg === 'white' || parts[j]?.view.bg === 'colour' ? 'light' as const : 'dark' as const;
+  };
+  return { over: light(-1), under: light(1) };
+}
+
 // Fakta: the facts the page already knows, in its three looks. Typed once, in the course form (src/lib/kurs.ts); the page
 // between courses knows fewer (no dates, time or seats).
 export interface PageFacts { name: string; short: string; time: string; place: { name: string }; age: string; price: string; seats: number; days: number }

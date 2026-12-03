@@ -5,7 +5,9 @@
 // - a change swaps only the part it is in: every other part stays the very same element, and a film playing in one plays on;
 // - nothing is drawn while she types, and never more than one drawing at a time;
 // - the parts (module E4): added, hidden, moved, removed, a template tried and taken, with Angre and Gjør om, the draft kept in the
-//   browser and the warning when the page was saved elsewhere since; and the file is the file again once nothing is left changed.
+//   browser and the warning when the page was saved elsewhere since; and the file is the file again once nothing is left changed;
+// - one part at a time: a change draws only the parts it reaches, and the page put together from the parts kept is the page drawn
+//   whole, runs on its own in a new frame, and is asked for again if Cloudflare turns it away.
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -520,4 +522,170 @@ test('without the browser keeping anything, the room works all the same', async 
   await press(page, '#angre');
   expect(sent.at(-1)).toBe(KURS);
   expect(errors).toEqual([]);
+});
+
+// One part at a time (draw.ts): the room says which parts it has, by their fingerprints; the server leaves those out, and the room
+// puts them back from the page drawn before. What the room is handed must be the page drawn whole, and run as it.
+// The next drawing the room asks for, as an action brings it about: the fingerprints it said it has, and the answer's parts, each
+// either drawn or left out (its fingerprint)
+async function next(page: Page, act: () => Promise<unknown>) {
+  const [answer] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && r.url().startsWith(ROOM)), act()]);
+  const html = await answer.text();
+  return {
+    had: (await answer.request().headerValue('Klipperommet-Har'))?.split(' ') ?? [],
+    prints: answer.headers()['klipperommet-avtrykk'].split(' '),
+    parts: [...html.matchAll(/<template data-behold="(\w+)"|<(?:section|div) class="s[ "]/g)].map(m => m[1] ?? 'drawn'),
+  };
+}
+// A choice in the panel, by its words
+const chip = (page: Page, words: string) => page.locator('#panel .chip', { hasText: new RegExp(`^${words}$`) }).click();
+// Another page in the room, without loading the room again
+const side = async (page: Page, name: string) => {
+  await page.locator('#side label', { hasText: name }).click();
+  await settled(page);
+};
+
+test('a change draws only the parts it reaches: the room says which it has, and the server leaves those out', async ({ page }) => {
+  const first = await next(page, () => page.goto(ROOM));
+  expect(first.had, 'the first drawing of a page is whole').toEqual([]);
+  expect(first.parts).toEqual(['drawn', 'drawn', 'drawn', 'drawn']);
+  await settled(page);
+
+  await part(page, 2);
+  const typed = await next(page, () => field(page, ['sections', 1, 'title']).fill('Dette får du'));
+  expect(typed.had).toEqual(first.prints);
+  expect(typed.prints.filter((p, i) => p !== first.prints[i]), 'one part changed').toHaveLength(1);
+  expect(typed.parts).toEqual([first.prints[0], 'drawn', first.prints[2], first.prints[3]]);
+  await expect(page.frameLocator('#siden').locator('.course > .s').nth(1).locator('h2')).toHaveText('Dette får du');
+  await settled(page);
+
+  // The course's name is the whole page's: some parts show it, so every part is drawn again
+  await page.locator('#hele').click();
+  const named = await next(page, () => field(page, ['course', 'name']).fill('Sommerkurs'));
+  expect(named.had).toEqual(typed.prints);
+  expect(named.parts).toEqual(['drawn', 'drawn', 'drawn', 'drawn']);
+});
+
+// The page in a frame, or a page drawn whole as the room shows it, without what the room adds of its own: the scripts (taken out of
+// the drawings in the check below), the marks and their stylesheet, the hidden parts' bands, and the strip
+const asDrawn = (doc: Document) => {
+  const copy = doc.cloneNode(true) as Document;
+  copy.querySelectorAll('script, .km-merke, .km-skjult, .course > .strip').forEach(el => el.remove());
+  copy.querySelectorAll('.km-valgt').forEach(el => el.classList.remove('km-valgt'));
+  return { title: copy.title, head: [...copy.head.querySelectorAll('link, style')].map(el => el.outerHTML),
+    main: [...copy.querySelectorAll('main > :not(.course), .course > *')].map(el => el.outerHTML) };   // element by element, as swap.ts
+};
+
+test('put together part by part, the page in the frame is the page drawn whole, whatever the change', async ({ page }) => {
+  test.setTimeout(120_000);
+  // With every script doing nothing, the page in the frame stays exactly as drawn (the parts' scripts change their parts as they run).
+  // Not taken out: a page written into a frame with no script at all is loaded before the room listens for it, which a page never is.
+  await page.route(url => url.href.startsWith(ROOM) && url.pathname !== '/klipperommet/', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '<script type="module">;</script>') });
+  });
+  const sent = posted(page);
+  await open(page);
+  const same = async (what: string) => {
+    await settled(page);
+    const f = await frame(page);
+    const html = await (await page.request.post(`${ROOM}kurset/`, { headers: { 'Content-Type': 'application/json' }, data: sent.at(-1)! })).text();
+    const whole = await (await page.evaluateHandle(html => new DOMParser().parseFromString(html, 'text/html'), html)).evaluate(asDrawn);
+    const framed = await (await f.evaluateHandle(() => document)).evaluate(asDrawn);
+    expect(framed.main, what).toEqual(whole.main);
+    expect(framed.title, what).toBe(whole.title);
+    expect(whole.head.filter(el => !framed.head.includes(el)), `${what}: the head has all it needs`).toEqual([]);
+  };
+  const add = async (kind: string) => {
+    await page.locator('#delene').click();
+    await page.locator('#panel [data-view="add"]').click();
+    await page.locator(`#panel [data-ny="${kind}"]`).click();
+  };
+  // Up one place each, from the list ("Delene" opens it, and closes it when pressed again)
+  const up = async (...ns: number[]) => {
+    await page.locator('#delene').click();
+    for (const n of ns) await page.locator(`#panel [data-move="${n} -1"]`).click();
+  };
+
+  await same('opened');
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await same('a headline typed');
+  await add('spray spray');
+  await same('a Spraytekst added at the end');
+  await up(5, 4, 3);
+  await same('the Spraytekst moved up to lie between parts 1 and 2');
+  await part(page, 1);
+  await chip(page, 'Hvit');
+  await same('the background over the Spraytekst made white');
+  await add('programme call');
+  await same('a Dagsplan added (its number is in its id)');
+  await up(6);
+  await same('the Dagsplan moved up');
+  await expect(page.frameLocator('#siden').locator('.course > .s [id^="dagsplan-5"]').first()).toBeAttached();
+  await part(page, 3);
+  await chip(page, 'Skjult');
+  await same('a part hidden');
+  await page.locator('#hele').click();
+  await chip(page, 'Isblå');
+  await field(page, ['course', 'name']).fill('Sommerkurs');
+  await same("the page's colour and the course's name");
+  await part(page, 1);
+  await page.locator('#panel [data-fjern]').click();
+  await same('the first part removed');
+  await press(page, '#angre');
+  await same('Angre');
+  await page.locator('#delene').click();
+  await page.locator('#panel [data-view="maler"]').click();
+  await page.locator('#panel [data-mal="ferieuke"]').click();
+  await same('a template tried');
+  await press(page, '#panel .panel-h [data-view="maler"]');
+  await same('the template given up');
+});
+
+test('a page put together from parts kept also runs on its own, in a new frame: every script there, once', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await open(page);
+  // Part 1 hidden: the parts after it are kept, and the scripts that came with part 1 (Section's, Tekst's) are not in the answer
+  await part(page, 1);
+  await chip(page, 'Skjult');
+  await settled(page);
+  // Away and back: a new frame, with the page put together from the parts kept, written into it whole
+  await side(page, 'Mellom kursene');
+  const back = await next(page, () => page.locator('#side label', { hasText: 'Kurset' }).click());
+  expect(back.parts, 'every part kept').toEqual(back.prints);
+  await settled(page);
+  const f = await frame(page);
+  expect(await f.evaluate(() => [...document.querySelectorAll('*')].filter(el => el.localName.includes('-') && !customElements.get(el.localName)).map(el => el.localName)),
+    'every part started').toEqual([]);
+  expect(await f.evaluate(() => {
+    const code = [...document.scripts].map(s => s.getAttribute('src') ?? s.textContent);
+    return code.filter((c, i) => code.indexOf(c) !== i).length;
+  }), 'no script twice').toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('a drawing Cloudflare turns away (over its time) is asked for again', async ({ page }) => {
+  await open(page);
+  let asked = 0, refuse = 1;
+  await page.route(`${ROOM}kurset/`, route => {
+    asked++;
+    return refuse-- > 0 ? route.fulfill({ status: 503 }) : route.continue();
+  });
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  expect(asked, 'turned away once, then drawn').toBe(2);
+  await expect(page.frameLocator('#siden').locator('.course > .s').first().locator('h2')).toHaveText('Lær å lage film');
+  await expect(page.locator('#status')).toHaveText('');
+
+  // Turned away each time: asked for twice more, then said
+  asked = 0;
+  refuse = 9;
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film sammen');
+  await expect(page.locator('#status')).toHaveText('Siden kunne ikke oppdateres. Endre noe for å prøve igjen.', { timeout: 10_000 });
+  expect(asked).toBe(3);
 });

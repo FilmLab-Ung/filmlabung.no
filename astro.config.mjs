@@ -24,7 +24,9 @@ export default defineConfig({
   image: { endpoint: { route: '/klipperommet/bilde' } },
   // No visitor sessions: nothing is stored, and the adapter would otherwise ask Cloudflare for storage to keep them in
   session: false,
-  vite: { plugins: [pagesYml] },
+  // BYGG names this build: Klipperommet's fingerprints hold it, so a part drawn before an update of the site is drawn again after it
+  // (src/pages/klipperommet/[side].astro). Only that file reads it.
+  vite: { plugins: [pagesYml], define: { 'import.meta.env.BYGG': JSON.stringify(Date.now().toString(36)) } },
   // The site's address. Link previews and each page's official address are built from it. Set to any other address
   // (a test copy), every page asks search engines to stay away (src/layouts/Base.astro).
   site: 'https://filmlabung.no',

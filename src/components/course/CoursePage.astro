@@ -16,8 +16,9 @@ import { file } from '../../lib/bilder';
 import { fonts, shownOn, sprayed } from '../../lib/deler';
 import type { Page } from '../../lib/kurs';
 
-interface Props { page: Page; strip?: string }   // strip: the words on the strip at the hidden address
-const { page, strip } = Astro.props, { top } = page;
+// strip: the words on the strip at the hidden address; kept: the parts Klipperommet's room already has, left out (parts/Parts.astro)
+interface Props { page: Page; strip?: string; kept?: ReadonlyMap<number, string> }
+const { page, strip, kept } = Astro.props, { top } = page;
 
 // The share card (the picture when the link is shared in a chat), 1200 × 630: the course's photo cut around its focus point, as
 // nearly as the cutting allows (nine positions); a flyer's top band, where its headline usually is. (A whole upright flyer
@@ -50,7 +51,7 @@ const extra = new Set([...(heading ? [heading] : []), ...fonts(parts)]);
       </section>
     )}
     {top.look === 'poster' ? <FilmPoster {page} /> : top.look === 'sign' ? <CinemaSign {page} /> : <FrameTop {page} />}
-    <Parts parts={page.sections.parts} {page} preview={!!strip} />
+    <Parts parts={page.sections.parts} {page} preview={!!strip} {kept} />
   </div>
   {(page.headings === 'spray' || sprayed(parts)) && <SprayFilter />}
 </Base>
