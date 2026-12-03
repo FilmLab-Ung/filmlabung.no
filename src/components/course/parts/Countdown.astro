@@ -11,15 +11,17 @@ interface Props { part: Extract<Part, { kind: 'countdown' }>; preview: boolean }
 const { part, preview } = Astro.props, { target } = part;
 const label = part.title.lines.join(' ') || target?.label;
 ---
-<div class="ned" data-look={part.look} data-at={target?.at}>
+<part-countdown class="ned" data-look={part.look} data-at={target?.at}>
   {label && <h2 class="lbl">{label}</h2>}
   {part.look === 'numbers'
     ? <p class="cd" data-left hidden><span><b data-d></b><span data-du>dager</span></span><span><b data-h></b><span data-hu>timer</span></span><span><b data-m></b>min</span></p>
     : <div class="leader" data-left hidden><i class="hand" aria-hidden="true"></i><b data-d></b><small data-du>dager igjen</small></div>}
   {target ? <p class="date">{target.date}</p> : preview && <p class="date">Ingen dato ennå</p>}
-</div>
+</part-countdown>
 
 <script>
+  // A custom element (README, "The parts' scripts"): <part-countdown> starts whenever its part appears on the page, and ends what it
+  // started when the part is removed.
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const words = (n: number, one: string, many: string) => n === 1 ? one : many;
   // What is left until the moment, or null once it has passed
@@ -38,21 +40,31 @@ const label = part.title.lines.join(' ') || target?.label;
     return l;
   };
   // Filmstart: 5, 4, 3, 2, 1 under the turning hand, 0.8 s each, then the days
-  const leader = (ned: HTMLElement) => {
+  const leader = (ned: HTMLElement, signal: AbortSignal) => {
     const box = ned.querySelector<HTMLElement>('.leader')!, n = box.querySelector('b')!;
     let k = 5;
     box.classList.add('run'); n.textContent = String(k);
     const t = setInterval(() => { if (--k > 0) n.textContent = String(k); else { clearInterval(t); box.classList.remove('run'); show(ned); } }, 800);
+    signal.addEventListener('abort', () => { clearInterval(t); box.classList.remove('run'); });
   };
-  const neds = [...document.querySelectorAll<HTMLElement>('.ned[data-at]')];
-  neds.forEach(show);
-  setInterval(() => neds.forEach(show), 30000);
-  if (!still) {
-    const seen = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) { seen.unobserve(e.target); if (show(e.target as HTMLElement)) leader(e.target as HTMLElement); }
-    }, { threshold: .4 });
-    neds.filter(ned => ned.dataset.look === 'leader').forEach(ned => seen.observe(ned));
+  class Countdown extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      if (!this.dataset.at) return;
+      const { signal } = this.#off = new AbortController();
+      show(this);
+      const t = setInterval(() => show(this), 30000);
+      signal.addEventListener('abort', () => clearInterval(t));
+      if (still || this.dataset.look !== 'leader') return;
+      const seen = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && !signal.aborted) { seen.disconnect(); if (show(this)) leader(this, signal); }
+      }, { threshold: .4 });
+      seen.observe(this);
+      signal.addEventListener('abort', () => seen.disconnect());
+    }
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-countdown', Countdown);
 </script>
 
 <style>

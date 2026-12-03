@@ -9,7 +9,7 @@ interface Props { people: Person[]; credits: { small: string; big: string } }
 const { people, credits } = Astro.props;
 const lines = people.length + (credits.big ? 1 : 0);
 ---
-<div class="roll" style={`--dur: ${8 + lines * 3}s`}>
+<part-credits class="roll" style={`--dur: ${8 + lines * 3}s`}>
   <div class="track">
     {people.map(p => <p><small>{p.job}</small><b>{p.name}</b>{p.unfinished && <span class="wait">Vises ikke ennå</span>}</p>)}
     {credits.big && <p class="end"><small>{credits.small}</small><b>{credits.big}</b></p>}
@@ -17,28 +17,38 @@ const lines = people.length + (credits.big ? 1 : 0);
   <button class="ctl" type="button" data-roll-pause aria-label="Stopp rulleteksten" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
   </button>
-</div>
+</part-credits>
 
 <script>
+  // A custom element (README, "The parts' scripts"): <part-credits> starts whenever its part appears on the page, and ends what it
+  // started when the part is removed.
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seen = new IntersectionObserver(entries => { for (const e of entries) e.target.classList.toggle('away', !e.isIntersecting); });
-    for (const roll of document.querySelectorAll<HTMLElement>('.roll')) {
-      const button = roll.querySelector<HTMLButtonElement>('[data-roll-pause]')!;
-      roll.classList.add('rolls', 'away');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  class Credits extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      if (still) return;
+      const { signal } = this.#off = new AbortController();
+      const button = this.querySelector<HTMLButtonElement>('[data-roll-pause]')!;
+      this.classList.add('rolls', 'away');
       button.hidden = false;
       button.addEventListener('click', () => {
-        const stopped = roll.classList.toggle('stopped');
+        const stopped = this.classList.toggle('stopped');
         button.setAttribute('aria-label', `${stopped ? 'Start' : 'Stopp'} rulleteksten`);
         button.innerHTML = stopped ? PLAY : PAUSE;
-      });
-      seen.observe(roll);
+      }, { signal });
+      const seen = new IntersectionObserver(([e]) => this.classList.toggle('away', !e.isIntersecting));
+      seen.observe(this);
+      signal.addEventListener('abort', () => seen.disconnect());
     }
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-credits', Credits);
 </script>
 
 <style>
+  part-credits { display: block; }
   .roll { position: relative; }
   .track { display: grid; gap: 34px; text-align: center; }
   .track p { display: grid; gap: 4px; justify-items: center; }

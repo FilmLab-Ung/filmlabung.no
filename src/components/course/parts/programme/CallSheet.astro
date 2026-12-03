@@ -15,7 +15,7 @@ let sc = 0;
 const scenes = days.map(d => d.scenes.map(s => ({ ...s, no: ++sc })));
 const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
 ---
-<div class="call" data-call>
+<part-call-sheet class="call">
   {days.map((d, i) => {
     const info = ([['Sted', place], ['Tid', d.time || page.time], ['Telefon', site.phone], ['E-post', site.email]] as const).filter(([, v]) => v);
     return (
@@ -57,27 +57,36 @@ const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
       </div>
     );
   })}
-</div>
+</part-call-sheet>
 
 <script>
   // One day at a time: the buttons choose which; the button pressed keeps the keyboard's place on the new day
-  for (const call of document.querySelectorAll<HTMLElement>('[data-call]')) {
-    const days = [...call.querySelectorAll<HTMLElement>('.cs-day')];
-    if (days.length < 2) continue;
-    const show = (j: number) => days.forEach((d, k) => { d.hidden = k !== j; });
-    for (const pick of call.querySelectorAll<HTMLElement>('.cs-pick')) pick.hidden = false;
-    call.addEventListener('click', e => {
-      const b = e.target instanceof Element && e.target.closest<HTMLElement>('[data-go]');
-      if (!b) return;
-      show(Number(b.dataset.go));
-      days[Number(b.dataset.go)].querySelector<HTMLElement>(`[data-go="${b.dataset.go}"]`)?.focus();
-    });
-    show(0);
+  // A custom element (README, "The parts' scripts"): <part-call-sheet> starts whenever its part appears on the page, and ends what it
+  // started when the part is removed.
+  class CallSheet extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      const days = [...this.querySelectorAll<HTMLElement>('.cs-day')];
+      if (days.length < 2) return;
+      const show = (j: number) => days.forEach((d, k) => { d.hidden = k !== j; });
+      for (const pick of this.querySelectorAll<HTMLElement>('.cs-pick')) pick.hidden = false;
+      this.#off = new AbortController();
+      this.addEventListener('click', e => {
+        const b = e.target instanceof Element && e.target.closest<HTMLElement>('[data-go]');
+        if (!b) return;
+        show(Number(b.dataset.go));
+        days[Number(b.dataset.go)].querySelector<HTMLElement>(`[data-go="${b.dataset.go}"]`)?.focus();
+      }, { signal: this.#off.signal });
+      show(0);
+    }
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-call-sheet', CallSheet);
 </script>
 
 <style>
   /* Paper, a typewriter, black ink: the same on every background, like the real sheet */
+  part-call-sheet { display: block; }
   .call { max-width: 46rem; margin-inline: auto; background: #F5F2EA; color: #161616; font: 400 .875rem/1.4 var(--type); box-shadow: 0 16px 36px -10px rgb(0 0 0 / .6); }
   .call :focus-visible { outline-color: #161616; }
   .cs-day + .cs-day { border-top: 6px solid #161616; }   /* without scripts, the days one under the other */

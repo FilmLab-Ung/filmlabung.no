@@ -26,7 +26,7 @@ const wave = (seed: number) => {
 };
 const high = (d: Day) => d.plan.find(p => p.mark === 'high')?.what;
 ---
-<div class="tl" style={`--days: ${days.length}`} data-tl>
+<part-timeline class="tl" style={`--days: ${days.length}`}>
   <div class="tl-bar"><span><b>{page.name}</b>{week && ` · uke ${week}`}</span><span class="tc" aria-hidden="true">01:00:00:00</span></div>
   <div class="tl-rows">
     <div class="tl-ruler" aria-hidden="true"><span></span>{days.map(d => <span>{d.when.wd} {d.when.n}{high(d) && <em>{high(d)}</em>}</span>)}</div>
@@ -42,7 +42,7 @@ const high = (d: Day) => d.plan.find(p => p.mark === 'high')?.what;
     <div class="tl-row" aria-hidden="true"><span class="tl-lab">A1</span>{days.map((_, i) => <span class="tl-aud"><svg viewBox="0 0 60 20" preserveAspectRatio="none" set:html={wave(i * 7 + 3)} /></span>)}</div>
     <div class="tl-head" aria-hidden="true"></div>
   </div>
-</div>
+</part-timeline>
 <div class="tl-info" aria-live="polite">
   {days.map((d, i) => (
     <div class="tl-day">
@@ -57,28 +57,37 @@ const high = (d: Day) => d.plan.find(p => p.mark === 'high')?.what;
 
 <script>
   // A clip chooses the day: the playhead moves to it, the timecode follows, and its plan shows under the timeline
+  // A custom element (README, "The parts' scripts"): <part-timeline> starts whenever its part appears on the page, and ends what it
+  // started when the part is removed.
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const sweep = new IntersectionObserver(entries => {
-    for (const e of entries) if (e.isIntersecting) { e.target.querySelector('.tl-head')!.classList.add('sweep'); sweep.unobserve(e.target); }
-  }, { threshold: .5 });
-  for (const tl of document.querySelectorAll<HTMLElement>('[data-tl]')) {
-    const info = [...tl.nextElementSibling!.querySelectorAll<HTMLElement>('.tl-day')], clips = [...tl.querySelectorAll<HTMLElement>('[data-go]')];
-    const head = tl.querySelector<HTMLElement>('.tl-head')!, tc = tl.querySelector('.tc')!;
-    const show = (j: number) => {
-      clips.forEach((c, k) => c.setAttribute('aria-pressed', String(k === j)));
-      info.forEach((d, k) => { d.hidden = k !== j; });
-      head.classList.remove('sweep');
-      head.style.setProperty('--p', String(j / clips.length));
-      tc.textContent = `${String(j + 1).padStart(2, '0')}:00:00:00`;
-    };
-    for (const c of clips) c.addEventListener('click', () => show(Number(c.dataset.go)));
-    head.addEventListener('animationend', () => head.classList.remove('sweep'));
-    show(0);
-    if (!still) sweep.observe(tl);
+  class Timeline extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      const { signal } = this.#off = new AbortController();
+      const info = [...this.nextElementSibling!.querySelectorAll<HTMLElement>('.tl-day')], clips = [...this.querySelectorAll<HTMLElement>('[data-go]')];
+      const head = this.querySelector<HTMLElement>('.tl-head')!, tc = this.querySelector('.tc')!;
+      const show = (j: number) => {
+        clips.forEach((c, k) => c.setAttribute('aria-pressed', String(k === j)));
+        info.forEach((d, k) => { d.hidden = k !== j; });
+        head.classList.remove('sweep');
+        head.style.setProperty('--p', String(j / clips.length));
+        tc.textContent = `${String(j + 1).padStart(2, '0')}:00:00:00`;
+      };
+      for (const c of clips) c.addEventListener('click', () => show(Number(c.dataset.go)), { signal });
+      head.addEventListener('animationend', () => head.classList.remove('sweep'), { signal });
+      show(0);
+      if (still) return;
+      const sweep = new IntersectionObserver(([e]) => { if (e.isIntersecting) { head.classList.add('sweep'); sweep.disconnect(); } }, { threshold: .5 });
+      sweep.observe(this);
+      signal.addEventListener('abort', () => sweep.disconnect());
+    }
+    disconnectedCallback() { this.#off!.abort(); }
   }
+  customElements.define('part-timeline', Timeline);
 </script>
 
 <style>
+  part-timeline { display: block; }
   .tl { --lab: 30px; border: 1px solid #34363B; border-radius: 8px; background: #1E1F22; color: #C9CCD4; font: 500 .75rem/1 var(--body); overflow: hidden; }
   .tl :focus-visible { outline-color: #fff; outline-offset: -3px; }
   .tl-bar { display: flex; justify-content: space-between; gap: 12px; padding: 9px 10px; border-bottom: 1px solid #34363B; font-variant-numeric: tabular-nums; }
