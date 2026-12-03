@@ -29,9 +29,9 @@ export default defineConfig({
   // (a test copy), every page asks search engines to stay away (src/layouts/Base.astro).
   site: 'https://filmlabung.no',
   // The list of pages for search engines (sitemap-index.xml), written at every build, so a new page is listed by itself.
-  // Left out: the two pages shown after the short form is sent, the course page's hidden pages, and the sign-up form and the pages
-  // after it, which have no place in search results.
-  integrations: [sitemap({ filter: page => !/\/neste-kurs\/(takk|ikke-sendt)\/$|\/kurs\/(forhandsvisning|pamelding)\//.test(page) })],
+  // Left out: the two pages shown after the short form is sent, the course page's hidden pages, the sign-up form and the pages
+  // after it, which have no place in search results, and Klipperommet, the editor (drawn on request, so the list would name it).
+  integrations: [sitemap({ filter: page => !/\/neste-kurs\/(takk|ikke-sendt)\/$|\/kurs\/(forhandsvisning|pamelding)\/|\/klipperommet\//.test(page) })],
   // The others belong to the course page: its other heading styles (spray, typewriter) and the looks of its parts that need a font
   // of their own (Spraytekst, Sjablong, Castingbilder, Dagsplan, Manus, Hva du får prøve, VHS). A page loads only the ones it uses (src/components/course/CoursePage.astro).
   fonts: [

@@ -37,6 +37,10 @@ test('Klipperommet is "not found" unless switched on', async ({ request }) => {
   }
 });
 
+test('Klipperommet is in no list of pages for search engines', () => {
+  for (const file of readdirSync(dist).filter(f => /^sitemap.*\.xml$/.test(f))) expect(readFileSync(`${dist}/${file}`, 'utf8'), file).not.toContain('klipperommet');
+});
+
 for (const { side, draft, hidden } of PAGES) test(`${side}: a draft drawn on request is its hidden page`, async ({ browser, request }) => {
   test.setTimeout(90_000);   // the catalogue page has some 3,000 elements to compare, twice
   const drawn = await draw(side, readFileSync(draft));
