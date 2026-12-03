@@ -4,12 +4,13 @@
 //   /skjema/pamelding   the sign-up form for a course, /kurs/pamelding/ (README, "The sign-up form")
 //   /varsel             a notice from GitHub when a check stops a save made in the editing tool (README, "The notice")
 // And two that send nothing: /video/… answers with the part of a film a browser asks for, so a film can be jumped forward in
-// (README, "The films"); /klipperommet… is the on-page editor, drawn by Astro on request, and "not found" while it is
-// switched off (README, "Klipperommet").
+// (README, "The films"); /klipperommet… is the on-page editor, drawn by Astro on request, behind its door, and "not found" while
+// it is switched off (README, "Klipperommet").
 // Any other address goes on to the built pages, which answer with the "not found" page.
 import { readForm, emailFor } from '../src/lib/skjema.ts';
 import { readSignup, emailFor as signupEmail } from '../src/lib/pamelding.ts';
 import { readReport, noticeFor } from '../src/lib/varsel.ts';
+import { who } from '../src/lib/tilgang.ts';
 
 type Email = ReturnType<typeof emailFor> | ReturnType<typeof signupEmail> | ReturnType<typeof noticeFor>;
 
@@ -27,7 +28,12 @@ interface Env {
   EPOST: { send(message: Email): Promise<unknown> };                           // e-mail, held to our senders and to post@
   GRENSE: { limit(options: { key: string }): Promise<{ success: boolean }> };  // how often one visitor may send the form
   VARSEL_NOKKEL?: string;   // the key GitHub must show to send a notice: a secret in Cloudflare and on GitHub, never in the code
-  KLIPPEROMMET?: string;    // "on" switches the editor on; anything else, or nothing (the standard), leaves it off
+  // Klipperommet (README, "Klipperommet"). The switch: "on" switches the editor on, behind its door; "local" opens it without a door
+  // and without saving, only where there is no list of editors (the Mac); anything else, or nothing (the standard), leaves it off.
+  KLIPPEROMMET?: string;
+  ACCESS_TEAM?: string;     // the door: our team at Cloudflare Access and its application's AUD tag (wrangler.jsonc),
+  ACCESS_AUD?: string;
+  REDAKTORER?: string;      // and who may come in, by address, with the name a save is signed with (a secret)
 }
 interface Context { waitUntil(promise: Promise<unknown>): void }   // what Cloudflare hands each request besides (for Astro)
 
@@ -43,12 +49,20 @@ export default {
 };
 
 // Klipperommet, the on-page editor (src/pages/klipperommet/): Astro draws it on request, handed only this address. Off unless the
-// KLIPPEROMMET setting is "on": until then the whole address, with or without the slash, is the "not found" page, as any address
-// with no page. One exception, on the Mac only: `npm run dev` builds nothing, so every page's photos come through the editor's
-// photo address there (astro.config.mjs), which stays open.
+// KLIPPEROMMET setting says otherwise: until then the whole address, with or without the slash, is the "not found" page, as any
+// address with no page. "on": every request must come through the door, Cloudflare Access, whose token is checked here again
+// (src/lib/tilgang.ts), so a mistake in Access's settings can't open it. "local": the copy on the Mac, with no door, which saves
+// nothing (src/pages/klipperommet/lagre.ts). It opens only where there is no list of editors (REDAKTORER): never on Cloudflare,
+// where "on" needs one. (The copy on the Mac can't be told by its address: it hands this code every request as for filmlabung.no.)
+// One exception, on the Mac only: `npm run dev` builds nothing, so every page's photos come through the editor's photo address
+// there (astro.config.mjs), which stays open.
 async function editor(request: Request, env: Env, ctx: Context): Promise<Response> {
-  const on = env.KLIPPEROMMET === 'on' || (import.meta.env.DEV && new URL(request.url).pathname === '/klipperommet/bilde');
-  return on ? astro(request, env, ctx) : site(new Request(new URL('/finnes-ikke/', request.url)), env, ctx);
+  if (import.meta.env.DEV && new URL(request.url).pathname === '/klipperommet/bilde') return astro(request, env, ctx);
+  if (env.KLIPPEROMMET === 'local' && !env.REDAKTORER) return astro(request, env, ctx);
+  if (env.KLIPPEROMMET !== 'on') return site(new Request(new URL('/finnes-ikke/', request.url)), env, ctx);
+  const door = { team: env.ACCESS_TEAM, aud: env.ACCESS_AUD, editors: env.REDAKTORER };
+  if (await who(request.headers.get('Cf-Access-Jwt-Assertion'), door)) return astro(request, env, ctx);
+  return new Response('Ingen tilgang til Klipperommet.', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 // The built pages and files. In `npm run dev` nothing is built: there Astro draws every page on request, with its photos and the

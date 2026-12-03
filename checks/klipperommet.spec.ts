@@ -1,19 +1,23 @@
-// Klipperommet, the on-page editor (README, "Klipperommet"): its engine. The server draws a course page from a draft
-// (src/pages/klipperommet/[side].astro), and the whole address is "not found" unless the KLIPPEROMMET setting is on (worker/index.ts).
-// The usual test copy has it off, as on Cloudflare; a second copy of the same built site has it on (playwright.config.ts).
-// The promise checked here: a draft drawn on request looks exactly as its hidden page under /kurs/forhandsvisning/ does once saved,
-// photos aside (the editor shows them as their original files; the built pages make them smaller).
+// Klipperommet, the on-page editor (README, "Klipperommet"): its engine and its door. The server draws a course page from a draft
+// (src/pages/klipperommet/[side].astro); the whole address is "not found" unless the KLIPPEROMMET setting says otherwise, and switched
+// on it lets nobody in without Access's token (worker/index.ts). The usual test copy has it off, as on Cloudflare; a second copy of
+// the same built site has it as on the Mac ("local"), a third switched on, behind a door made up for the checks (playwright.config.ts).
+// The promises checked here: a draft drawn on request looks exactly as its hidden page under /kurs/forhandsvisning/ does once saved,
+// photos aside (the editor shows them as their original files; the built pages make them smaller); and the door and the switch
+// refuse what they should. Who Access lets in, and what a save must pass: src/lib/tilgang.test.ts and lagring.test.ts.
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dist } from './pages';
 
-const ON = 'http://localhost:4398';
+const ON = 'http://localhost:4398', DOOR = 'http://localhost:4397';
 const PAGES = [   // each page the editor draws, the content file its draft is a copy of, and its hidden page
   { side: 'kurset', draft: 'src/data/kurs.json', hidden: '/kurs/forhandsvisning/kurset/' },
   { side: 'mellom-kursene', draft: 'src/data/mellom-kursene.json', hidden: '/kurs/forhandsvisning/mellom-kursene/' },
   { side: 'alle-delene', draft: 'src/data/katalog.json', hidden: '/kurs/forhandsvisning/alle-delene/' },
 ];
 const json = { 'Content-Type': 'application/json' };
+// Every address of Klipperommet's: the room (with and without the slash), its drawings, Lagre and the checks after it
+const EVERY = ['/klipperommet', '/klipperommet/', '/klipperommet/kurset/', '/klipperommet/alle-delene/', '/klipperommet/lagre', `/klipperommet/sjekk?lagring=${'d'.repeat(40)}`];
 const draw = (side: string, draft: string | Buffer) => fetch(`${ON}/klipperommet/${side}/`, { method: 'POST', headers: json, body: draft });
 
 // A photo by its file, however it is asked for: made smaller at build ("/_astro/plakat_0521.V5pUf5d4_Z1abc.avif") or the original
@@ -29,12 +33,35 @@ test('Klipperommet is "not found" unless switched on', async ({ request }) => {
   const notFound = await (await request.get('/finnes-ikke/')).text();
   const photo = readdirSync(`${dist}/_astro`).find(f => /^plakat_0521\.[\w-]{8}\.jpg$/.test(f));
   expect(photo, 'an original photo to ask for').toBeTruthy();
-  for (const path of ['/klipperommet', '/klipperommet/', '/klipperommet/kurset/', '/klipperommet/alle-delene/', `/klipperommet/bilde?href=%2F_astro%2F${photo}`]) {
+  for (const path of [...EVERY, `/klipperommet/bilde?href=%2F_astro%2F${photo}`]) {
     for (const answer of [await request.get(path), await request.post(path, { headers: json, data: readFileSync('src/data/kurs.json') })]) {
       expect(answer.status(), path).toBe(404);
       expect(await answer.text(), path).toBe(notFound);
     }
   }
+});
+
+test('switched on, Klipperommet lets nobody in without Access\'s token, nor with one Access did not sign', async () => {
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const claims = { aud: ['sjekk'], iss: 'https://filmlabung-sjekk.cloudflareaccess.com', email: 'sjekk@example.com', exp: Date.now() / 1000 + 3600 };
+  const forged = [`${part({ alg: 'none' })}.${part(claims)}.`, `${part({ alg: 'HS256', kid: 'x' })}.${part(claims)}.c2lnbmVk`, 'ikke-et-token'];
+  for (const path of [...EVERY, '/klipperommet/bilde?href=%2Ffavicon-192.png']) {
+    for (const token of [undefined, ...forged]) {
+      const headers = { ...json, Origin: DOOR, ...token && { 'Cf-Access-Jwt-Assertion': token } };
+      for (const answer of [await fetch(`${DOOR}${path}`, { headers }), await fetch(`${DOOR}${path}`, { method: 'POST', headers, body: readFileSync('src/data/kurs.json') })]) {
+        expect(answer.status, `${path} ${token ?? 'without a token'}`).toBe(403);
+        expect(await answer.text()).toBe('Ingen tilgang til Klipperommet.');
+      }
+    }
+  }
+});
+
+test('the copy on the Mac ("local") saves nothing, and follows no checks', async () => {
+  const save = await fetch(`${ON}/klipperommet/lagre`, { method: 'POST', headers: { ...json, Origin: ON },
+    body: JSON.stringify({ side: 'kurset', text: readFileSync('src/data/kurs.json', 'utf8'), base: 'b'.repeat(40) }) });
+  expect(save.status).toBe(403);
+  expect((await save.json()).melding).toBe('Dette er en prøve på denne maskinen: herfra lagres ingenting.');
+  expect((await fetch(`${ON}/klipperommet/sjekk?lagring=${'d'.repeat(40)}`)).status).toBe(403);
 });
 
 test('Klipperommet is in no list of pages for search engines', () => {

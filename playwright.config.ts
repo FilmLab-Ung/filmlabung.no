@@ -13,10 +13,13 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'test-results/sjekk.json' }]],
   use: { baseURL: address, channel: 'chrome' },
   // The notice's key here is only for the checks (checks/varsel.spec.ts); the real one is a secret on Cloudflare and GitHub.
-  // A second copy of the same site has Klipperommet switched on, for its own check (checks/klipperommet.spec.ts); the first has
-  // it as on Cloudflare: off, its standard.
+  // Klipperommet (checks/klipperommet.spec.ts, rommet.spec.ts) in three copies of the same site: the first has it as on Cloudflare
+  // before it is switched on, off; the second as on the Mac, "local", open and saving nothing; the third switched on, behind its
+  // door, with a door made up for the checks (a team, an application and an editor that don't exist), which lets nobody in.
   webServer: [
     { command: 'npx wrangler dev --port 4399 --var VARSEL_NOKKEL:bare-for-sjekkene', url: address, reuseExistingServer: false },
-    { command: 'npx wrangler dev --port 4398 --var KLIPPEROMMET:on', url: 'http://localhost:4398', reuseExistingServer: false },
+    { command: 'npx wrangler dev --port 4398 --inspector-port 9228 --var KLIPPEROMMET:local', url: 'http://localhost:4398', reuseExistingServer: false },
+    { command: 'npx wrangler dev --port 4397 --inspector-port 9227 --var KLIPPEROMMET:on --var ACCESS_TEAM:filmlabung-sjekk --var ACCESS_AUD:sjekk'
+      + " --var 'REDAKTORER:Sjekk <sjekk@example.com>'", url: 'http://localhost:4397', reuseExistingServer: false },
   ],
 });
