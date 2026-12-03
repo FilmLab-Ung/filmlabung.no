@@ -9,8 +9,29 @@ import Films from '../components/Films.astro';
 import Who from '../components/Who.astro';
 import WhatsOn from '../components/WhatsOn.astro';
 import Supporters from '../components/Supporters.astro';
+import site from '../data/site.json';
+
+// Labels for search engines: who FilmLab Ung is, in schema.org's fixed format ("Organization"). Nobody sees them; Google's
+// Rich Results Test reads them. Built from site.json, so they always say what the footer says. On Hjem only, as Google suggests.
+const [street, town] = site.place.address.split(/,\s*/);
+const organisation = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: site.name,
+  url: new URL('/', Astro.site).href,
+  logo: new URL('/favicon-192.png', Astro.site).href,
+  description: site.about,
+  address: { '@type': 'PostalAddress', streetAddress: street, postalCode: site.place.postcode, addressLocality: town, addressCountry: 'NO' },
+  telephone: `+47 ${site.phone}`,
+  email: site.email,
+  sameAs: site.social.map(s => s.href),
+  iso6523Code: `0192:${site.orgnr}`,   // the organisation number in the international format Google lists (0192 = Brønnøysund)
+};
+// "<" written as <, so nothing typed in the editing tool can end the script early
+const labels = JSON.stringify(organisation).replace(/</g, '\\u003c');
 ---
 <Base>
+  <script slot="head" type="application/ld+json" set:html={labels} />
   <Poster />
   <TopFilm />
   <Studio />

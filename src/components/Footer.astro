@@ -40,6 +40,7 @@ const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube:
       <span><a class="lk" href={`tel:+47${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></span>
       <span><a class="lk" href={`mailto:${site.email}`}>{site.email}</a></span>
     </address>
+    {site.about && <p class="about">{site.about}</p>}
     <p class="legal">
       <span>© {site.name}</span>
       <a class="lk" href="/personvern/">Personvern</a>
@@ -62,6 +63,8 @@ const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube:
   .ring { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--quiet); border-radius: 50%; color: var(--white); transition: color .15s, border-color .15s; }
   .ring:hover { color: var(--orange); border-color: var(--orange); }
   .ring :global(svg) { width: 19px; height: 19px; fill: currentColor; }
+  /* What FilmLab Ung is, in one sentence ("about" in site.json): one full-width line above the legal line; on phones it wraps into even lines */
+  .about { grid-column: 1 / -1; color: var(--grey); font-size: .9375rem; line-height: 1.5; text-wrap: balance; }
   .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; border-top: 1px solid var(--line); padding-top: 14px; font-size: .8125rem; color: var(--grey); }
   .legal > * { padding-block: 6px; }   /* room for a finger */
   @media (min-width: 900px) { .grid { grid-template-columns: 1.1fr 1fr 1fr; column-gap: 40px; } }

@@ -2,6 +2,18 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-03: one sentence that says what FilmLab Ung is, and labels for search engines
+
+Christopher's go, 2026-12-03 (step 3 of the action plan in the Claude Doc "FilmLab Ung — SEO & AI Search Framework"). Built by Claude on the branch `sok-og-ai`.
+
+| Decision | Why |
+|---|---|
+| One sentence says what FilmLab Ung is: "FilmLab Ung er et gratis filmverksted for unge mellom 13 og 20 år på Kulturkammeret i Arendal." It is a field in the editing tool (`about` in `site.json`). The wording is Claude's draft | Search engines and AI tools lift a plain "what, for whom, where" sentence, and no page had one. "Filmverksted" is the word the national registry gives as the organisation's first activity |
+| The sentence stands on its own line at the bottom of the footer of every page, above the © line, not on Hjem's poster or above Om oss's screens. Christopher's choice, after seeing it under the logo (looked off-centre and untidy) and under the social icons | Robots read the whole page, so where it stands matters less than that it exists. The footer puts it on every page and leaves the designed first screens as they are; the poster's facts already say the same to people. Visible, not hidden: Google's rules count text hidden only for search engines as spam, and AI tools quote what is on the page |
+| Labels in schema.org's "Organization" format on Hjem: name, the sentence, address with postcode, phone, e-mail, logo, the four social profiles, the organisation number | They help Google tell FilmLab Ung apart from other "film labs" and tie the site to its profiles. They are not for AI citations: a 2026 study found adding such labels made no difference there. Hjem only, as Google suggests |
+| The postcode is a field in the form; the organisation number is in `site.json` but not in the form | The postcode moves with the address; the number never changes |
+| The logo in the labels is the square icon, `public/favicon-192.png` | Google wants a square image of at least 112 px, and it is the icon Google already shows for the site |
+
 ## 2026-12-03: Klipperommet draws one part at a time
 
 Christopher's choice (2026-12-03), over Workers Paid ($5 a month): the room has only the parts that changed drawn, so each drawing stays inside the free plan's 10 ms. Built by Claude on the branch `en-del-om-gangen`; the calls below are Claude's, made while building. How it works: README, "Time, and one part at a time".
