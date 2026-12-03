@@ -6,34 +6,48 @@
 // Visitors who ask their device to reduce motion get the still picture and can start the film themselves.
 // Without the script the button stays hidden and the still picture is what shows.
 // If the browser refuses to play a film by itself (an iPhone saving power, or a file it can't play), its box gets data-refused (used in TopFilm.astro).
+// The script is a custom element around the button (README, "The parts' scripts"): <loop-control> starts whenever the button appears
+// on a page, and stops the film and ends what it started when the button is removed.
 ---
-<button class="ctl toggle" type="button" hidden>
-  <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
-  <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>
-</button>
+<loop-control>
+  <button class="ctl toggle" type="button" hidden>
+    <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+    <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>
+  </button>
+</loop-control>
 
 <script>
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (const box of document.querySelectorAll<HTMLElement>('[data-loop]')) {
-    const film = box.querySelector('video')!, btn = box.querySelector<HTMLButtonElement>('.toggle')!;
-    let wanted = !still, seen = false;   // wanted: the visitor hasn't paused it; seen: its box is on screen
-    const refused = (e: DOMException) => { if (e.name !== 'AbortError') box.setAttribute('data-refused', ''); };   // AbortError: a pause came first, no refusal
-    const run = () => { if (wanted && seen && !box.matches('[data-full], [data-covered]')) film.play().catch(refused); else film.pause(); };
-    const show = () => {
-      box.toggleAttribute('data-playing', !film.paused);
-      if (!film.paused) box.setAttribute('data-started', '');
-      btn.setAttribute('aria-label', film.paused ? 'Spill av filmen' : 'Sett filmen på pause');
-    };
-    film.controls = false; btn.hidden = false; show();
-    film.addEventListener('playing', show); film.addEventListener('pause', show);
-    btn.addEventListener('click', () => { wanted = film.paused; run(); });
-    box.addEventListener('loopcheck', run);
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: .35 }).observe(box);
+  class LoopControl extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    #wanted = !still;         // the visitor hasn't paused it
+    connectedCallback() {
+      const { signal } = this.#off = new AbortController();
+      const box = this.closest<HTMLElement>('[data-loop]')!, film = box.querySelector('video')!, btn = this.querySelector('button')!;
+      let seen = false;   // its box is on screen
+      const refused = (e: DOMException) => { if (e.name !== 'AbortError') box.setAttribute('data-refused', ''); };   // AbortError: a pause came first, no refusal
+      const run = () => { if (this.#wanted && seen && !box.matches('[data-full], [data-covered]')) film.play().catch(refused); else film.pause(); };
+      const show = () => {
+        box.toggleAttribute('data-playing', !film.paused);
+        if (!film.paused) box.setAttribute('data-started', '');
+        btn.setAttribute('aria-label', film.paused ? 'Spill av filmen' : 'Sett filmen på pause');
+      };
+      film.controls = false; btn.hidden = false; show();
+      film.addEventListener('playing', show, { signal }); film.addEventListener('pause', show, { signal });
+      btn.addEventListener('click', () => { this.#wanted = film.paused; run(); }, { signal });
+      box.addEventListener('loopcheck', run, { signal });
+      const watch = new IntersectionObserver(([e]) => { if (!signal.aborted) { seen = e.isIntersecting; run(); } }, { threshold: .35 });
+      watch.observe(box);
+      signal.addEventListener('abort', () => { watch.disconnect(); film.pause(); });
+    }
+    disconnectedCallback() { this.#off!.abort(); }
   }
+  customElements.define('loop-control', LoopControl);
 </script>
 
 <style>
-  :global([data-playing]) > .toggle .play, :global([data-loop]:not([data-playing])) > .toggle .pause { display: none; }
+  loop-control { display: contents; }   /* only the button takes a place, as before */
+  :global([data-playing]) > loop-control .play, :global([data-loop]:not([data-playing])) > loop-control .pause { display: none; }
   /* Small on the film, the same on every film; the invisible ::before keeps a finger-sized target (44px, like the other controls) */
   .toggle { min-width: 0; width: 28px; height: 28px; padding: 0; }
   .toggle svg { width: 11px; height: 11px; }
