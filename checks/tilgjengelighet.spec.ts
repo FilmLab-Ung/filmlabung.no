@@ -5,6 +5,7 @@
 // trying the site with a keyboard and a screen reader.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { pages } from './pages';
 
 const sizes = { phone: { width: 360, height: 780 }, desktop: { width: 1280, height: 800 } };
@@ -44,15 +45,23 @@ for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
   });
 }
 
-// Klipperommet (README, "Klipperommet"): its own tool layer, the marks it puts on the page in its frame, and its panel, open on a part
-// and on the whole page. On the test copy that has it switched on (playwright.config.ts). With "less motion", so nothing on the page
-// waits half-shown; the page itself is scanned above, as its hidden page.
+// Klipperommet (README, "Klipperommet"): its own tool layer, the marks it puts on the page in its frame, and its panel, open on a part,
+// on the whole page, on the list of parts, the gallery and a template tried; and the warning about a draft from before the page was
+// last saved. On the test copy that has it switched on (playwright.config.ts). With "less motion", so nothing on the page waits
+// half-shown; the page itself is scanned above, as its hidden page.
+const course = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
+course.sections[1].show = 'Skjult';
 for (const [name, size] of Object.entries(sizes)) {
   test(`Klipperommet on a ${name}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // A draft kept in the browser from an older version of the page, with a part hidden: the warning, and the hidden part's band
+    await page.addInitScript(text => localStorage.setItem('klipperommet:kurset', JSON.stringify({ base: 'eldre', text })), JSON.stringify(course, null, 2) + '\n');
     await page.goto('http://localhost:4398/klipperommet/');
-    await expect(page.locator('#siden')).toHaveAttribute('aria-busy', 'false');
+    const settled = () => expect(page.locator('#siden')).toHaveAttribute('aria-busy', 'false');
+    await settled();
+    await expect(page.locator('#varsel')).toBeVisible();
+    await expect(page.frameLocator('#siden').locator('.km-skjult')).toHaveCount(1);
     expect(await scan(page)).toEqual([]);
     await page.frameLocator('#siden').locator('.km-merke').first().click();
     await expect(page.locator('#panel')).toBeVisible();
@@ -60,5 +69,15 @@ for (const [name, size] of Object.entries(sizes)) {
     await page.locator('#hele').click();
     await expect(page.locator('#panel-title')).toHaveText('Hele siden');
     expect(await scan(page), 'the whole page\'s fields open').toEqual([]);
+    await page.locator('#delene').click();
+    await expect(page.locator('#panel-title')).toHaveText('Delene på siden');
+    expect(await scan(page), 'the list of parts open').toEqual([]);
+    await page.locator('#panel [data-view="add"]').click();
+    expect(await scan(page), 'the gallery open').toEqual([]);
+    await page.locator('#panel [data-view="parts"]').click();
+    await page.locator('#panel [data-view="maler"]').click();
+    await page.locator('#panel [data-mal]').first().click();
+    await settled();
+    expect(await scan(page), 'a template tried').toEqual([]);
   });
 }
