@@ -3,11 +3,10 @@
 // choices and limits, so a field added to the form appears here by itself. Laid out the K1 way: every choice as buttons, and a
 // group's fields together under its name ("Visning", "Bare for Filmplakat"); a list's items folded, each under the line the form
 // folds it to. What the form would refuse is said at the field as she types, by the same check the tests and the server use.
-// Not here yet: picking a photo (module E6; a photo field shows its file), and "Vis på siden", which comes with adding, moving and
-// removing parts (E4).
+// Not here yet: picking a photo (module E6; a photo field shows its file).
 import { breaks, choices, type Break, type Field, type Path } from '../../lib/regler';
 
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 // A field's place in the draft, written out: "sections.2.items.0.question" (data-path), and read back
 export const at = (path: Path) => path.join('.');
 export const place = (written: string): Path => written.split('.').map(k => /^\d+$/.test(k) ? Number(k) : k);
@@ -29,8 +28,18 @@ export const summary = (pattern: string | undefined, item: unknown, i: number) =
   (pattern ?? '{index}').replace(/\{(\w+)\}/g, (_, k: string) => k === 'index' ? String(i + 1) : String((item as Value)?.[k] ?? '').split('\n')[0]).trim() || `Nr. ${i + 1}`;
 const pattern = (f: Field) => typeof f.list === 'object' ? f.list.collapsible?.summary : undefined;
 
-// A new item in a list: the starting values its form gives
-export const fresh = (f: Field) => Object.fromEntries(f.fields!.filter(x => x.default !== undefined).map(x => [x.name!, structuredClone(x.default)]));
+// A new item in a list, or a new part: the starting values its form gives, also inside its groups ("Visning"), in the form's order
+export function fresh(f: Field) {
+  const values: Record<string, unknown> = {};
+  for (const x of f.fields!) {
+    if (x.default !== undefined) values[x.name!] = structuredClone(x.default);
+    else if (x.type === 'object' && !x.list) {
+      const inside = fresh(x);
+      if (Object.keys(inside).length) values[x.name!] = inside;
+    }
+  }
+  return values;
+}
 
 function field(f: Field, path: Path, value: unknown): string {
   const help = f.description ? `<p class="help" id="${id(path)}-h">${esc(f.description)}</p>` : '';
