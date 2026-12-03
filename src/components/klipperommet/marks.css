@@ -1,0 +1,16 @@
+/* Klipperommet's marks on the page in its frame, as in K1: a white tab on each part, its number in blue, "Endre". Put into the
+   frame by the room (room.ts), never on the site. Each mark is the first thing in its part; the part itself keeps its place and size. */
+.km-merke { position: absolute; z-index: 6; top: 10px; left: max(10px, env(safe-area-inset-left, 0px)); display: inline-flex; align-items: center; gap: 7px;
+  min-height: 38px; margin: 0; padding: 0 13px 0 6px; border: 0; border-radius: 999px; background: #FFFFFF; color: #16171B;
+  font: 600 .8125rem/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0; text-transform: none;
+  box-shadow: 0 3px 12px rgb(0 0 0 / .45); cursor: pointer; pointer-events: auto; }
+.km-merke .n { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; background: #2D5BE3; color: #FFFFFF; font-size: .75rem; }
+.km-merke .e { color: #2D5BE3; }
+.km-merke:focus-visible { outline: 3px solid #2D5BE3; outline-offset: 3px; }
+/* The part whose panel is open */
+.s.km-valgt { outline: 3px solid #2D5BE3; outline-offset: -3px; }
+/* Below the tape of a part visitors don't see yet, so both can be read */
+.s:has(> .mark) > .km-merke { top: 46px; }
+/* Spraytekst lies across the edge between two parts: its mark on the right, and the mark of the part under it lower, clear of the paint */
+.sp > .km-merke { top: 14px; left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
+.sp + .s > .km-merke { top: 60px; }
