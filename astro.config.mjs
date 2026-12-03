@@ -1,5 +1,6 @@
 import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import cloudflare from '@astrojs/cloudflare';
 
 // The two font families are downloaded once at build time and served from our own address (nothing is fetched from Google by visitors).
 const font = (name, cssVariable, weights, fallbacks) => ({
@@ -7,6 +8,12 @@ const font = (name, cssVariable, weights, fallbacks) => ({
 });
 
 export default defineConfig({
+  // Every page is made once, when the site is built, except Klipperommet's (src/pages/klipperommet/), which Astro draws on
+  // request on Cloudflare: the adapter. The pages are still made in Node (prerenderEnvironment), photos and all, exactly as
+  // before it (imageService 'compile'); only the code in worker/index.ts decides which addresses reach Astro.
+  adapter: cloudflare({ prerenderEnvironment: 'node', imageService: 'compile' }),
+  // No visitor sessions: nothing is stored, and the adapter would otherwise ask Cloudflare for storage to keep them in
+  session: false,
   // The site's address. Link previews and each page's official address are built from it. Set to any other address
   // (a test copy), every page asks search engines to stay away (src/layouts/Base.astro).
   site: 'https://filmlabung.no',
