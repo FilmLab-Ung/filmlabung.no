@@ -6,7 +6,8 @@
 //   alle-delene     the catalogue page, from a draft of src/data/katalog.json (its parts; the course from its saved form)
 // Drawn by the hidden pages' own files, so the draft looks exactly as its hidden page will once it is saved, and as /kurs/ will
 // if the switch shows it (checks/klipperommet.spec.ts). Photos show as their original files: only the built pages make them smaller.
-// The only page not made when the site is built (prerender), and reached only while the KLIPPEROMMET setting is on (worker/index.ts).
+// Not made when the site is built (prerender), like the room beside it (index.astro), and reached only while the KLIPPEROMMET
+// setting is on (worker/index.ts).
 import Hidden from '../kurs/forhandsvisning/[side].astro';
 import Catalogue from '../kurs/forhandsvisning/alle-delene.astro';
 import { readCourse, readBetween, show } from '../../lib/kurs';
@@ -18,7 +19,9 @@ if (side !== 'kurset' && side !== 'mellom-kursene' && side !== 'alle-delene') re
 if (Astro.request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
 const draft = await Astro.request.json().catch(() => null);
 if (typeof draft !== 'object' || draft === null || Array.isArray(draft)) return new Response(null, { status: 400 });
+const page = side === 'kurset' ? readCourse(draft, show === 'course') : side === 'mellom-kursene' ? readBetween(draft, show === 'between') : null;
+// For the room's marks (src/pages/klipperommet/index.astro): which of the draft's parts the page shows, in order, by their number in
+// the form's list ("1 2 4"; a hidden or empty part is not shown). Said beside the page, so the page stays exactly its hidden page.
+if (page) Astro.response.headers.set('Klipperommet-Deler', page.sections.parts.map(p => p.n).join(' '));
 ---
-{side === 'kurset' ? <Hidden page={readCourse(draft, show === 'course')} name="kurset" />
-  : side === 'mellom-kursene' ? <Hidden page={readBetween(draft, show === 'between')} name="siden mellom kursene" />
-  : <Catalogue sections={draft.sections} />}
+{page ? <Hidden {page} name={page.kind === 'course' ? 'kurset' : 'siden mellom kursene'} /> : <Catalogue sections={draft.sections} />}
