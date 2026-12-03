@@ -23,7 +23,7 @@ const { part, preview, fallback } = Astro.props, { view } = part;
     <div class="bgp ph"><Image src={file(view.bgImage || fallback)} widths={[640, 1080, 1600]} sizes="100vw" alt="" /></div>
   )}
   {preview && part.unfinished && <p class="mark"><span>Vises ikke ennå: {part.wait ?? 'bytt ut hjelpeteksten'}</span></p>}
-  <div class="s-in wrap"><slot /></div>
+  <part-inngang class="s-in wrap"><slot /></part-inngang>
 </section>
 
 <script>
@@ -38,6 +38,7 @@ const { part, preview, fallback } = Astro.props, { view } = part;
     position: relative; isolation: isolate; background: var(--black); color: var(--fg); border-top: 1px solid var(--line); padding-block: 72px; }
   /* Not drawn until near the screen. 800px stands in for its height until it has been drawn once; then its real height is kept. */
   .s { content-visibility: auto; contain-intrinsic-size: auto 800px; }
+  part-inngang { display: block; }   /* the part's inside, which makes the entrance (inngang.ts) */
   .s[data-bg="darkroom"] { background: var(--safelight); --fg: #F6E7E1; --mut: #D9A99D; --ln: rgb(246 231 225 / .2); }
   .s[data-bg="colour"] { background: var(--accent); --fg: var(--black); --mut: rgb(11 11 11 / .78); --ln: rgb(11 11 11 / .3); --quiet: rgb(11 11 11 / .45); --a: var(--black); --on-a: var(--white); border-top-color: transparent; }
   .s[data-bg="white"] { background: var(--white); --fg: var(--black); --mut: #55554F; --ln: #D4D4CC; --quiet: rgb(11 11 11 / .4); --a: var(--black); --on-a: var(--white); }

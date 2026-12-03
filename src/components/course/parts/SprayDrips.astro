@@ -3,7 +3,11 @@
 // the real letters (the 12 Nov drips, kept in the course page preview, K1), inside the letters' box so the spray paint covers them
 // too, and drawn again whenever that box changes size: when the font arrives (Safari measures the stand-in letters first) and
 // when the screen turns. Nothing moves. Without scripts there are no drips.
+// A custom element around the letters (README, "The parts' scripts"): <part-spray-drips> starts whenever its part appears on the page,
+// and ends what it started when the part is removed.
 ---
+<part-spray-drips><slot /></part-spray-drips>
+
 <script>
   const draw = (el: HTMLElement) => {
     el.querySelector('.drips')?.remove();
@@ -30,9 +34,21 @@
     el.style.rotate = rot;
     el.insertAdjacentHTML('beforeend', `<svg class="drips" aria-hidden="true">${out}</svg>`);
   };
-  const resized = new ResizeObserver(entries => requestAnimationFrame(() => entries.forEach(e => draw(e.target as HTMLElement))));
-  for (const el of document.querySelectorAll<HTMLElement>('.sp[data-look="drips"] .spray')) resized.observe(el);
+  class SprayDrips extends HTMLElement {
+    #resized?: ResizeObserver;
+    connectedCallback() {
+      const el = this.querySelector<HTMLElement>('.spray')!;
+      this.#resized = new ResizeObserver(() => requestAnimationFrame(() => draw(el)));
+      this.#resized.observe(el);
+    }
+    disconnectedCallback() { this.#resized!.disconnect(); }
+  }
+  customElements.define('part-spray-drips', SprayDrips);
 </script>
+
+<style>
+  part-spray-drips { display: contents; }   /* only the letters take a place, as before */
+</style>
 
 <style is:global>
   /* Made by the script above, inside the letters' box */
