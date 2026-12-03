@@ -1,0 +1,212 @@
+---
+// Klipperommet, the room (modules E3 and E4; README, "Klipperommet"): the on-page editor for the course page and the page between
+// courses. A white tool layer over the real page, as the course page preview K1 has it: the page in a frame (src/components/
+// klipperommet/room.ts), a blue mark on each part, the panel. Drawn on request, behind the KLIPPEROMMET switch like the drawing
+// address beside it ([side].astro), and asked to stay out of search engines. Its header and main are named, as the page in its frame
+// has its own.
+// What the room starts from: each page's content file as saved in the repo when the site was built, with its version; its form in
+// the editing tool's settings (.pages.yml), from which the panel is made; and the templates made for it. From module E5 the files
+// and their versions come from GitHub, the latest save.
+import config from '../../../.pages.yml';
+import { form } from '../../lib/regler';
+import { TEMPLATES, type Form } from '../../lib/maler';
+import kurssiden from '../../data/kurssiden.json';
+import course from '../../data/kurs.json?raw';
+import between from '../../data/mellom-kursene.json?raw';
+
+export const prerender = false;
+if (Astro.request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+
+// A content file's version: git's own name for its content (its blob id, what `git hash-object` prints), which is also what GitHub
+// gives as the file's "sha". The draft kept in her browser remembers the version it started from, to tell when the page was saved
+// elsewhere since (draft.ts); from module E5 the version GitHub gives can stand in for this one as it is.
+async function version(text: string) {
+  const content = new TextEncoder().encode(text), head = new TextEncoder().encode(`blob ${content.length}\0`);
+  const hash = await crypto.subtle.digest('SHA-1', new Uint8Array([...head, ...content]));
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// The two pages, by their drawing address, with their files and forms (the forms' names in .pages.yml, as in maler.ts), and the
+// templates for each form, by the names the form's button uses
+const page = async (side: string, name: string, text: string, id: Form) => ({ side, name, text, version: await version(text), form: form(config, id),
+  templates: Object.entries(TEMPLATES).filter(([, t]) => t.for === id).map(([key, t]) => ({ id: key, name: t.name, about: t.about, sections: t.sections })) });
+const sides = [await page('kurset', 'Kurset', course, 'kurs'), await page('mellom-kursene', 'Mellom kursene', between, 'mellom-kursene')];
+const start = kurssiden.show === 'between' ? 'mellom-kursene' : 'kurset';   // the page /kurs/ shows, otherwise the course
+// For the room's script, in the page: "<" written so that nothing in a file can end the script early
+const data = JSON.stringify({ start, sides }).replaceAll('<', '\\u003c');
+---
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Klipperommet</title>
+</head>
+<body>
+  <header class="bar" aria-label="Klipperommet">
+    <h1>Klipperommet <small>Utkastet huskes i denne nettleseren, men lagres ikke ennå</small></h1>
+    <fieldset class="seg" id="side">
+      <legend class="sr">Siden</legend>
+      {sides.map(s => <label><input type="radio" name="side" value={s.side} checked={s.side === start}>{s.name}</label>)}
+    </fieldset>
+    <fieldset class="seg wide" id="bredde">
+      <legend class="sr">Vis siden som</legend>
+      <label><input type="radio" name="bredde" value="mobil" checked>Mobil</label>
+      <label><input type="radio" name="bredde" value="pc">PC</label>
+    </fieldset>
+    <button class="tbtn" type="button" id="delene" aria-expanded="false" aria-controls="panel">Delene</button>
+    <button class="tbtn blue" type="button" id="hele" aria-expanded="false" aria-controls="panel">Hele siden</button>
+    <div class="steps">
+      <button class="tbtn" type="button" id="angre" aria-disabled="true">Angre</button>
+      <button class="tbtn" type="button" id="gjor-om" aria-disabled="true">Gjør om</button>
+    </div>
+    <div class="varsel" id="varsel" role="alert" hidden>
+      <p>Siden er lagret et annet sted etter at du begynte på dette utkastet, i skjemaet eller i en annen nettleser. Her ser du utkastet ditt.</p>
+      <button class="tbtn" type="button">Behold utkastet</button>
+      <button class="tbtn" type="button" data-nytt>Begynn fra den lagrede siden</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </header>
+  <main class="stage" data-bredde="mobil" aria-label="Siden">
+    <iframe id="siden" title="Siden" aria-busy="true"></iframe>
+    <p class="melding" id="melding" role="status"></p>
+  </main>
+  <aside class="panel" id="panel" aria-labelledby="panel-title" hidden></aside>
+  <script type="application/json" id="sidene" set:html={data}></script>
+</body>
+</html>
+
+<script>
+  import '../../components/klipperommet/room';
+</script>
+
+<style is:global>
+  /* The tool layer, as in K1: white, the device's own letters, blue for what she can press. The page in the frame keeps its own look. */
+  :root { --t-bg: #FFFFFF; --t-soft: #F2F3F6; --t-fg: #16171B; --t-mute: #5A5E69; --t-line: #D8DBE2; --t-field: #8A8F9C; --t-acc: #2D5BE3; --t-bad: #B3261E;
+    --t-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color-scheme: light; }
+  *, ::before, ::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--t-acc); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body { margin: 0; height: 100dvh; display: grid; grid-template: "bar bar" auto "stage panel" minmax(0, 1fr) / minmax(0, 1fr) auto;
+    background: var(--t-soft); color: var(--t-fg); font: 400 .9375rem/1.45 var(--t-font); }
+
+  /* The bar: the name, which page, how wide, the whole page's fields */
+  .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--t-bg); border-bottom: 1px solid var(--t-line);
+    padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
+  .bar h1 { margin: 0 auto 0 0; font-size: 1rem; font-weight: 700; }
+  .bar h1 small { display: block; font-size: .8125rem; font-weight: 400; color: var(--t-mute); }
+  .seg { display: flex; gap: 3px; margin: 0; padding: 3px; border: 0; background: var(--t-soft); border-radius: 10px; }
+  .seg label { position: relative; padding: 8px 14px; border-radius: 8px; color: var(--t-mute); font-weight: 600; cursor: pointer; }
+  .seg label:has(:checked) { background: var(--t-bg); color: var(--t-fg); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
+  .seg label:has(:focus-visible) { outline: 3px solid var(--t-acc); outline-offset: 2px; }
+  .seg input, .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .wide { display: none; }   /* on a phone the page is shown at the phone's own width */
+  @media (min-width: 700px) { .wide { display: flex; } }
+  .status { flex-basis: 100%; margin: 0; color: var(--t-bad); font-weight: 600; }
+  .status:empty { display: none; }
+
+  .tbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid var(--t-line); border-radius: 999px;
+    background: var(--t-bg); color: var(--t-fg); font: 600 .875rem/1 var(--t-font); cursor: pointer; }
+  .tbtn.blue { background: var(--t-acc); border-color: var(--t-acc); color: #fff; }
+  .tbtn[disabled], .tbtn[aria-disabled="true"] { opacity: .45; cursor: default; }
+  .steps { display: flex; gap: 6px; }
+
+  /* The warning when the page was saved elsewhere since the draft began */
+  .varsel { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid #C99A00;
+    border-radius: 10px; background: #FFF6D6; }
+  .varsel p { flex: 1 1 20rem; margin: 0; }
+
+  /* The page: at a phone's width in a phone's frame, or as wide as there is room for */
+  .stage { grid-area: stage; position: relative; display: grid; overflow: clip; background: #0B0B0B; }
+  /* What was just done, for a few seconds, over the top of the page (K1's note) */
+  .melding { position: absolute; z-index: 1; top: 12px; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% - 32px); margin: 0;
+    padding: 10px 16px; border-radius: 10px; background: var(--t-fg); color: #fff; font-weight: 500; font-size: .875rem; box-shadow: 0 6px 20px rgb(0 0 0 / .4); pointer-events: none; }
+  .melding:empty { display: none; }
+  .stage iframe { width: 100%; height: 100%; border: 0; background: #0B0B0B; }
+  @media (min-width: 700px) {
+    .stage[data-bredde="mobil"] iframe { width: 390px; height: calc(100% - 48px); margin: 24px auto;
+      box-shadow: 0 0 0 10px #1C1D21, 0 0 0 11px #34363D, 0 30px 70px rgb(0 0 0 / .7); border-radius: 2px; }
+  }
+
+  /* The panel: a sheet from below on phones, a column on the right on wide screens */
+  /* position: what is hidden for screen readers only (.sr) stays inside it, so the room itself never scrolls */
+  .panel { grid-area: panel; position: relative; overflow: auto; overscroll-behavior: contain; background: var(--t-bg);
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  @media (max-width: 899px) {
+    .panel { position: fixed; z-index: 40; inset: auto 0 0 0; max-height: min(64dvh, 600px); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 36px rgb(0 0 0 / .5); }
+    @media (prefers-reduced-motion: no-preference) {
+      .panel { transition: translate .22s ease-out; }
+      @starting-style { .panel { translate: 0 100%; } }
+    }
+  }
+  @media (min-width: 900px) { .panel { width: 380px; border-left: 1px solid var(--t-line); } }
+  .panel-h { position: sticky; top: 0; z-index: 1; display: flex; align-items: start; gap: 12px; margin: 0 -4px; padding: 14px 4px 10px; background: var(--t-bg); border-bottom: 1px solid var(--t-line); }
+  .panel-h h2 { margin: 0; font-size: 1.0625rem; }
+  .panel-h h2:focus { outline: none; }
+  .panel-h p { margin: 2px 0 0; color: var(--t-mute); font-size: .8125rem; }
+  .panel-h .tbtn { margin-left: auto; flex: none; }
+
+  /* A field: its name, the form's help, the field, and what the form would refuse */
+  .fld, .grp { display: grid; gap: 7px; min-width: 0; margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--t-soft); }
+  .fld > label, .fld > legend, .fld > .lbl, .sw { font-weight: 600; font-size: .875rem; }
+  .fld > legend, .grp > legend { float: left; width: 100%; padding: 0; }   /* a legend in the fieldset's flow, like a label */
+  .fld > .lbl { margin: 0; }
+  .help { margin: 0; color: var(--t-mute); font-size: .8125rem; }
+  .file { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .fld input:not([type="radio"], [type="checkbox"]), .fld textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--t-field); border-radius: 8px;
+    background: #fff; color: var(--t-fg); font: inherit; }
+  .fld textarea { resize: vertical; }
+  [aria-invalid="true"] { border-color: var(--t-bad) !important; }
+  .msg { margin: 0; color: var(--t-bad); font-weight: 600; font-size: .8125rem; }
+  .msg:empty { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 7px 12px; border: 1px solid var(--t-line); border-radius: 18px;
+    background: var(--t-bg); font: 500 .875rem/1.2 var(--t-font); cursor: pointer; }
+  .chip:has(:checked) { background: var(--t-fg); border-color: var(--t-fg); color: #fff; }
+  .chip:has(:focus-visible) { outline: 3px solid var(--t-acc); outline-offset: 2px; }
+  .sw { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+  .sw input { appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 999px; background: #767B87; cursor: pointer; }
+  .sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+  .sw input:checked { background: #1F7A45; }
+  .sw input:checked::after { translate: 18px 0; }
+
+  /* A group of fields under its name ("Visning", "Bare for Filmplakat"), and a list's items, each folded under its line */
+  .grp > legend { margin-bottom: 2px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--t-mute); }
+  .grp .fld:last-of-type, .grp .grp:last-of-type { border-bottom: 0; }
+  .grp .grp { padding: 10px 12px; border: 1px solid var(--t-line); border-radius: 10px; }
+  .item { border: 1px solid var(--t-line); border-radius: 10px; padding: 0 12px; }
+  .item[open] { padding-bottom: 12px; }
+  .item summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+  .item summary > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bad-note { display: none; color: var(--t-bad); font-size: .8125rem; }
+  .item.bad { border-color: var(--t-bad); }
+  .item.bad .bad-note { display: inline; }
+  .list > .tbtn { justify-self: start; }
+
+  /* Delene, as K1's form: a row per part with its grip (⋮⋮), its number, kind and headline, "Skjult", and ↑ ↓ */
+  .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
+  .row { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 0; border: 1px solid var(--t-line); border-radius: 10px; background: var(--t-bg); }
+  .row:has(> .open:only-child) { padding-left: 12px; }
+  .row.dragging { position: relative; z-index: 2; border-color: var(--t-acc); box-shadow: 0 10px 30px rgb(0 0 0 / .22); }
+  .grip { display: grid; place-items: center; align-self: stretch; width: 36px; flex: none; color: var(--t-mute); letter-spacing: -2px;
+    cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .row.dragging .grip { cursor: grabbing; }
+  .row .open { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none;
+    color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .row .n { display: grid; place-items: center; flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--t-soft);
+    color: var(--t-mute); font-size: .75rem; font-weight: 700; }
+  .row .k { flex: none; font-weight: 700; }
+  .row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t-mute); font-size: .875rem; }
+  .off { flex: none; padding: 2px 7px; border-radius: 5px; background: #FDE7E2; color: #A1260F; font-size: .75rem; font-weight: 600; }
+  .mv { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--t-line); border-radius: 8px; background: var(--t-bg);
+    color: var(--t-fg); font: inherit; cursor: pointer; }
+  .mv[disabled] { opacity: .35; cursor: default; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 12px; }
+  .panel > p { margin: 12px 0 0; }
+  .panel a { color: var(--t-acc); }
+
+  /* The gallery: each kind, its looks as buttons */
+  .kind { display: grid; gap: 7px; padding: 12px 0; border-bottom: 1px solid var(--t-soft); }
+  .kind h3 { margin: 0; font-size: .9375rem; }
+</style>

@@ -1,0 +1,58 @@
+// Run with: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import { resolve, form, choices, breaks, type Config, type Field } from './regler.ts';
+
+const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
+const why = (value: unknown, field: Field) => breaks(value, field).map(b => `${b.path.join('.')}: ${b.en} / ${b.no}`);
+
+test('a component is put in place the way the tool does it, the field\'s own words first', () => {
+  const parts = resolve(config, config.components.delene), text = parts.blocks!.find(b => b.name === 'text')!;
+  const title = text.fields!.find(f => f.name === 'title')!;
+  assert.deepEqual([title.type, title.label, title.default, title.options?.maxlength], ['text', 'Overskrift', '[Skriv overskriften her]', 60]);
+  const view = text.fields!.find(f => f.name === 'view')!;
+  assert.deepEqual(view.fields!.map(f => [f.name, f.type, f.label]), [
+    ['bg', 'select', 'Bakgrunn'], ['bgImage', 'image', 'Bildet bak (bare ved Foto bak)'], ['size', 'select', 'Størrelse på overskriften'],
+    ['height', 'select', 'Høyde'], ['entrance', 'select', 'Inngang'],
+  ]);
+  assert.deepEqual(choices(view.fields![0]).map(c => c.label), ['Svart', 'Mørkerom', 'Sidens farge', 'Hvit', 'Foto bak']);
+});
+
+test('a whole form is one group of fields, as its content file is one object', () => {
+  const kurs = form(config, 'kurs');
+  assert.deepEqual(kurs.fields!.map(f => f.name), ['course', 'top', 'look', 'sections']);
+  assert.equal(kurs.fields![3].type, 'block');
+  assert.throws(() => form(config, 'finnes-ikke'), /No form called finnes-ikke/);
+});
+
+test('the content files the course pages are drawn from keep to their forms', () => {
+  for (const [name, file] of [['kurs', 'src/data/kurs.json'], ['mellom-kursene', 'src/data/mellom-kursene.json']])
+    assert.deepEqual(why(JSON.parse(readFileSync(file, 'utf8')), form(config, name)), [], file);
+});
+
+test('what the tool would refuse is found, where it is, in English and Norwegian', () => {
+  const kurs = form(config, 'kurs');
+  const draft = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
+  draft.course.name = 'Et navn som er altfor langt for en telefon';
+  draft.course.lead = '';
+  draft.course.seats = 0;
+  draft.course.signup = 'kanskje';
+  draft.course.replacesStudio = 'ja';
+  draft.look.extra = 1;
+  draft.sections[2].items = [];
+  draft.sections.push({ _block: 'iris' });
+  assert.deepEqual(why(draft, kurs), [
+    'course.name: over 22 characters / Høyst 22 tegn (nå 42).',
+    'course.lead: required / Må fylles ut.',
+    'course.seats: 0 is outside 1–200 / Fra 1 til 200.',
+    'course.signup: kanskje is not offered / Ikke et av valgene.',
+    'course.replacesStudio: not true or false / Skal være på eller av.',
+    'look.extra: not in the form / Feltet finnes ikke i skjemaet.',
+    'sections.2.items: 0 items, at least 1 / Minst 1.',
+    'sections.4: no kind iris / En del skjemaet ikke har.',
+  ]);
+  // Left out or stored empty, an optional field is fine: the tool does both
+  assert.deepEqual(why({ ...JSON.parse(readFileSync('src/data/kurs.json', 'utf8')), top: { look: 'sign', image: '/a.jpg', alt: 'A', sign: { head: null } } }, kurs), []);
+});

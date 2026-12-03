@@ -16,35 +16,50 @@ const photos = preview ? part.photos : part.photos.filter(p => !p.unfinished);
 const Look = { big: BigPhotos, contact: ContactSheet, line: DryingLine, wall: PosterWall, stills: Stills }[part.look];
 ---
 <Head {part} />
-<Look {photos} bw={part.view.photo === 'bw'} />
+<part-photos><Look {photos} bw={part.view.photo === 'bw'} /></part-photos>
 
 <script>
   // A tap on a photo opens it large in a dialog over the page: the browser's own modal dialog, so Esc closes it, the keyboard stays
   // inside it, and focus goes back to the photo afterwards. "Lukk" or a tap beside the photo closes it too. A click meant for a
-  // new tab or window is left alone. The dialog is made at the first tap: without scripts there is none, and the link shows the
-  // large picture instead.
-  let dialog: HTMLDialogElement | undefined;
-  document.addEventListener('click', e => {
-    const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[data-zoom]');
-    if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    if (!dialog) {
-      dialog = document.createElement('dialog');
-      dialog.className = 'zoom';
-      dialog.setAttribute('aria-label', 'Bildet i stort format');
-      dialog.innerHTML = '<img alt=""><button class="ctl" type="button">Lukk</button>';
-      dialog.addEventListener('click', ev => { if (ev.target === dialog || (ev.target as Element).closest('button')) dialog!.close(); });
-      dialog.querySelector('img')!.addEventListener('load', ev => { (ev.target as HTMLImageElement).hidden = false; });
-      document.body.append(dialog);
+  // new tab or window is left alone. The dialog is made at the first tap, and shared by every part with photos: without scripts
+  // there is none, and the link shows the large picture instead.
+  // A custom element around the photos (README, "The parts' scripts"): <part-photos> starts whenever its part appears on the page,
+  // and ends what it started when the part is removed, closing its photo if it is open.
+  let dialog: HTMLDialogElement | undefined, from: Element | undefined;   // from: the part whose photo the dialog shows
+  class Photos extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      this.#off = new AbortController();
+      this.addEventListener('click', e => {
+        const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[data-zoom]');
+        if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (!dialog) {
+          dialog = document.createElement('dialog');
+          dialog.className = 'zoom';
+          dialog.setAttribute('aria-label', 'Bildet i stort format');
+          dialog.innerHTML = '<img alt=""><button class="ctl" type="button">Lukk</button>';
+          dialog.addEventListener('click', ev => { if (ev.target === dialog || (ev.target as Element).closest('button')) dialog!.close(); });
+          dialog.querySelector('img')!.addEventListener('load', ev => { (ev.target as HTMLImageElement).hidden = false; });
+          document.body.append(dialog);
+        }
+        const big = dialog.querySelector('img')!;
+        big.hidden = true;   // until it has loaded, so the last photo opened never shows in its place
+        big.src = link.href;
+        big.alt = link.querySelector('img')?.alt ?? '';
+        big.classList.toggle('bw', link.hasAttribute('data-bw'));
+        from = this;
+        dialog.showModal();
+      }, { signal: this.#off.signal });
     }
-    const big = dialog.querySelector('img')!;
-    big.hidden = true;   // until it has loaded, so the last photo opened never shows in its place
-    big.src = link.href;
-    big.alt = link.querySelector('img')?.alt ?? '';
-    big.classList.toggle('bw', link.hasAttribute('data-bw'));
-    dialog.showModal();
-  });
+    disconnectedCallback() { this.#off!.abort(); if (from === this) dialog!.close(); }
+  }
+  customElements.define('part-photos', Photos);
 </script>
+
+<style>
+  part-photos { display: contents; }   /* only the photos take a place, as before */
+</style>
 
 <style is:global>
   /* Made by the script above, so its styles can't be scoped to this file */

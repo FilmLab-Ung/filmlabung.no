@@ -7,17 +7,20 @@
 // Hidden like the other pages under /kurs/forhandsvisning/: not in the menu or the sitemap, and search engines are asked to leave it out.
 // A new kind or look goes into katalog.json in the same commit (README, "The course page").
 // The parts that show what the page already knows (Fakta, Oppfordring, Sted og oppmøte) show the course from its form (src/data/kurs.json).
+// Klipperommet draws this page from a draft of katalog.json's parts on request (src/pages/klipperommet/[side].astro).
 import { Font } from 'astro:assets';
 import Base from '../../../layouts/Base.astro';
 import Parts from '../../../components/course/parts/Parts.astro';
 import SprayFilter from '../../../components/course/SprayFilter.astro';
-import { readParts, fonts, sprayed } from '../../../lib/deler';
+import { readParts, fonts, sprayed, type StoredPart } from '../../../lib/deler';
 import { kurs } from '../../../lib/kurs';
 import katalog from '../../../data/katalog.json';
 
-const { parts, notes, problems } = readParts(katalog.sections, undefined, kurs);
+interface Props { sections?: StoredPart[] }   // a draft's parts (Klipperommet); left out, katalog.json's
+const { sections = katalog.sections } = Astro.props;
+const { parts, notes, problems } = readParts(sections, undefined, kurs);
 // The catalogue must show everything: a part it leaves out, or a mistake in it, stops the build here, on the Mac
-if (problems.length || parts.length !== katalog.sections.length) throw new Error(`The catalogue (src/data/katalog.json): ${[...problems.map(([en]) => en), ...notes].join('; ')}.`);
+if (problems.length || parts.length !== sections.length) throw new Error(`The catalogue (src/data/katalog.json): ${[...problems.map(([en]) => en), ...notes].join('; ')}.`);
 ---
 <Base title="Alle delene av kurssiden" noindex>
   <Fragment slot="head">{[...fonts(parts)].map(font => <Font cssVariable={font} />)}</Fragment>

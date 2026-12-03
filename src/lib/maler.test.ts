@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { parse } from 'yaml';
 import { apply, FORMS, TEMPLATES, type Form } from './maler.ts';
 import { readParts } from './deler.ts';
+import { resolve, breaks, type Config } from './regler.ts';
 
 const payload = (mal: unknown, name: unknown = 'kurs', path: unknown = 'src/data/kurs.json') =>
   JSON.stringify({ source: 'pages-cms', inputs: { mal }, context: { type: 'file', name, path }, triggeredBy: { name: 'Bilge' } });
@@ -55,46 +56,13 @@ test('every template is read in full, with its pictures there', () => {
   assert.deepEqual(parts.filter(p => p.unfinished).map(p => p.kind), ['quote', 'faq']);
 });
 
-// The editing tool's settings, with each "component" put in place the way the tool does it (the field's own keys win)
-const config = parse(readFileSync('.pages.yml', 'utf8'));
-type Field = { name?: string; type?: string; component?: string; fields?: Field[]; blocks?: Field[]; list?: boolean | { min?: number; max?: number };
-  required?: boolean; options?: { maxlength?: number; values?: ({ value: string } | string)[] } };
-const resolve = (f: Field): Field => {
-  const r = f.component ? { ...resolve(config.components[f.component]), ...f, type: config.components[f.component].type ?? 'object' } : { ...f };
-  if (r.fields) { r.type ??= 'object'; r.fields = r.fields.map(resolve); }
-  if (r.blocks) r.blocks = r.blocks.map(resolve);
-  return r;
-};
-
-// What the tool would refuse to save: a value it doesn't offer, a word too long, a required field empty, too many or too few
-// items, or a field it doesn't know (a typo in a template would be a field the form never shows)
-function breaks(value: unknown, field: Field, at: string): string[] {
-  if (field.list) {
-    const { min = 0, max = Infinity } = typeof field.list === 'object' ? field.list : {};
-    if (!Array.isArray(value)) return [`${at}: not a list`];
-    return [...(value.length < min || value.length > max ? [`${at}: ${value.length} items`] : []),
-      ...value.flatMap((v, i) => breaks(v, { ...field, list: false }, `${at}[${i}]`))];
-  }
-  if (field.type === 'object') {
-    const v = value as Record<string, unknown>, known = new Set(['_block', ...field.fields!.map(f => f.name)]);
-    return [...Object.keys(v).filter(k => !known.has(k)).map(k => `${at}.${k}: not in the form`),
-      ...field.fields!.flatMap(f => v[f.name!] === undefined || v[f.name!] === ''
-        ? (f.required ? [`${at}.${f.name}: required`] : []) : breaks(v[f.name!], f, `${at}.${f.name}`))];
-  }
-  if (field.type === 'select') return field.options!.values!.map(o => typeof o === 'string' ? o : o.value).includes(value as string) ? [] : [`${at}: ${value} is not offered`];
-  if (field.type === 'boolean') return typeof value === 'boolean' ? [] : [`${at}: not true or false`];
-  if (field.type === 'number') return typeof value === 'number' ? [] : [`${at}: not a number`];
-  if (typeof value !== 'string') return [`${at}: not text`];
-  return field.options?.maxlength && value.length > field.options.maxlength ? [`${at}: over ${field.options.maxlength} characters`] : [];
-}
+// The editing tool's settings, and its rules: the same check Klipperommet and the server use (regler.ts)
+const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
 
 test('every template keeps to the form, so the tool can save it', () => {
-  const blocks = resolve(config.components.delene).blocks!;
+  const parts = resolve(config, config.components.delene);
   for (const [id, t] of Object.entries(TEMPLATES)) {
-    const found = t.sections.flatMap((part, i) => {
-      const block = blocks.find(b => b.name === part._block);
-      return block ? breaks(part, block, `${id}, part ${i + 1} (${part._block})`) : [`${id}, part ${i + 1}: no kind ${part._block}`];
-    });
+    const found = breaks(t.sections, parts).map(b => `${id}, part ${Number(b.path[0]) + 1} (${t.sections[Number(b.path[0])]?._block}) ${b.path.slice(1).join('.')}: ${b.en}`);
     assert.deepEqual(found, [], id);
   }
 });

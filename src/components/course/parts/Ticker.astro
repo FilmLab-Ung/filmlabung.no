@@ -10,52 +10,60 @@ import type { Part } from '../../../lib/deler';
 interface Props { part: Extract<Part, { kind: 'ticker' }> }
 const { part } = Astro.props;
 ---
-<div class="tick" data-scale={part.scale}>
+<part-ticker class="tick" data-scale={part.scale}>
   <div class="window">
     <div class="track"><ul>{part.words.map(word => <li>{word}</li>)}</ul></div>
   </div>
   <button class="ctl" type="button" data-tick-pause aria-label="Stopp båndet" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
   </button>
-</div>
+</part-ticker>
 
 <script>
+  // A custom element (README, "The parts' scripts"): <part-ticker> starts whenever its part appears on the page, and ends what it
+  // started when the part is removed.
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const SPEED = 70;   // pixels a second
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seen = new IntersectionObserver(entries => { for (const e of entries) e.target.classList.toggle('away', !e.isIntersecting); });
-    // One round: the words, repeated until it is wider than the band; then the same round again behind it, so moving it one round
-    // to the left starts it over without a jump
-    const fill = (tick: HTMLElement) => {
-      const track = tick.querySelector<HTMLElement>('.track')!, round = track.querySelector('ul')!;
-      track.querySelectorAll('[aria-hidden="true"]').forEach(e => e.remove());
-      const words = [...round.children];
-      for (let i = 0; i < 40 && round.scrollWidth < tick.clientWidth; i++) {
-        for (const w of words) { const c = w.cloneNode(true) as HTMLElement; c.setAttribute('aria-hidden', 'true'); round.append(c); }
-      }
-      const again = round.cloneNode(true) as HTMLElement;
-      again.setAttribute('aria-hidden', 'true');
-      track.append(again);
-      track.style.setProperty('--dur', `${(round.scrollWidth / SPEED).toFixed(1)}s`);
-    };
-    const ticks = [...document.querySelectorAll<HTMLElement>('.tick')];
-    for (const tick of ticks) {
-      const button = tick.querySelector<HTMLButtonElement>('[data-tick-pause]')!;
-      tick.classList.add('runs', 'away');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // One round: the words, repeated until it is wider than the band; then the same round again behind it, so moving it one round
+  // to the left starts it over without a jump
+  const fill = (tick: HTMLElement) => {
+    const track = tick.querySelector<HTMLElement>('.track')!, round = track.querySelector('ul')!;
+    track.querySelectorAll('[aria-hidden="true"]').forEach(e => e.remove());
+    const words = [...round.children];
+    for (let i = 0; i < 40 && round.scrollWidth < tick.clientWidth; i++) {
+      for (const w of words) { const c = w.cloneNode(true) as HTMLElement; c.setAttribute('aria-hidden', 'true'); round.append(c); }
+    }
+    const again = round.cloneNode(true) as HTMLElement;
+    again.setAttribute('aria-hidden', 'true');
+    track.append(again);
+    track.style.setProperty('--dur', `${(round.scrollWidth / SPEED).toFixed(1)}s`);
+  };
+  class Ticker extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      if (still) return;
+      const { signal } = this.#off = new AbortController();
+      const button = this.querySelector<HTMLButtonElement>('[data-tick-pause]')!;
+      this.classList.add('runs', 'away');
       button.hidden = false;
       button.addEventListener('click', () => {
-        const stopped = tick.classList.toggle('stopped');
+        const stopped = this.classList.toggle('stopped');
         button.setAttribute('aria-label', `${stopped ? 'Start' : 'Stopp'} båndet`);
         button.innerHTML = stopped ? PLAY : PAUSE;
-      });
-      seen.observe(tick);
+      }, { signal });
+      const seen = new IntersectionObserver(([e]) => this.classList.toggle('away', !e.isIntersecting));
+      seen.observe(this);
+      // After the fonts, which change the words' widths; and again when the window changes width
+      document.fonts.ready.then(() => { if (!signal.aborted) fill(this); });
+      let wait: ReturnType<typeof setTimeout>, width = innerWidth;
+      addEventListener('resize', () => { if (innerWidth === width) return; width = innerWidth; clearTimeout(wait); wait = setTimeout(() => fill(this), 200); }, { signal });
+      signal.addEventListener('abort', () => { seen.disconnect(); clearTimeout(wait); });
     }
-    // After the fonts, which change the words' widths; and again when the window changes width
-    document.fonts.ready.then(() => ticks.forEach(fill));
-    let wait: ReturnType<typeof setTimeout>, width = innerWidth;
-    addEventListener('resize', () => { if (innerWidth === width) return; width = innerWidth; clearTimeout(wait); wait = setTimeout(() => ticks.forEach(fill), 200); });
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-ticker', Ticker);
 </script>
 
 <style>

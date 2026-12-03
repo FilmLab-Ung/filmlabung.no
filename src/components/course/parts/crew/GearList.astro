@@ -7,7 +7,7 @@ import type { Gear } from '../../../../lib/deler';
 interface Props { gear: Gear[]; on: string; text: string }
 const { gear, on, text } = Astro.props;
 ---
-<div class="board" data-gearlist>
+<part-gear-list class="board">
   <div class="paper">
     <table>
       <caption>Utstyrsliste · {on}</caption>
@@ -25,18 +25,30 @@ const { gear, on, text } = Astro.props;
     {text && <p class="gf">{text}</p>}
     <p class="sign">Sjekket av: <b>veileder</b></p>
   </div>
-</div>
+</part-gear-list>
 
 <script>
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seen = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.replace('waits', 'ticks'); seen.unobserve(e.target); }
-    }, { threshold: .4 });
-    for (const board of document.querySelectorAll('[data-gearlist]')) { board.classList.add('waits'); seen.observe(board); }
+  // A custom element (README, "The parts' scripts"): <part-gear-list> starts whenever its part appears on the page, and ends what it
+  // started when the part is removed.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  class GearList extends HTMLElement {
+    #seen?: IntersectionObserver;
+    connectedCallback() {
+      this.classList.remove('ticks');   // put back on the page, it starts from the beginning
+      if (still) return;
+      this.classList.add('waits');
+      this.#seen = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) { this.classList.replace('waits', 'ticks'); this.#seen!.disconnect(); }
+      }, { threshold: .4 });
+      this.#seen.observe(this);
+    }
+    disconnectedCallback() { this.#seen?.disconnect(); }
   }
+  customElements.define('part-gear-list', GearList);
 </script>
 
 <style>
+  part-gear-list { display: block; }
   .board { position: relative; max-width: 32rem; margin: 22px auto 0; padding: 34px 12px 14px; border-radius: 14px; box-shadow: 0 22px 40px -16px rgb(0 0 0 / .85);
     background: linear-gradient(100deg, rgb(255 255 255 / .06), transparent 40%), repeating-linear-gradient(88deg, rgb(0 0 0 / .05) 0 2px, transparent 2px 7px), #8E6239; }
   /* The clip */

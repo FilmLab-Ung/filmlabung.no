@@ -13,7 +13,7 @@ import type { Part } from '../../../../lib/deler';
 interface Props { part: Extract<Part, { kind: 'script' }> }
 const { part } = Astro.props, { subtitles, photos } = part, first = subtitles[0];
 ---
-<div class="subs" data-count={subtitles.length}>
+<part-subtitles class="subs" data-count={subtitles.length}>
   <div class="screen">
     <div class="frame">
       {photos.map((photo, i) => (
@@ -33,40 +33,52 @@ const { part } = Astro.props, { subtitles, photos } = part, first = subtitles[0]
       <button class="ctl" type="button" data-sub-next>Neste replikk <span aria-hidden="true">›</span></button>
     </div>
   )}
-</div>
+</part-subtitles>
 
 <script>
+  // A custom element (README, "The parts' scripts"): <part-subtitles> starts whenever its part appears on the page, and ends what it
+  // started when the part is removed.
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const EVERY = 2800, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (const subs of document.querySelectorAll<HTMLElement>('.subs')) {
-    const lines = [...subs.querySelectorAll<HTMLElement>('li')], photos = [...subs.querySelectorAll<HTMLElement>('.frame img')];
-    const tc = subs.querySelector('.tc'), ctls = subs.querySelector<HTMLElement>('.ctls');
-    subs.classList.add('runs');
-    if (!ctls) continue;   // one line: nothing to step through
-    const pause = ctls.querySelector<HTMLButtonElement>('[data-sub-pause]')!, n = ctls.querySelector('.n')!;
-    let k = 0, stopped = still, seen = false, timer: ReturnType<typeof setInterval> | undefined;
-    const show = (to: number) => {
-      k = (to + lines.length) % lines.length;
-      lines.forEach((l, i) => l.classList.toggle('on', i === k));
-      photos.forEach((p, i) => p.classList.toggle('on', String(i) === lines[k].dataset.photo));
-      if (tc) tc.textContent = lines[k].dataset.tc!;
-      n.textContent = `${k + 1} / ${lines.length}`;
-    };
-    const run = () => {
-      clearInterval(timer);
-      if (seen && !stopped) timer = setInterval(() => show(k + 1), EVERY);
-      pause.setAttribute('aria-label', `${stopped ? 'Start' : 'Stopp'} undertekstene`);
-      pause.innerHTML = stopped ? PLAY : PAUSE;
-    };
-    ctls.hidden = false;
-    pause.addEventListener('click', () => { stopped = !stopped; run(); });
-    ctls.querySelector('[data-sub-next]')!.addEventListener('click', () => { show(k + 1); run(); });
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: .3 }).observe(subs);
+  class Subtitles extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      const lines = [...this.querySelectorAll<HTMLElement>('li')], photos = [...this.querySelectorAll<HTMLElement>('.frame img')];
+      const tc = this.querySelector('.tc'), ctls = this.querySelector<HTMLElement>('.ctls');
+      this.classList.add('runs');
+      if (!ctls) return;   // one line: nothing to step through
+      const { signal } = this.#off = new AbortController();
+      const pause = ctls.querySelector<HTMLButtonElement>('[data-sub-pause]')!, n = ctls.querySelector('.n')!;
+      let k = 0, stopped = still, seen = false, timer: ReturnType<typeof setInterval> | undefined;
+      const show = (to: number) => {
+        k = (to + lines.length) % lines.length;
+        lines.forEach((l, i) => l.classList.toggle('on', i === k));
+        photos.forEach((p, i) => p.classList.toggle('on', String(i) === lines[k].dataset.photo));
+        if (tc) tc.textContent = lines[k].dataset.tc!;
+        n.textContent = `${k + 1} / ${lines.length}`;
+      };
+      const run = () => {
+        clearInterval(timer);
+        if (seen && !stopped && !signal.aborted) timer = setInterval(() => show(k + 1), EVERY);
+        pause.setAttribute('aria-label', `${stopped ? 'Start' : 'Stopp'} undertekstene`);
+        pause.innerHTML = stopped ? PLAY : PAUSE;
+      };
+      show(0);   // put back on the page, it starts from the beginning
+      ctls.hidden = false;
+      pause.addEventListener('click', () => { stopped = !stopped; run(); }, { signal });
+      ctls.querySelector('[data-sub-next]')!.addEventListener('click', () => { show(k + 1); run(); }, { signal });
+      const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { threshold: .3 });
+      watch.observe(this);
+      signal.addEventListener('abort', () => { watch.disconnect(); clearInterval(timer); });
+    }
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-subtitles', Subtitles);
 </script>
 
 <style>
+  part-subtitles { display: block; }
   .screen { position: relative; max-width: 56rem; margin-inline: auto; container-type: inline-size; }
   .frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
   .frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s;

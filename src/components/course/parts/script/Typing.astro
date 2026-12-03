@@ -4,10 +4,19 @@
 // waiting to be typed are there all along, only see-through, so the page doesn't grow as it types and screen readers read it whole.
 // It stops while off the screen, and "Vis hele manuset" ends it at once (it runs for longer than five seconds: WCAG 2.2.2).
 ---
+<part-typing><slot /></part-typing>
+
 <script>
+  // A custom element around the page (README, "The parts' scripts"): <part-typing> starts whenever its part appears on the page, and
+  // ends what it started when the part is removed.
   const STEP = 18, LINE = 160, CHARS = 2;   // a step every 18 ms, two letters a step; a pause between lines
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (const sheet of document.querySelectorAll<HTMLElement>('.sheet[data-typing]')) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  class Typing extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      if (still) return;
+      const { signal } = this.#off = new AbortController();
+      const sheet = this.querySelector<HTMLElement>('.sheet')!;
       const lines = [...sheet.querySelectorAll<HTMLElement>('.tx')].map(tx => {
         const text = tx.textContent ?? '', done = document.createElement('span'), todo = document.createElement('span');
         todo.className = 'todo'; todo.textContent = text; tx.replaceChildren(done, todo);
@@ -32,16 +41,20 @@
         if (on) timer = setTimeout(step, l.todo.textContent ? STEP : LINE);
       };
       const seen = new IntersectionObserver(([e]) => {
-        on = e.isIntersecting; clearTimeout(timer);
+        on = e.isIntersecting && !signal.aborted; clearTimeout(timer);
         if (on) timer = setTimeout(step, k ? LINE : 400);
       }, { threshold: .2 });
       seen.observe(sheet);
-      skip.addEventListener('click', end);
+      skip.addEventListener('click', end, { signal });
+      signal.addEventListener('abort', end);   // removed, it leaves the page written, as without the script
     }
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-typing', Typing);
 </script>
 
 <style>
+  part-typing { display: contents; }   /* only the page and its button take a place, as before */
   :global(.sheet .todo) { color: transparent; }
   /* The cursor, just after the last letter typed; it takes no room, so the line doesn't move as it blinks */
   :global(.sheet .cur .tx > :first-child)::after { content: "▍"; content: "▍" / ""; position: absolute; animation: blink 1s steps(1) infinite; }

@@ -1,0 +1,478 @@
+// Klipperommet, the room (modules E3 and E4; README, "Klipperommet"): the course page, or the page between courses, in a frame at
+// phone or PC width, drawn by the site's own parts from a draft; a mark on each part (K1), which opens that part's fields in the
+// panel; "Hele siden" for the page's own (its facts, its top, its colour and headings); and "Delene" for the parts themselves: add
+// one from the gallery, move, hide and remove them, or start from a template, tried first. Angre and Gjør om go back and forth
+// through all of it. The page follows as she works: after a short pause the server draws the whole draft (draw.ts), and only what
+// changed is swapped into the page (swap.ts).
+// The draft is kept in this browser (draft.ts) until it is saved, which comes with module E5.
+import { choices, type Field, type Path } from '../../lib/regler';
+import { drawer, type Drawing } from './draw';
+import { prepare, framed } from './swap';
+import { group, say, summary, fresh, at, place, get, set } from './panel';
+import { list, gallery, templates, trying, dragging, kindOf, type Template } from './parts';
+import { kept, keep, savedSince } from './draft';
+import { history } from './history';
+import marks from './marks.css?inline';
+
+// From the page (index.astro): each page the room edits, its content file's text and version, its form, and its templates
+interface Side { side: string; name: string; text: string; version: string; form: Field; templates: Template[] }
+const data: { start: string; sides: Side[] } = JSON.parse(document.getElementById('sidene')!.textContent!);
+
+// What is open in the panel: a part (its number in the form's list), the whole page, or the parts' list, gallery or templates
+type View = number | 'page' | 'parts' | 'add' | 'maler' | null;
+// One step for Angre: the draft and the version it started from, what was done (her words), and the panel to show either way
+interface State { draft: string; base: string }
+interface Step { state: State; what: string; undo?: View; redo?: View }
+
+const pages = data.sides.map(s => {
+  // The draft this browser kept, if any (one that can't be read as a page is let go); else the page as saved
+  let draft = JSON.parse(s.text), k = kept(s.side);
+  try {
+    const d = k && JSON.parse(k.text);
+    if (d && typeof d === 'object' && !Array.isArray(d)) draft = d; else k = null;
+  } catch { k = null; }
+  // restored: her draft from before is what the page shows; warn: it began before the page was saved elsewhere
+  return { ...s, draft, saved: JSON.stringify(JSON.parse(s.text)), base: k?.base ?? s.version, restored: !!k,
+    warn: !!k && savedSince(k, s.version), steps: history<State, Step>() };
+});
+let page = pages.find(p => p.side === data.start) ?? pages[0];
+const parts = (p = page) => p.form.fields!.find(f => f.name === 'sections')!;   // "Delene på siden"
+const sections = (): Record<string, unknown>[] => page.draft.sections ?? [];
+
+const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const panel = $('#panel'), whole = $('#hele'), all = $('#delene'), status = $('#status'), note = $('#melding');
+const undoButton = $('#angre'), redoButton = $('#gjor-om'), warning = $('#varsel');
+let frame = $<HTMLIFrameElement>('#siden');
+const frameDoc = () => frame.contentDocument!;
+
+// The content file's text as Lagre will save it (module E5): untouched, exactly the file as it was; changed, laid out as the editing
+// tool lays out its files (two spaces, a line at the end), so only what she changed differs from the file. Also what is drawn.
+const text = (p = page) => JSON.stringify(p.draft) === p.saved ? p.text : `${JSON.stringify(p.draft, null, 2)}\n`;
+// Kept in the browser while it differs from the page as saved
+const remember = (p = page) => keep(p.side, JSON.stringify(p.draft) === p.saved ? null : { base: p.base, text: text(p) });
+
+// The page in the frame: live while it is a course page (a mistake in the draft can draw a page that lists what is missing
+// instead); shown, the form's number of each part on it, in order; tried, the template she is trying, and showsTried, whether the
+// page in the frame has its parts yet; goTo, the part to scroll to once the newest drawing is in
+let live: ReturnType<typeof framed> | null = null, shown: number[] = [];
+let tried: Template | null = null, showsTried = false, goTo = 0;
+const draw = drawer(drawn);
+const busy = () => frame.setAttribute('aria-busy', String(draw.waiting));
+
+function drawn(drawing: Drawing | null, side: string) {
+  if (side !== page.side) return;   // another page was opened since
+  if (!drawing) tell('Siden kunne ikke oppdateres. Endre noe for å prøve igjen.');
+  else {
+    const next = prepare(drawing.html);
+    // A mistake the page can't be drawn with (no name, a photo without a description): the hidden page's list of what is missing
+    // is said here, and the page as it was stays in the frame until it is put right
+    if (live && !next.querySelector('.course')) tell(`Siden kan ikke vises slik den er nå: ${[...next.querySelectorAll('.note li')].map(li => li.textContent).join('; ')}.`);
+    else {
+      tell('');
+      showsTried = !!tried && drawing.text === triedText();
+      if (!live) return load(next, drawing.parts);
+      live.update(next);
+      shown = drawing.parts;
+      mark();
+      settle();
+    }
+  }
+  busy();
+}
+
+// A whole page into the frame: the first drawing of a page, or one after a page that couldn't be drawn. Into a new frame each time,
+// so each kind's script defines its element once in it (a second define throws), and written into it as the browser reads any
+// page: it gets the room's own address, so a script that reads the page's address runs as on the site (a frame filled from a
+// string with srcdoc has none, "about:srcdoc", and Oppfordring's share button stopped there).
+function load(next: Document, parts: number[]) {
+  live = null;
+  const fresh = frame.cloneNode() as HTMLIFrameElement;
+  frame.replaceWith(fresh);
+  frame = fresh;
+  const doc = frameDoc();
+  doc.open();
+  doc.write(`<!doctype html>\n${next.documentElement.outerHTML}`);
+  doc.close();
+  doc.addEventListener('DOMContentLoaded', () => {   // its scripts have run
+    doc.head.append(Object.assign(doc.createElement('style'), { textContent: marks }));
+    doc.addEventListener('click', clicked);
+    doc.addEventListener('submit', e => e.preventDefault());
+    doc.addEventListener('keydown', keys);
+    if (doc.querySelector('.course')) live = framed(doc, next);
+    shown = parts;
+    mark();
+    settle();
+    busy();
+  }, { once: true });
+}
+
+// Once the newest drawing is in: the part just added, moved or brought back by Angre is scrolled to
+function settle() {
+  if (!goTo || draw.waiting) return;
+  (showsTried ? frameDoc().querySelector('.course > .s') : partOn(goTo))?.scrollIntoView({ block: 'start' });
+  goTo = 0;
+}
+
+const tell = (words: string) => { status.textContent = words; };
+// What was just done, for a few seconds, over the page (K1's note); read out by screen readers
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+function toast(words: string) {
+  note.textContent = words;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { note.textContent = ''; }, 6000);
+}
+
+// The marks (K1): a tab on each part with its number in the form's list and its kind, which opens its fields. A part that isn't on
+// the page (hidden with "Vis på siden", or with nothing to show yet) is a striped band where it would be, with its tab, so it can
+// be found again (K1). No marks on a template being tried: that page is only to be looked at.
+let open: View = null;
+const partOn = (n: number) => frameDoc().querySelector(`.km-merke[data-n="${n}"]`)?.parentElement ?? null;
+const kind = (n: number) => kindOf(sections()[n - 1], parts().blocks!);
+function mark() {
+  const doc = frameDoc(), course = doc.querySelector('.course');
+  if (!course) return;
+  if (showsTried) return doc.querySelectorAll('.km-merke, .km-skjult').forEach(el => el.remove());
+  const drawnParts = [...course.querySelectorAll<HTMLElement>(':scope > .s')];
+  drawnParts.forEach((part, i) => tab(part, shown[i]));
+  const bands = new Map([...course.querySelectorAll<HTMLElement>(':scope > .km-skjult')].map(b => [Number(b.dataset.n), b]));
+  sections().forEach((_, i) => {
+    const n = i + 1, band = bands.get(n);
+    if (shown.includes(n)) return band?.remove();
+    const b = band ?? Object.assign(doc.createElement('div'), { className: 'km-skjult' });
+    b.dataset.n = String(n);
+    const after = drawnParts.find((_, j) => shown[j] > n);
+    if (after) after.before(b); else course.append(b);
+    tab(b, n);
+  });
+  for (const [n, b] of bands) if (n > sections().length) b.remove();
+}
+function tab(part: HTMLElement, n: number | undefined) {
+  if (!n || !sections()[n - 1]) return;
+  let tab = part.querySelector<HTMLButtonElement>(':scope > .km-merke');
+  if (!tab) {
+    tab = Object.assign(frameDoc().createElement('button'), { type: 'button', className: 'km-merke' });
+    part.prepend(tab);
+  }
+  const off = part.matches('.km-skjult') && `<span class="off">${sections()[n - 1].show === 'Skjult' ? 'Skjult' : 'Vises ikke'}</span>`;
+  const words = [`<span class="n">${n}</span>`, kind(n), off, '<span class="e">Endre</span>'].filter(Boolean).join(' ');
+  if (tab.innerHTML !== words) tab.innerHTML = words;
+  tab.dataset.n = String(n);
+  tab.setAttribute('aria-expanded', String(open === n));
+  part.classList.toggle('km-valgt', open === n);
+}
+
+// In the frame: a mark opens its part's fields (or closes them); a link doesn't lead the frame away from the page, as the room
+// shows only this page. A link within the page still scrolls to its place; whatever a part does with its own links goes first.
+function clicked(e: MouseEvent) {
+  const target = e.target as Element, tab = target.closest<HTMLElement>('.km-merke');
+  if (tab) return open === Number(tab.dataset.n) ? close() : show(Number(tab.dataset.n));
+  const link = target.closest('a[href]');
+  if (!link || e.defaultPrevented) return;
+  e.preventDefault();
+  const href = link.getAttribute('href')!;
+  if (href.startsWith('#')) frameDoc().getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
+}
+
+// The keys, in the room and in the frame: Esc closes the panel. Cmd+Z (Ctrl+Z) is Angre and Cmd+Shift+Z (Ctrl+Y) Gjør om, except in
+// a field she types in: there they are the field's own, as in any text field, and her typing in it is one step for Angre.
+function keys(e: KeyboardEvent) {
+  if (e.key === 'Escape' && open !== null) return close();
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const key = e.key.toLowerCase(), again = key === 'y' || key === 'z' && e.shiftKey;
+  if (key !== 'z' && key !== 'y') return;
+  if ((e.target as Element).closest?.('textarea, input:not([type="radio"], [type="checkbox"]), [contenteditable]')) return;
+  e.preventDefault();
+  undo(again ? 'redo' : 'undo');
+}
+
+// The panel: a sheet from below on phones, a column on the right on wide screens (K1). focus: false when Angre opens it, so the
+// keyboard stays on Angre.
+function show(what: Exclude<View, null>, focus = true) {
+  if (typeof what === 'number' && !sections()[what - 1]) return;
+  if (tried && what !== 'maler') untry();
+  open = what;
+  render();
+  panel.hidden = false;
+  expanded();
+  mark();
+  if (focus) $('#panel-title').focus({ preventScroll: true });
+  if (typeof what === 'number') partOn(what)?.scrollIntoView({ block: 'start' });
+}
+const expanded = () => {
+  whole.setAttribute('aria-expanded', String(open === 'page'));
+  all.setAttribute('aria-expanded', String(open === 'parts' || open === 'add' || open === 'maler'));
+};
+function render() {
+  const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>') =>
+    `<div class="panel-h"><div><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}</div>${button}</div>`;
+  const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = parts().blocks!;
+  if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections']);
+  else if (open === 'parts') panel.innerHTML = heading('Delene på siden', 'Trykk på en del for å endre den. Dra i ⋮⋮, eller trykk ↑ ↓, for å flytte den.')
+    + list(sections(), blocks)
+    + `<div class="acts"><button type="button" class="tbtn blue" data-view="add">Legg til en del</button>${
+      page.templates.length ? '<button type="button" class="tbtn" data-view="maler">Start fra en mal</button>' : ''}</div>`;
+  else if (open === 'add') panel.innerHTML = heading('Legg til en del', 'Den nye delen kommer nederst på siden.', back) + gallery(blocks);
+  else if (open === 'maler') panel.innerHTML = tried
+    ? heading(`Malen «${tried.name}»`, tried.about, '<button class="tbtn" type="button" data-view="maler">Tilbake</button>') + trying(tried, blocks)
+    : heading('Start fra en mal', 'Velg en mal for å se siden med den. Ingenting byttes ut før du trykker «Bruk malen».', back) + templates(page.templates);
+  else if (typeof open === 'number') {
+    const n = open, block = blocks.find(b => b.name === sections()[n - 1]._block)!;
+    panel.innerHTML = heading(`${n} · ${block.label}`) + group(block, ['sections', n - 1], sections()[n - 1])
+      + `<div class="fld"><p class="lbl" id="plass">Plass på siden</p><div class="chips" role="group" aria-labelledby="plass">
+        <button class="tbtn" type="button" data-move="${n} -1"${n === 1 ? ' disabled' : ''}>↑ Flytt opp</button>
+        <button class="tbtn" type="button" data-move="${n} 1"${n === sections().length ? ' disabled' : ''}>↓ Flytt ned</button></div></div>
+        <div class="fld"><button class="tbtn" type="button" data-fjern>Fjern delen</button><p class="help">Angre henter den tilbake.</p></div>`;
+  }
+  say(panel, page.draft, page.form);
+}
+// focus: false when Angre closes it
+function close(focus = true) {
+  const was = open;
+  if (tried) untry();
+  open = null;
+  panel.hidden = true;
+  expanded();
+  mark();
+  if (!focus) return;
+  (was === 'page' ? whole : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : all)?.focus({ preventScroll: true });
+}
+
+// Every change goes into the draft: a step for Angre first, then the change; then it is checked against the form, kept in the
+// browser, and drawn after the pause
+let typing: string | null = null;   // the field she is typing in: its letters are one step until she leaves it
+function step(what: string, undo?: View, redo?: View) {
+  page.steps.did({ state: { draft: JSON.stringify(page.draft), base: page.base }, what, undo, redo });
+  typing = null;
+}
+function changed() {
+  say(panel, page.draft, page.form);
+  remember();
+  buttons();
+  draw.soon(page.side, text());
+  busy();
+}
+// Angre and Gjør om say when there is nothing to undo or redo, and stay where they are for the keyboard
+function buttons() {
+  undoButton.setAttribute('aria-disabled', String(!page.steps.canUndo));
+  redoButton.setAttribute('aria-disabled', String(!page.steps.canRedo));
+}
+// Angre (undo) or Gjør om (redo): the draft as it was before or after that step, and the panel where it happened
+function undo(way: 'undo' | 'redo') {
+  if (tried) untry();
+  const s = page.steps[way]({ draft: JSON.stringify(page.draft), base: page.base });
+  if (!s) return;
+  page.draft = JSON.parse(s.state.draft);
+  page.base = s.state.base;
+  typing = null;
+  const view = s[way];
+  if (view === null || typeof open === 'number' && view === undefined && !sections()[open - 1]) close(false);
+  else if (view !== undefined) show(view, false);
+  else if (open !== null) render();
+  if (typeof view === 'number') goTo = view;
+  mark();
+  changed();
+  toast(`${way === 'undo' ? 'Angret' : 'Gjort om'}: ${s.what}.`);
+}
+undoButton.addEventListener('click', () => undo('undo'));
+redoButton.addEventListener('click', () => undo('redo'));
+
+// Where in the room a field is, and what was done to it, for Angre: "2 · Fakta: «Utseende» Filmklapper", "Hele siden: «Navn»"
+const where = () => typeof open === 'number' ? `${open} · ${kind(open)}` : 'Hele siden';
+function edited(path: Path, el: HTMLInputElement) {
+  const f = fieldAt(path), value = f.type === 'select' ? choices(f).find(c => c.value === el.value)?.label : f.type === 'boolean' ? el.checked ? 'på' : 'av' : '';
+  return `${where()}: «${f.label}»${value ? ` ${value}` : ''}`;
+}
+
+// What she does in the panel goes into the draft, is checked against the form, and is drawn after the pause
+panel.addEventListener('input', e => {
+  const el = e.target as HTMLInputElement;
+  if (!el.dataset.path) return;
+  const path = place(el.dataset.path), typed = el.matches('textarea, input:not([type="radio"], [type="checkbox"])');
+  if (!typed || typing !== el.dataset.path) step(edited(path, el), open ?? undefined, open ?? undefined);
+  if (typed) typing = el.dataset.path;
+  // As the tool stores it: a number as a number (anything else is left for the check to name), on or off as true or false
+  set(page.draft, path, el.type === 'checkbox' ? el.checked : el.type === 'number' && el.value !== '' ? Number(el.value) : el.value);
+  const item = el.closest<HTMLElement>('details.item');
+  if (item) item.querySelector('summary > span')!.textContent = summary(item.dataset.summary || undefined, get(page.draft, place(item.dataset.at!)), Number(item.dataset.at!.split('.').at(-1)));
+  changed();
+});
+panel.addEventListener('focusout', e => { if ((e.target as HTMLElement).dataset.path === typing) typing = null; });
+panel.addEventListener('click', e => {
+  const button = (e.target as Element).closest<HTMLButtonElement>('button');
+  if (!button || button.disabled) return;
+  const d = button.dataset;
+  if (d.close !== undefined) return close();
+  if (d.play !== undefined) return entrance();
+  if (d.view === 'maler' && tried) {   // from a template tried back to the list of them
+    untry();
+    render();
+    return $('#panel-title').focus();
+  }
+  if (d.view) return show(d.view as Exclude<View, number | null>);
+  if (d.open) return show(Number(d.open));
+  if (d.move) {
+    const [n, by] = d.move.split(' ').map(Number);
+    return move(n - 1, n - 1 + by, `[data-move="${n + by} ${by}"]`);
+  }
+  if (d.fjern !== undefined) return remove(open as number);
+  if (d.ny !== undefined) return add(...d.ny.split(' ') as [string, string]);
+  if (d.mal) return tryTemplate(d.mal);
+  if (d.bruk !== undefined) return useTemplate();
+  // A list's items: one more, with the starting values the form gives a new one, opened; or one fewer. The panel is made again.
+  if (d.add) {
+    const path = place(d.add), items = (get(page.draft, path) ?? []) as unknown[];
+    step(`${where()}: la til i «${fieldAt(path).label}»`, open ?? undefined, open ?? undefined);
+    set(page.draft, path, [...items, fresh(fieldAt(path))]);
+    render();
+    changed();
+    const item = panel.querySelector<HTMLDetailsElement>(`details[data-at="${at([...path, items.length])}"]`)!;
+    item.open = true;
+    item.querySelector<HTMLElement>('input, textarea')?.focus();
+  }
+  if (d.remove) {
+    const path = place(d.remove), list = path.slice(0, -1);
+    step(`${where()}: fjernet fra «${fieldAt(list).label}»`, open ?? undefined, open ?? undefined);
+    (get(page.draft, list) as unknown[]).splice(Number(path.at(-1)), 1);
+    render();
+    changed();
+    panel.querySelector<HTMLElement>(`[data-add="${at(list)}"]`)?.focus();
+  }
+});
+// The form's field at a place in the draft: by name in a group, by kind in "Delene på siden", an item in any other list
+function fieldAt(path: Path): Field {
+  let f = page.form;
+  for (const k of path) {
+    if (typeof k === 'string') f = f.fields!.find(x => x.name === k)!;
+    else if (f.type === 'block') f = f.blocks!.find(b => b.name === page.draft.sections[k]?._block)!;
+    else f = { ...f, list: false };
+  }
+  return f;
+}
+
+// The parts: added from the gallery, at the end of the list as in the form, with its panel open; moved one place or dragged;
+// removed, with Angre to bring it back instead of a question first
+function add(name: string, look: string) {
+  const block = parts().blocks!.find(b => b.name === name)!, part: Record<string, unknown> = { _block: name, ...fresh(block) };
+  if (look) part.look = look;
+  const n = sections().length + 1;
+  step(`La til ${block.label}`, 'add', n);
+  (page.draft.sections ??= []).push(part);
+  goTo = n;
+  show(n);
+  changed();
+  toast(`La til ${block.label} nederst på siden.`);
+}
+// from, to: places in the list from 0. focus: the button to keep the keyboard on, in the list or panel made again.
+function move(from: number, to: number, focus?: string) {
+  const list = sections();
+  if (from === to || to < 0 || to >= list.length) return render();   // a drag given up, or put back where it was
+  const name = kind(from + 1), here = typeof open === 'number';
+  step(`Flyttet ${name} fra plass ${from + 1} til ${to + 1}`, here ? from + 1 : undefined, here ? to + 1 : undefined);
+  list.splice(to, 0, ...list.splice(from, 1));
+  if (here) open = to + 1;   // the panel goes with its part
+  goTo = to + 1;
+  render();
+  mark();
+  changed();
+  toast(`Flyttet ${name} til plass ${to + 1}.`);
+  const keep = focus && panel.querySelector<HTMLButtonElement>(focus);
+  (keep && !keep.disabled ? keep : panel.querySelector<HTMLElement>(`[data-move^="${to + 1} "]:not([disabled])`) ?? $('#panel-title')).focus({ preventScroll: true });
+}
+function remove(n: number) {
+  const name = `${n} · ${kind(n)}`;
+  step(`Fjernet ${name}`, n, null);
+  sections().splice(n - 1, 1);
+  close(false);
+  changed();
+  toast(`Fjernet ${name}. Angre henter den tilbake.`);
+  undoButton.focus();
+}
+dragging(panel, (from, to) => move(from, to));
+
+// "Start fra en mal": a template is tried first, on the page in the frame, with her top, look and facts; only "Bruk malen" puts its
+// parts in the draft, as the form's button does (src/lib/maler.ts): only the parts change. Angre brings back the parts before.
+const triedText = () => `${JSON.stringify({ ...page.draft, sections: tried!.sections }, null, 2)}\n`;
+function tryTemplate(id: string) {
+  tried = page.templates.find(t => t.id === id)!;
+  render();
+  $('#panel-title').focus();
+  goTo = 1;
+  draw.now(page.side, triedText());
+  busy();
+}
+// Back to her own parts in the frame
+function untry() {
+  tried = null;
+  draw.now(page.side, text());
+  busy();
+}
+function useTemplate() {
+  const t = tried!;
+  step(`Malen «${t.name}»`, 'parts', 'parts');
+  page.draft.sections = structuredClone(t.sections);
+  tried = null;
+  showsTried = false;   // the page in the frame is now the draft
+  show('parts');
+  changed();
+  toast(`Siden har nå malens deler. Angre henter de forrige tilbake.`);
+}
+
+// "Spill av inngangen": the part's entrance once more, where it can be seen
+function entrance() {
+  const part = typeof open === 'number' ? partOn(open) : null;
+  if (!part) return;
+  part.scrollIntoView({ block: 'start' });
+  part.classList.remove('pre', 'go');
+  void part.offsetWidth;   // so the browser sees the entrance end before it starts again
+  part.classList.add('go');
+}
+
+// The warning, when this browser's draft started from a version of the page that has been saved over since (in the form, or from
+// another browser): keep the draft, or start again from the page as saved now (Angre brings the draft back)
+function warn() {
+  warning.hidden = !page.warn;
+}
+warning.addEventListener('click', e => {
+  const button = (e.target as Element).closest<HTMLButtonElement>('button');
+  if (!button) return;
+  page.warn = false;
+  warn();
+  if (button.dataset.nytt === undefined) return all.focus();
+  step('Begynte fra den lagrede siden');
+  page.draft = JSON.parse(page.text);
+  page.base = page.version;
+  if (open !== null) close(false);
+  mark();
+  changed();
+  toast('Du ser nå siden slik den er lagret. Angre henter utkastet ditt tilbake.');
+  undoButton.focus();
+});
+
+// The bar: which page, how wide, the parts and the whole page's fields
+whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
+all.addEventListener('click', () => open === 'parts' || open === 'add' || open === 'maler' ? close() : show('parts'));
+$('#side').addEventListener('change', e => {
+  page = pages.find(p => p.side === (e.target as HTMLInputElement).value)!;
+  tried = null;
+  showsTried = false;
+  typing = null;
+  goTo = 0;
+  if (open !== null) { open = null; panel.hidden = true; expanded(); }
+  live = null;
+  frame.title = `Siden: ${page.name}`;
+  opened();
+});
+$('#bredde').addEventListener('change', e => { $('.stage').dataset.bredde = (e.target as HTMLInputElement).value; });
+document.addEventListener('keydown', keys);
+
+// A page opened: drawn as it is now, its own Angre, its warning; and said if it is her draft from before
+function opened() {
+  frame.setAttribute('aria-busy', 'true');
+  draw.now(page.side, text());
+  buttons();
+  warn();
+  if (page.restored && !page.warn) toast('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
+  page.restored = false;
+}
+frame.title = `Siden: ${page.name}`;
+opened();

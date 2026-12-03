@@ -1,0 +1,5 @@
+# Read by Cloudflare, never served (README, "The address"). Cloudflare's own rule for every file, written out for /_astro/:
+# browsers check back each time, and the file's ETag answers "unchanged". Without this line the Astro adapter adds its own
+# rule here (keep for a year) and the live site would change (DECISIONS.md, 2026-12-03).
+/_astro/*
+  Cache-Control: public, max-age=0, must-revalidate

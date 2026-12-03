@@ -1,17 +1,19 @@
 {
-  // Cloudflare Workers: the static files in dist/, plus one small piece of server code for the short form (worker/index.ts).
-  // Set up after Astro's own Cloudflare guide.
+  // Cloudflare Workers: the static files in dist/client/, plus one small piece of server code (worker/index.ts).
+  // Set up after Astro's own Cloudflare guide. `astro build` bundles the server code into dist/server/ with a copy of these
+  // settings, and `wrangler dev` and `wrangler deploy` use that copy (.wrangler/deploy/config.json says where it is).
   "name": "filmlabung",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-16",
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist/client",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // The code's addresses (worker/index.ts) go to the code first. Without this, a browser sending the form (or opening
     // any address with no file) gets the "not found" page straight from the files, and the code never runs. /video/: the
-    // films, answered in the part a browser asks for. Every other address is answered from the files as before.
-    "run_worker_first": ["/skjema/*", "/varsel", "/video/*"]
+    // films, answered in the part a browser asks for. /klipperommet: the on-page editor, drawn on request (with and without
+    // the slash, which "/*" doesn't cover). Every other address is answered from the files as before.
+    "run_worker_first": ["/skjema/*", "/varsel", "/video/*", "/klipperommet", "/klipperommet/*"]
   },
   // E-mail from the short form and the notice. On Cloudflare's free plan it may only go to addresses confirmed in the account
   // (post@ is), and only from a name with Email Routing on: nettside.filmlabung.no, so post@'s own mail settings are never

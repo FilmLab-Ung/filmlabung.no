@@ -13,7 +13,7 @@ const { part, page } = Astro.props, { state, text, href, status } = page.signup;
 const ticket = ([['Dato', page.short], ['Tid', page.time], ['Sted', page.place.name], ['Pris', page.price]] as const).filter(([, value]) => value);
 const longest = Math.max(...page.name.split(/\s+/).map(w => w.length));
 ---
-<div class="cta" data-look={part.look} data-button={part.button}>
+<part-call-to-action class="cta" data-look={part.look} data-button={part.button}>
   <Head {part} />
   {part.look === 'ticket' && (
     <div class="ticket">
@@ -40,22 +40,31 @@ const longest = Math.max(...page.name.split(/\s+/).map(w => w.length));
     )}
     <p class="done" role="status"></p>
   </div>
-</div>
+</part-call-to-action>
 
 <script>
   // "Send til en venn": the course page's own address, never the hidden one this may be shown at. A phone (a finger, not a mouse)
   // opens its share menu; elsewhere the address is copied, and the line beside the button says so.
+  // A custom element (README, "The parts' scripts"): <part-call-to-action> starts whenever its part appears on the page, and ends what
+  // it started when the part is removed.
   const url = new URL('/kurs/', location.href).href, phone = matchMedia('(pointer: coarse)').matches && 'share' in navigator;
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
-    if (!phone && !navigator.clipboard) continue;
-    button.hidden = false;
-    button.addEventListener('click', async () => {
-      const done = button.parentElement!.querySelector('.done')!;
-      if (phone) return navigator.share({ title: button.dataset.share, url }).catch(() => {});   // closing the menu is not a mistake
-      done.textContent = await navigator.clipboard.writeText(url).then(() => 'Lenken er kopiert. Lim den inn der du vil sende den.',
-        () => `Kopier lenken: ${url}`);
-    });
+  class CallToAction extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      const button = this.querySelector<HTMLButtonElement>('[data-share]');
+      if (!button || (!phone && !navigator.clipboard)) return;
+      this.#off = new AbortController();
+      button.hidden = false;
+      button.addEventListener('click', async () => {
+        const done = this.querySelector('.done')!;
+        if (phone) return navigator.share({ title: button.dataset.share, url }).catch(() => {});   // closing the menu is not a mistake
+        done.textContent = await navigator.clipboard.writeText(url).then(() => 'Lenken er kopiert. Lim den inn der du vil sende den.',
+          () => `Kopier lenken: ${url}`);
+      }, { signal: this.#off.signal });
+    }
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-call-to-action', CallToAction);
 </script>
 
 <style>

@@ -24,7 +24,7 @@ const seats = [...Array.from({ length: 21 }, (_, i) => seat(-26 + i * 52, 8, 52,
 ---
 {part.label && <p class="lbl">{part.label}</p>}
 {!film ? <p class="none">Ingen film valgt ennå</p> : (
-  <div class="film" data-look={part.look} data-title={film.title}>
+  <part-film class="film" data-look={part.look} data-title={film.title}>
     {(() => {
       const screen = (
         <>
@@ -74,39 +74,50 @@ const seats = [...Array.from({ length: 21 }, (_, i) => seat(-26 + i * 52, 8, 52,
       <a class="btn watch" href={`/video/${film.slug}.mp4`}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z" /></svg></a>
       <button class="ctl close" type="button" hidden>Lukk filmen</button>
     </div>
-  </div>
+  </part-film>
 )}
 
 <script>
   // "Se hele filmen": the whole film, with sound and the browser's controls, takes over the screen; the loop pauses (LoopControl
   // looks again when told: "loopcheck"). "Lukk filmen", or the film ending, brings the loop back. The film pauses when scrolled away.
-  for (const box of document.querySelectorAll<HTMLElement>('.film')) {
-    const link = box.querySelector<HTMLAnchorElement>('.watch')!, close = box.querySelector<HTMLButtonElement>('.close')!;
-    const screen = box.querySelector<HTMLElement>('[data-screen]')!, loop = box.querySelector<HTMLElement>('[data-loop]')!;
-    let full: HTMLVideoElement | undefined;
-    const set = (on: boolean) => { loop.toggleAttribute('data-full', on); close.hidden = !on; link.hidden = on; loop.dispatchEvent(new Event('loopcheck')); };
-    const shut = () => { full?.remove(); full = undefined; set(false); link.focus(); };
-    link.addEventListener('click', e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // "open in a new tab" still works
-      e.preventDefault();
-      full = Object.assign(document.createElement('video'), { className: 'full', src: link.href, controls: true, autoplay: true, playsInline: true });
-      full.setAttribute('aria-label', box.dataset.title!);
-      full.addEventListener('ended', shut);
-      screen.append(full); set(true); close.focus();
-    });
-    close.addEventListener('click', shut);
-    new IntersectionObserver(([e]) => { if (!e.isIntersecting) full?.pause(); }).observe(screen);
+  // A custom element (README, "The parts' scripts"): <part-film> starts whenever its part appears on the page, and ends what it started
+  // when the part is removed, closing the whole film if it is open.
+  class Film extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      const { signal } = this.#off = new AbortController();
+      const link = this.querySelector<HTMLAnchorElement>('.watch')!, close = this.querySelector<HTMLButtonElement>('.close')!;
+      const screen = this.querySelector<HTMLElement>('[data-screen]')!, loop = this.querySelector<HTMLElement>('[data-loop]')!;
+      let full: HTMLVideoElement | undefined;
+      const set = (on: boolean) => { loop.toggleAttribute('data-full', on); close.hidden = !on; link.hidden = on; loop.dispatchEvent(new Event('loopcheck')); };
+      const shut = () => { full?.remove(); full = undefined; set(false); link.focus(); };
+      link.addEventListener('click', e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // "open in a new tab" still works
+        e.preventDefault();
+        full = Object.assign(document.createElement('video'), { className: 'full', src: link.href, controls: true, autoplay: true, playsInline: true });
+        full.setAttribute('aria-label', this.dataset.title!);
+        full.addEventListener('ended', shut, { signal });
+        screen.append(full); set(true); close.focus();
+      }, { signal });
+      close.addEventListener('click', shut, { signal });
+      const away = new IntersectionObserver(([e]) => { if (!e.isIntersecting) full?.pause(); });
+      away.observe(screen);
+      signal.addEventListener('abort', () => { away.disconnect(); if (full) shut(); });
 
-    // VHS: the tape counter counts the loop's seconds, and PLAY turns to PAUSE when it stops
-    const counter = box.querySelector('.osd.tc'), video = loop.querySelector<HTMLVideoElement>('video:not(.full)');
-    if (counter && video) video.addEventListener('timeupdate', () => {
-      const t = Math.floor(video.currentTime);
-      counter.textContent = `SP 0:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-    });
+      // VHS: the tape counter counts the loop's seconds, and PLAY turns to PAUSE when it stops
+      const counter = this.querySelector('.osd.tc'), video = loop.querySelector<HTMLVideoElement>('video:not(.full)');
+      if (counter && video) video.addEventListener('timeupdate', () => {
+        const t = Math.floor(video.currentTime);
+        counter.textContent = `SP 0:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+      }, { signal });
+    }
+    disconnectedCallback() { this.#off!.abort(); }
   }
+  customElements.define('part-film', Film);
 </script>
 
 <style>
+  part-film { display: block; }
   .lbl { margin-bottom: 26px; }
   .none { padding: 48px 0; border: 2px dashed var(--quiet, var(--ln)); text-align: center; color: var(--mut); font: 800 .875rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .12em; }
   .film :global(video), .film :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -158,7 +169,7 @@ const seats = [...Array.from({ length: 21 }, (_, i) => seat(-26 + i * 52, 8, 52,
   .panel { position: absolute; left: 20px; right: 64px; bottom: 9px; height: 32px; display: flex; align-items: center; gap: 12px; }
   .led { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
   .grill { flex: 1; height: 16px; border-radius: 3px; background: repeating-linear-gradient(90deg, #171513 0 3px, transparent 3px 6px); }
-  .tv > :global(.toggle) { right: 16px; bottom: 11px; }
+  .tv :global(.toggle) { right: 16px; bottom: 11px; }
   /* The sleeve sizes what's printed on it; the inner layer carries the padding */
   .sleeve { container-type: inline-size; position: relative; z-index: 2; justify-self: end; width: 40%; margin: -18% 4% 0 0; aspect-ratio: 105 / 187; rotate: 5deg; box-shadow: 0 20px 30px -12px #000; }
   .sl { display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 3.5cqi; height: 100%; padding: 7cqi 7cqi 6cqi; background: linear-gradient(160deg, #1B1B1B, #0C0C0C); color: var(--white);

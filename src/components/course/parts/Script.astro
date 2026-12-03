@@ -15,10 +15,11 @@ const { part, preview } = Astro.props;
 const lines = preview ? part.lines : part.lines.filter(l => !l.unfinished), copy = part.look === 'copy';
 // The pencil changes colour from note to note, red then blue, as a director with two pencils
 const blue = (i: number) => lines.slice(0, i).filter(l => l.note).length % 2 === 1;
+const Sheet = part.look === 'typing' ? Typing : Fragment;   // Skrives nå types the page
 ---
 {part.title.lines.length > 0 && <h2 class="lbl">{part.title.lines.join(' ')}</h2>}
 {part.look === 'subtitles' ? <Subtitles {part} /> : (
-  <div class="sheet" data-typing={part.look === 'typing' ? '' : undefined}>
+  <Sheet><div class="sheet">
     <p class="pg" aria-hidden="true">1.</p>
     {copy && part.note && <p class="nt top"><span class="sr">Notat: </span>{part.note}</p>}
     {lines.map((line, i) => (
@@ -32,9 +33,8 @@ const blue = (i: number) => lines.slice(0, i).filter(l => l.note).length % 2 ===
         </p>
       </>
     ))}
-  </div>
+  </div></Sheet>
 )}
-{part.look === 'typing' && <Typing />}
 
 <style>
   h2 { margin: 0 0 26px; }

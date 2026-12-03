@@ -3,8 +3,9 @@
 //   /skjema/neste-kurs  the short form at /neste-kurs/ (README, "The short form")
 //   /skjema/pamelding   the sign-up form for a course, /kurs/pamelding/ (README, "The sign-up form")
 //   /varsel             a notice from GitHub when a check stops a save made in the editing tool (README, "The notice")
-// And one that sends nothing: /video/… answers with the part of a film a browser asks for, so a film can be jumped forward in
-// (README, "The films").
+// And two that send nothing: /video/… answers with the part of a film a browser asks for, so a film can be jumped forward in
+// (README, "The films"); /klipperommet… is the on-page editor, drawn by Astro on request, and "not found" while it is
+// switched off (README, "Klipperommet").
 // Any other address goes on to the built pages, which answer with the "not found" page.
 import { readForm, emailFor } from '../src/lib/skjema.ts';
 import { readSignup, emailFor as signupEmail } from '../src/lib/pamelding.ts';
@@ -26,17 +27,39 @@ interface Env {
   EPOST: { send(message: Email): Promise<unknown> };                           // e-mail, held to our senders and to post@
   GRENSE: { limit(options: { key: string }): Promise<{ success: boolean }> };  // how often one visitor may send the form
   VARSEL_NOKKEL?: string;   // the key GitHub must show to send a notice: a secret in Cloudflare and on GitHub, never in the code
+  KLIPPEROMMET?: string;    // "on" switches the editor on; anything else, or nothing (the standard), leaves it off
 }
+interface Context { waitUntil(promise: Promise<unknown>): void }   // what Cloudflare hands each request besides (for Astro)
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (Object.hasOwn(FORMS, pathname)) return form(request, env, FORMS[pathname]);
     if (pathname === '/varsel') return notice(request, env);
     if (pathname.startsWith('/video/')) return film(request, env);
-    return env.ASSETS.fetch(request);
+    if (pathname === '/klipperommet' || pathname.startsWith('/klipperommet/')) return editor(request, env, ctx);
+    return site(request, env, ctx);
   },
 };
+
+// Klipperommet, the on-page editor (src/pages/klipperommet/): Astro draws it on request, handed only this address. Off unless the
+// KLIPPEROMMET setting is "on": until then the whole address, with or without the slash, is the "not found" page, as any address
+// with no page. One exception, on the Mac only: `npm run dev` builds nothing, so every page's photos come through the editor's
+// photo address there (astro.config.mjs), which stays open.
+async function editor(request: Request, env: Env, ctx: Context): Promise<Response> {
+  const on = env.KLIPPEROMMET === 'on' || (import.meta.env.DEV && new URL(request.url).pathname === '/klipperommet/bilde');
+  return on ? astro(request, env, ctx) : site(new Request(new URL('/finnes-ikke/', request.url)), env, ctx);
+}
+
+// The built pages and files. In `npm run dev` nothing is built: there Astro draws every page on request, with its photos and the
+// "not found" page, as it did before this code ran there.
+const site = (request: Request, env: Env, ctx: Context) => import.meta.env.DEV ? astro(request, env, ctx) : env.ASSETS.fetch(request);
+
+// Astro's own server code, loaded only when a page is drawn on request, so the forms, the notice and the films never wait for it
+async function astro(request: Request, env: Env, ctx: Context): Promise<Response> {
+  const { handle } = await import('@astrojs/cloudflare/handler');
+  return handle(request, env as never, ctx as never);
+}
 
 // A film, in the part asked for. To play a film from the middle (jumping forward, the door film's chapters), a browser asks
 // for part of the file (a "Range"); Cloudflare's static files always send the whole file instead (seen 2026-12-02), and Chrome

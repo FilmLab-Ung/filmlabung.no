@@ -12,7 +12,7 @@ const letters = (s: string) => Math.max(...s.split(/\s+/).map(w => w.length));
 interface Props { roles: Role[]; on: string }
 const { roles, on } = Astro.props;
 ---
-<ul class="passes">
+<part-passes><ul class="passes">
   {roles.map(r => (
     <li style={`--n: ${letters(r.name)}`}>
       <div class="pass">
@@ -33,21 +33,30 @@ const { roles, on } = Astro.props;
       </div>
     </li>
   ))}
-</ul>
+</ul></part-passes>
 
 <script>
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (const list of document.querySelectorAll<HTMLElement>('.passes')) {
-      list.classList.add('turns');
-      for (const flip of list.querySelectorAll<HTMLButtonElement>('.flip')) {
+  // A custom element around the passes (README, "The parts' scripts"): <part-passes> starts whenever its part appears on the page,
+  // and ends what it started when the part is removed.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  class Passes extends HTMLElement {
+    #off?: AbortController;   // ends what it started
+    connectedCallback() {
+      if (still) return;
+      const { signal } = this.#off = new AbortController();
+      this.querySelector('.passes')!.classList.add('turns');
+      for (const flip of this.querySelectorAll<HTMLButtonElement>('.flip')) {
         flip.hidden = false;
-        flip.addEventListener('click', () => flip.setAttribute('aria-pressed', String(flip.getAttribute('aria-pressed') !== 'true')));
+        flip.addEventListener('click', () => flip.setAttribute('aria-pressed', String(flip.getAttribute('aria-pressed') !== 'true')), { signal });
       }
     }
+    disconnectedCallback() { this.#off?.abort(); }
   }
+  customElements.define('part-passes', Passes);
 </script>
 
 <style>
+  part-passes { display: contents; }   /* only the list takes a place, as before */
   .passes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
   .passes > li { display: grid; justify-items: center; }
   /* The lanyard, in the page's colour, and the clip */
