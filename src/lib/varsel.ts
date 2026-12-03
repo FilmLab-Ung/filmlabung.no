@@ -21,7 +21,7 @@ export interface Report {
 
 // A failed run on GitHub, as .github/varsel.ts hands it over
 export interface Run {
-  message: string;        // the save's commit message: "Update src/data/om-oss.json (via Pages CMS)"
+  message: string;        // the save's commit message: "Update src/data/om-oss.json (via Pages CMS)", or "(via Klipperommet)"
   author: string;
   time: string;
   url: string;
@@ -31,9 +31,9 @@ export interface Run {
   forms: Record<string, string>;               // content file → the form's name in the editing tool (.pages.yml)
 }
 
-// null: not a save from the editing tool
+// null: not a save from the editing tool, or from Klipperommet (its saves are named the same way, with its own name: src/lib/github.ts)
 export function reportFrom(run: Run): Report | null {
-  const saved = run.message.match(/^(?:Create|Update|Delete) (\S+) \(via Pages CMS\)/);
+  const saved = run.message.match(/^(?:Create|Update|Delete) (\S+) \(via (?:Pages CMS|Klipperommet)\)/);
   if (!saved) return null;
   const file = saved[1];
   const base = {

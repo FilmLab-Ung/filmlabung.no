@@ -1,38 +1,52 @@
 ---
-// Klipperommet, the room (modules E3 and E4; README, "Klipperommet"): the on-page editor for the course page and the page between
+// Klipperommet, the room (modules E3–E5; README, "Klipperommet"): the on-page editor for the course page and the page between
 // courses. A white tool layer over the real page, as the course page preview K1 has it: the page in a frame (src/components/
 // klipperommet/room.ts), a blue mark on each part, the panel. Drawn on request, behind the KLIPPEROMMET switch like the drawing
 // address beside it ([side].astro), and asked to stay out of search engines. Its header and main are named, as the page in its frame
 // has its own.
-// What the room starts from: each page's content file as saved in the repo when the site was built, with its version; its form in
-// the editing tool's settings (.pages.yml), from which the panel is made; and the templates made for it. From module E5 the files
-// and their versions come from GitHub, the latest save.
+// What the room starts from: each page's content file as saved now, with its version: on filmlabung.no the latest save on GitHub
+// (src/lib/github.ts); in the copy on the Mac ("local", which saves nothing) the file as it was when the site was built. With them its
+// form in the editing tool's settings (.pages.yml), from which the panel is made; and the templates made for it.
+import { env } from 'cloudflare:workers';
 import config from '../../../.pages.yml';
 import { form } from '../../lib/regler';
 import { TEMPLATES, type Form } from '../../lib/maler';
+import { SIDES } from '../../lib/lagring';
+import { read } from '../../lib/github';
 import kurssiden from '../../data/kurssiden.json';
 import course from '../../data/kurs.json?raw';
 import between from '../../data/mellom-kursene.json?raw';
 
 export const prerender = false;
 if (Astro.request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+Astro.response.headers.set('Cache-Control', 'no-store');
 
-// A content file's version: git's own name for its content (its blob id, what `git hash-object` prints), which is also what GitHub
-// gives as the file's "sha". The draft kept in her browser remembers the version it started from, to tell when the page was saved
-// elsewhere since (draft.ts); from module E5 the version GitHub gives can stand in for this one as it is.
+// A content file's version as git names it (its blob id, what `git hash-object` prints), the same name GitHub gives it (its "sha").
+// For the files the site was built from.
 async function version(text: string) {
   const content = new TextEncoder().encode(text), head = new TextEncoder().encode(`blob ${content.length}\0`);
   const hash = await crypto.subtle.digest('SHA-1', new Uint8Array([...head, ...content]));
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
-// The two pages, by their drawing address, with their files and forms (the forms' names in .pages.yml, as in maler.ts), and the
-// templates for each form, by the names the form's button uses
-const page = async (side: string, name: string, text: string, id: Form) => ({ side, name, text, version: await version(text), form: form(config, id),
+const saving = env.KLIPPEROMMET === 'on', app = { id: env.GITHUB_APP, key: env.GITHUB_NOKKEL };
+const built = async (text: string) => ({ text, version: await version(text) });
+const files = await Promise.all(saving ? [read(app, SIDES.kurset.file), read(app, SIDES['mellom-kursene'].file)] : [built(course), built(between)]).catch(error => {
+  console.error(`Klipperommet: the pages could not be read from GitHub. ${error.message}`);
+  return null;
+});
+if (!files) return new Response('Klipperommet fikk ikke hentet sidene fra GitHub akkurat nå. Last inn siden på nytt om litt.',
+  { status: 502, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+
+// The two pages, by their drawing address, with their files and forms (the forms' names in .pages.yml, as in maler.ts), the templates
+// for each form, by the names the form's button uses, and whether /kurs/ shows the page now ("Kurssiden: hva vises"): then a save
+// goes live, otherwise it is kept for later and seen on its hidden page
+const page = (side: keyof typeof SIDES, name: string, { text, version }: { text: string; version: string }, id: Form) => ({
+  side, name, text, version, form: form(config, id), shown: kurssiden.show === SIDES[side].shown, hidden: `/kurs/forhandsvisning/${side}/`,
   templates: Object.entries(TEMPLATES).filter(([, t]) => t.for === id).map(([key, t]) => ({ id: key, name: t.name, about: t.about, sections: t.sections })) });
-const sides = [await page('kurset', 'Kurset', course, 'kurs'), await page('mellom-kursene', 'Mellom kursene', between, 'mellom-kursene')];
+const sides = [page('kurset', 'Kurset', files[0], 'kurs'), page('mellom-kursene', 'Mellom kursene', files[1], 'mellom-kursene')];
 const start = kurssiden.show === 'between' ? 'mellom-kursene' : 'kurset';   // the page /kurs/ shows, otherwise the course
 // For the room's script, in the page: "<" written so that nothing in a file can end the script early
-const data = JSON.stringify({ start, sides }).replaceAll('<', '\\u003c');
+const data = JSON.stringify({ start, saving, sides }).replaceAll('<', '\\u003c');
 ---
 <!doctype html>
 <html lang="nb">
@@ -44,7 +58,7 @@ const data = JSON.stringify({ start, sides }).replaceAll('<', '\\u003c');
 </head>
 <body>
   <header class="bar" aria-label="Klipperommet">
-    <h1>Klipperommet <small>Utkastet huskes i denne nettleseren, men lagres ikke ennå</small></h1>
+    <h1>Klipperommet <small id="hvor"></small></h1>
     <fieldset class="seg" id="side">
       <legend class="sr">Siden</legend>
       {sides.map(s => <label><input type="radio" name="side" value={s.side} checked={s.side === start}>{s.name}</label>)}
@@ -60,12 +74,14 @@ const data = JSON.stringify({ start, sides }).replaceAll('<', '\\u003c');
       <button class="tbtn" type="button" id="angre" aria-disabled="true">Angre</button>
       <button class="tbtn" type="button" id="gjor-om" aria-disabled="true">Gjør om</button>
     </div>
+    <button class="save" type="button" id="lagre" aria-describedby="hvor" aria-disabled="true">Lagre</button>
     <div class="varsel" id="varsel" role="alert" hidden>
-      <p>Siden er lagret et annet sted etter at du begynte på dette utkastet, i skjemaet eller i en annen nettleser. Her ser du utkastet ditt.</p>
+      <p>Siden er lagret et annet sted etter at du begynte på dette utkastet, i skjemaet eller i en annen nettleser. Her ser du utkastet ditt. Lagrer du det, blir endringene som ble lagret der, borte.</p>
       <button class="tbtn" type="button">Behold utkastet</button>
       <button class="tbtn" type="button" data-nytt>Begynn fra den lagrede siden</button>
     </div>
     <p class="status" id="status" role="status"></p>
+    <p class="lagring" id="lagring" role="status"></p>
   </header>
   <main class="stage" data-bredde="mobil" aria-label="Siden">
     <iframe id="siden" title="Siden" aria-busy="true"></iframe>
@@ -111,6 +127,13 @@ const data = JSON.stringify({ start, sides }).replaceAll('<', '\\u003c');
   .tbtn.blue { background: var(--t-acc); border-color: var(--t-acc); color: #fff; }
   .tbtn[disabled], .tbtn[aria-disabled="true"] { opacity: .45; cursor: default; }
   .steps { display: flex; gap: 6px; }
+  /* Lagre, as K1 has it; and what has become of the last save, under the bar's buttons */
+  .save { min-height: 38px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--t-fg); color: #fff; font: 600 .9375rem/1 var(--t-font); cursor: pointer; }
+  .save[aria-disabled="true"] { opacity: .45; cursor: default; }
+  .lagring { flex-basis: 100%; margin: 0; font-weight: 600; }
+  .lagring:empty { display: none; }
+  .lagring.ok { color: #1F7A45; }
+  .lagring.bad { color: var(--t-bad); }
 
   /* The warning when the page was saved elsewhere since the draft began */
   .varsel { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1px solid #C99A00;

@@ -4,8 +4,9 @@
 // one from the gallery, move, hide and remove them, or start from a template, tried first. Angre and Gjør om go back and forth
 // through all of it. The page follows as she works: after a short pause the server draws the whole draft (draw.ts), and only what
 // changed is swapped into the page (swap.ts).
-// The draft is kept in this browser (draft.ts) until it is saved, which comes with module E5.
-import { choices, type Field, type Path } from '../../lib/regler';
+// The draft is kept in this browser (draft.ts) until Lagre saves it on GitHub (module E5): the server checks it again before it saves,
+// GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live.
+import { breaks, choices, type Field, type Path } from '../../lib/regler';
 import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
 import { group, say, summary, fresh, at, place, get, set } from './panel';
@@ -14,14 +15,16 @@ import { kept, keep, savedSince } from './draft';
 import { history } from './history';
 import marks from './marks.css?inline';
 
-// From the page (index.astro): each page the room edits, its content file's text and version, its form, and its templates
-interface Side { side: string; name: string; text: string; version: string; form: Field; templates: Template[] }
-const data: { start: string; sides: Side[] } = JSON.parse(document.getElementById('sidene')!.textContent!);
+// From the page (index.astro): each page the room edits, its content file's text and version, its form, its templates, whether /kurs/
+// shows it (a save then goes live) and its hidden page's address; and whether this copy saves (the one on the Mac doesn't)
+interface Side { side: string; name: string; text: string; version: string; form: Field; templates: Template[]; shown: boolean; hidden: string }
+const data: { start: string; saving: boolean; sides: Side[] } = JSON.parse(document.getElementById('sidene')!.textContent!);
 
 // What is open in the panel: a part (its number in the form's list), the whole page, or the parts' list, gallery or templates
 type View = number | 'page' | 'parts' | 'add' | 'maler' | null;
-// One step for Angre: the draft and the version it started from, what was done (her words), and the panel to show either way
-interface State { draft: string; base: string }
+// One step for Angre: the draft, what was done (her words), and the panel to show either way. Not the version the draft replaces
+// (base): that changes only when she saves, or chooses at the warning, and Angre leaves it be.
+interface State { draft: string }
 interface Step { state: State; what: string; undo?: View; redo?: View }
 
 const pages = data.sides.map(s => {
@@ -31,7 +34,8 @@ const pages = data.sides.map(s => {
     const d = k && JSON.parse(k.text);
     if (d && typeof d === 'object' && !Array.isArray(d)) draft = d; else k = null;
   } catch { k = null; }
-  // restored: her draft from before is what the page shows; warn: it began before the page was saved elsewhere
+  // restored: her draft from before is what the page shows; warn: it began before the page was saved elsewhere. base: the version of
+  // the content file a save replaces, which GitHub holds it to.
   return { ...s, draft, saved: JSON.stringify(JSON.parse(s.text)), base: k?.base ?? s.version, restored: !!k,
     warn: !!k && savedSince(k, s.version), steps: history<State, Step>() };
 });
@@ -42,10 +46,11 @@ const sections = (): Record<string, unknown>[] => page.draft.sections ?? [];
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const panel = $('#panel'), whole = $('#hele'), all = $('#delene'), status = $('#status'), note = $('#melding');
 const undoButton = $('#angre'), redoButton = $('#gjor-om'), warning = $('#varsel');
+const saveButton = $('#lagre'), goesTo = $('#hvor'), saveStatus = $('#lagring');
 let frame = $<HTMLIFrameElement>('#siden');
 const frameDoc = () => frame.contentDocument!;
 
-// The content file's text as Lagre will save it (module E5): untouched, exactly the file as it was; changed, laid out as the editing
+// The content file's text as Lagre saves it: untouched, exactly the file as it was; changed, laid out as the editing
 // tool lays out its files (two spaces, a line at the end), so only what she changed differs from the file. Also what is drawn.
 const text = (p = page) => JSON.stringify(p.draft) === p.saved ? p.text : `${JSON.stringify(p.draft, null, 2)}\n`;
 // Kept in the browser while it differs from the page as saved
@@ -241,7 +246,7 @@ function close(focus = true) {
 // browser, and drawn after the pause
 let typing: string | null = null;   // the field she is typing in: its letters are one step until she leaves it
 function step(what: string, undo?: View, redo?: View) {
-  page.steps.did({ state: { draft: JSON.stringify(page.draft), base: page.base }, what, undo, redo });
+  page.steps.did({ state: { draft: JSON.stringify(page.draft) }, what, undo, redo });
   typing = null;
 }
 function changed() {
@@ -251,18 +256,19 @@ function changed() {
   draw.soon(page.side, text());
   busy();
 }
-// Angre and Gjør om say when there is nothing to undo or redo, and stay where they are for the keyboard
+// Angre, Gjør om and Lagre say when there is nothing to undo, redo or save, and stay where they are for the keyboard
+const unsaved = (p = page) => JSON.stringify(p.draft) !== p.saved;
 function buttons() {
   undoButton.setAttribute('aria-disabled', String(!page.steps.canUndo));
   redoButton.setAttribute('aria-disabled', String(!page.steps.canRedo));
+  saveButton.setAttribute('aria-disabled', String(!unsaved() || saving));
 }
 // Angre (undo) or Gjør om (redo): the draft as it was before or after that step, and the panel where it happened
 function undo(way: 'undo' | 'redo') {
   if (tried) untry();
-  const s = page.steps[way]({ draft: JSON.stringify(page.draft), base: page.base });
+  const s = page.steps[way]({ draft: JSON.stringify(page.draft) });
   if (!s) return;
   page.draft = JSON.parse(s.state.draft);
-  page.base = s.state.base;
   typing = null;
   const view = s[way];
   if (view === null || typeof open === 'number' && view === undefined && !sections()[open - 1]) close(false);
@@ -428,7 +434,8 @@ function entrance() {
 }
 
 // The warning, when this browser's draft started from a version of the page that has been saved over since (in the form, or from
-// another browser): keep the draft, or start again from the page as saved now (Angre brings the draft back)
+// another browser), found when the room opens or when Lagre is refused for it: keep the draft, which a save then puts in place of the
+// page as saved now, or start again from the page as saved now (Angre brings the draft back)
 function warn() {
   warning.hidden = !page.warn;
 }
@@ -437,16 +444,80 @@ warning.addEventListener('click', e => {
   if (!button) return;
   page.warn = false;
   warn();
-  if (button.dataset.nytt === undefined) return all.focus();
+  page.base = page.version;
+  if (button.dataset.nytt === undefined) {
+    remember();
+    return all.focus();
+  }
   step('Begynte fra den lagrede siden');
   page.draft = JSON.parse(page.text);
-  page.base = page.version;
   if (open !== null) close(false);
   mark();
   changed();
   toast('Du ser nå siden slik den er lagret. Angre henter utkastet ditt tilbake.');
   undoButton.focus();
 });
+
+// Lagre (module E5): the draft, checked by the form's rules here first and by the server again, saved on GitHub as one commit in
+// place of the version it began from (src/pages/klipperommet/lagre.ts). Then the status line follows the automatic checks until the
+// save is live, or stopped (post@ gets the notice). Saved elsewhere since: nothing is overwritten, the room is handed the page as
+// saved now, and the warning lets her choose. Her draft is kept in the browser until the save is through.
+let saving = false, following: ReturnType<typeof setTimeout> | undefined;
+const report = (words: string, how: '' | 'ok' | 'bad' = '') => { saveStatus.textContent = words; saveStatus.className = `lagring ${how}`; };
+async function save() {
+  if (saving) return;
+  if (!unsaved()) return toast('Ingenting nytt å lagre.');
+  const p = page, broken = breaks(p.draft, p.form);
+  if (broken.length) {
+    const said = broken.slice(0, 3).map(b => `${named(b.path)} ${b.no}`);
+    return report(`Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først. ${said.join(' ')}${broken.length > 3 ? ' …' : ''}`, 'bad');
+  }
+  const sent = text(p), draft = JSON.stringify(p.draft);
+  saving = true;
+  buttons();
+  clearTimeout(following);
+  report('Lagrer …');
+  // Not followed anywhere: logged out, Access would send it to its login page, and that is no save
+  const answer = await fetch('/klipperommet/lagre', { method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
+    body: JSON.stringify({ side: p.side, text: sent, base: p.base }) }).catch(() => null);
+  const body = await answer?.json().catch(() => null) ?? {};
+  saving = false;
+  if (answer?.ok && typeof body.version === 'string' && typeof body.commit === 'string') {
+    Object.assign(p, { text: sent, saved: draft, version: body.version, base: body.version });
+    remember(p);   // forgotten, unless she changed more while it was saved
+    report(`${p.name} er lagret. De automatiske sjekkene går nå; det tar et par minutter …`);
+    following = setTimeout(() => follow(p, body.commit, Date.now()), FOLLOW);
+  } else if (answer?.status === 409 && typeof body.text === 'string') {
+    Object.assign(p, { text: body.text, saved: JSON.stringify(JSON.parse(body.text)), version: body.version, warn: true });
+    if (p === page) warn();
+    report(`${body.melding} Velg i den gule boksen.`, 'bad');
+  } else {
+    report(body.melding ?? 'Ikke lagret: fikk ikke kontakt. Er du logget ut? Last inn siden på nytt; utkastet ditt er husket i denne nettleseren.', 'bad');
+  }
+  buttons();
+}
+saveButton.addEventListener('click', save);
+// Where something the form refuses is, in her words: "2 · Fakta: «Overskrift»", "Hele siden: «Navn»"
+function named(path: Path) {
+  const n = path[0] === 'sections' && typeof path[1] === 'number' ? path[1] + 1 : 0;
+  let label: string | undefined;
+  try { label = fieldAt(path)?.label; } catch { /* a field the form doesn't have */ }
+  return `${n ? `${n} · ${kind(n)}` : 'Hele siden'}${label ? `: «${label}»` : ''}`;
+}
+
+// The checks after a save, asked every FOLLOW ms (src/pages/klipperommet/sjekk.ts), for up to a quarter of an hour
+const FOLLOW = 10_000;
+async function follow(p: typeof page, commit: string, since: number) {
+  const state = await fetch(`/klipperommet/sjekk?lagring=${commit}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const said: Record<string, () => void> = {
+    ferdig: () => report(p.shown ? `Publisert ✓ ${p.name} er ute på filmlabung.no/kurs/.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok'),
+    stoppet: () => report(`Stoppet: endringen i ${p.name} ble ikke lagt ut, og siden er som før. Se e-posten til post@filmlabung.no.`, 'bad'),
+    erstattet: () => report(`En nyere lagring kom rett etter. Den sjekkes nå, med denne.`),
+  };
+  if (said[state?.sjekk]) return said[state.sjekk]();
+  if (Date.now() - since > 15 * 60_000) return report('Sjekkene tar lenger tid enn vanlig. Kommer det ingen e-post til post@filmlabung.no, er endringen ute.');
+  following = setTimeout(() => follow(p, commit, since), FOLLOW);
+}
 
 // The bar: which page, how wide, the parts and the whole page's fields
 whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
@@ -465,12 +536,16 @@ $('#side').addEventListener('change', e => {
 $('#bredde').addEventListener('change', e => { $('.stage').dataset.bredde = (e.target as HTMLInputElement).value; });
 document.addEventListener('keydown', keys);
 
-// A page opened: drawn as it is now, its own Angre, its warning; and said if it is her draft from before
+// A page opened: drawn as it is now, its own Angre, its warning, where Lagre puts it; and said if it is her draft from before
 function opened() {
   frame.setAttribute('aria-busy', 'true');
   draw.now(page.side, text());
   buttons();
   warn();
+  saveButton.textContent = page.shown ? 'Lagre og publiser' : 'Lagre';
+  goesTo.textContent = !data.saving ? 'En prøve på denne maskinen: utkastet huskes i nettleseren, men herfra lagres ingenting.'
+    : page.shown ? `${page.name} vises for alle på filmlabung.no/kurs/. Det du lagrer, er ute etter et par minutter.`
+    : `${page.name} vises ikke for alle ennå. Det du lagrer, ser du på forhåndsvisningen.`;
   if (page.restored && !page.warn) toast('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
   page.restored = false;
 }

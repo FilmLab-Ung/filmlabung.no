@@ -47,7 +47,7 @@ for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
 
 // Klipperommet (README, "Klipperommet"): its own tool layer, the marks it puts on the page in its frame, and its panel, open on a part,
 // on the whole page, on the list of parts, the gallery and a template tried; and the warning about a draft from before the page was
-// last saved. On the test copy that has it switched on (playwright.config.ts). With "less motion", so nothing on the page waits
+// last saved. On the test copy as on the Mac, "local" (playwright.config.ts). With "less motion", so nothing on the page waits
 // half-shown; the page itself is scanned above, as its hidden page.
 const course = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
 course.sections[1].show = 'Skjult';
@@ -63,6 +63,9 @@ for (const [name, size] of Object.entries(sizes)) {
     await expect(page.locator('#varsel')).toBeVisible();
     await expect(page.frameLocator('#siden').locator('.km-skjult')).toHaveCount(1);
     expect(await scan(page)).toEqual([]);
+    await page.locator('#lagre').click();   // this copy saves nothing, and says so under the bar
+    await expect(page.locator('#lagring')).not.toBeEmpty();
+    expect(await scan(page), 'a save refused').toEqual([]);
     await page.frameLocator('#siden').locator('.km-merke').first().click();
     await expect(page.locator('#panel')).toBeVisible();
     expect(await scan(page), "a part's fields open").toEqual([]);

@@ -21,6 +21,12 @@ test('a picture that is not there', () => {
   assert.equal(report.who, '');   // saved through the tool's own account: GitHub doesn't know who
 });
 
+test('a save from Klipperommet gets the notice too, signed with the editor\'s name', () => {
+  const report = reportFrom(run({ message: 'Update src/data/kurs.json (via Klipperommet)\n\nLagret av Bilge i Klipperommet.', author: 'Bilge',
+    forms: { 'src/data/kurs.json': 'Kurssiden: kurset' }, failed: [{ file: 'vekt.spec.ts', title: '/kurs/ is light on a phone before scrolling' }] }))!;
+  assert.deepEqual([report.kind, report.form, report.who, report.pages], ['vekt', 'Kurssiden: kurset', 'Bilge', ['/kurs/']]);
+});
+
 test('a deleted picture is a change in Media', () => {
   assert.equal(reportFrom(run({ message: 'Delete src/assets/team/rawad.jpg (via Pages CMS)' }))!.form, 'Media');
 });

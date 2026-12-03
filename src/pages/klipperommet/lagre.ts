@@ -1,0 +1,36 @@
+// Lagre: a save from Klipperommet's room (README, "Klipperommet"). Reached only through the door (worker/index.ts), and taken only from
+// the room's own page (its Origin) and as JSON, so no page on another site can send one. Who saves is read from Access's token again,
+// for the name the save is signed with. What a save must pass before it goes to GitHub, and the answers: src/lib/lagring.ts.
+// Switched on with "on" only: the copy on the Mac ("local") saves nothing.
+import type { APIRoute } from 'astro';
+import { env } from 'cloudflare:workers';
+import config from '../../../.pages.yml';
+import kurssiden from '../../data/kurssiden.json';
+import { who } from '../../lib/tilgang';
+import { lagre } from '../../lib/lagring';
+import { save, read } from '../../lib/github';
+
+export const prerender = false;
+
+const answer = (status: number, body: object) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export const POST: APIRoute = async ({ request, url }) => {
+  if (env.KLIPPEROMMET !== 'on') return answer(403, { melding: 'Dette er en prøve på denne maskinen: herfra lagres ingenting.' });
+  if (request.headers.get('Origin') !== url.origin || !request.headers.get('Content-Type')?.startsWith('application/json')) {
+    return answer(403, { melding: 'Lagre virker bare i Klipperommet.' });
+  }
+  if (Number(request.headers.get('Content-Length')) > 250_000) return answer(413, { melding: 'Siden er for stor til å lagres.' });
+  const name = await who(request.headers.get('Cf-Access-Jwt-Assertion'), { team: env.ACCESS_TEAM, aud: env.ACCESS_AUD, editors: env.REDAKTORER });
+  if (!name) return answer(403, { melding: 'Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.' });
+  const app = { id: env.GITHUB_APP, key: env.GITHUB_NOKKEL };
+  try {
+    const { status, body } = await lagre(await request.json().catch(() => null), config, kurssiden.show, {
+      save: (file, text, base) => save(app, { file, text, base, name }),
+      read: file => read(app, file),
+    });
+    return answer(status, body);
+  } catch (error) {
+    console.error(`Klipperommet: a save failed. ${(error as Error).message}`);   // no names or content
+    return answer(502, { melding: 'GitHub svarte ikke som det skulle, så ingenting ble lagret. Prøv igjen om litt.' });
+  }
+};

@@ -7,8 +7,11 @@
 // - the parts (module E4): added, hidden, moved, removed, a template tried and taken, with Angre and Gjør om, the draft kept in the
 //   browser and the warning when the page was saved elsewhere since; and the file is the file again once nothing is left changed;
 // - one part at a time: a change draws only the parts it reaches, and the page put together from the parts kept is the page drawn
-//   whole, runs on its own in a new frame, and is asked for again if Cloudflare turns it away.
-import { test, expect, type Page } from '@playwright/test';
+//   whole, runs on its own in a new frame, and is asked for again if Cloudflare turns it away;
+// - Lagre (module E5): the draft goes with the version it began from; saved, it is forgotten, and the status line follows the checks;
+//   what the form refuses is said and nothing sent; saved elsewhere since, she chooses at the warning. GitHub is played by the checks
+//   here (this copy saves nothing); the server's side is in src/lib/lagring.test.ts and github.test.ts.
+import { test, expect, type Page, type Request } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -38,20 +41,25 @@ const part = async (page: Page, n: number) => {
   await expect(page.locator('#panel-title')).toContainText(`${n} ·`);
 };
 const field = (page: Page, path: Path) => page.locator(`#panel [data-path="${path.join('.')}"]`);
-// The room given another saved file for the course page, as if it had been saved so: its text, and its version (git's id for it)
-const saved = (page: Page, text: string) => page.route(ROOM, async route => {
+// The room's page told something else, as the server would tell it on filmlabung.no: that it saves, that /kurs/ shows the course, or
+// that the course page's file was saved another way (its text, and its version: git's id for it)
+type Data = { saving: boolean; sides: { text: string; version: string; shown: boolean }[] };
+const given = (page: Page, change: (d: Data) => void) => page.route(ROOM, async route => {
   const html = await (await route.fetch()).text();
   await route.fulfill({ contentType: 'text/html', body: html.replace(/(<script type="application\/json" id="sidene">)(.*?)(<\/script>)/s, (_, a, data, b) => {
     const d = JSON.parse(data);
-    Object.assign(d.sides[0], { text, version: blob(text) });
+    change(d);
     return a + JSON.stringify(d).replaceAll('<', '\\u003c') + b;
   }) });
 });
+const saved = (page: Page, text: string) => given(page, d => Object.assign(d.sides[0], { text, version: blob(text) }));
+// A drawing asked for: a POST to /klipperommet/<page>/ (Lagre's address has no slash at the end)
+const drawing = (r: Request) => r.method() === 'POST' && r.url().startsWith(ROOM) && r.url().endsWith('/');
 const blob = (text: string) => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex');
 
 test('a page loaded and handed back unchanged is its content file, byte for byte; a change changes only its own line', async ({ page }) => {
   const sent: Buffer[] = [];
-  page.on('request', r => { if (r.method() === 'POST' && r.url().startsWith(ROOM)) sent.push(r.postDataBuffer()!); });
+  page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
   await open(page);
   expect(sent.at(-1)!.equals(readFileSync(FILES.kurset)), 'Kurset, as loaded').toBe(true);
   await open(page, 'mellom-kursene');
@@ -235,7 +243,7 @@ const parts = (text: string) => JSON.parse(text).sections as Part[];
 // Every draft the room hands back for drawing, as text
 const posted = (page: Page) => {
   const sent: string[] = [];
-  page.on('request', r => { if (r.method() === 'POST' && r.url().startsWith(ROOM)) sent.push(r.postData()!); });
+  page.on('request', r => { if (drawing(r)) sent.push(r.postData()!); });
   return sent;
 };
 const press = async (page: Page, name: string) => { await page.locator(name).click(); await settled(page); };
@@ -480,7 +488,7 @@ test('the draft is kept in the browser: a reload brings it back; changed back, n
   expect(await page.evaluate(() => Object.keys(localStorage)), 'nothing left to keep').toEqual([]);
 });
 
-test('a draft from before the page was saved elsewhere is said so, and she can keep it or start from the page as saved', async ({ page }) => {
+test('a draft from before the page was saved elsewhere is said so; she keeps it, or starts from the page as saved', async ({ page }) => {
   // The version the room gives a page is git's own id for its file, the one GitHub gives for it too
   const data = await page.request.get(ROOM).then(r => r.text());
   expect(JSON.parse(data.match(/id="sidene">(.*?)<\/script>/s)![1]).sides[0].version).toBe(execFileSync('git', ['hash-object', FILES.kurset], { encoding: 'utf8' }).trim());
@@ -496,15 +504,25 @@ test('a draft from before the page was saved elsewhere is said so, and she can k
   await page.reload();
   await settled(page);
   await expect(page.locator('#varsel')).toBeVisible();
+  await expect(page.locator('#varsel p')).toContainText('Lagrer du det, blir endringene som ble lagret der, borte.');
   expect(sent.at(-1), 'her draft is what the page shows').toBe(draft);
+  // Kept: her draft now replaces the page as saved there, so it is not said again
   await page.locator('#varsel button', { hasText: 'Behold utkastet' }).click();
   await expect(page.locator('#varsel')).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klipperommet:kurset')!).base)).toBe(blob(elsewhere));
   await page.reload();
   await settled(page);
-  await expect(page.locator('#varsel'), 'said again, as long as the draft is from before').toBeVisible();
+  await expect(page.locator('#varsel')).toBeHidden();
+  expect(sent.at(-1)).toBe(draft);
+  // Saved elsewhere once more: she starts from the page as saved, and Angre brings her draft back
+  await page.unrouteAll();
+  const again = KURS.replace('"name": "Vinterkurs 2027"', '"name": "Høstkurs 2027"');
+  await saved(page, again);
+  await page.reload();
+  await settled(page);
   await page.locator('#varsel [data-nytt]').click();
   await settled(page);
-  expect(sent.at(-1), 'the page as saved now').toBe(elsewhere);
+  expect(sent.at(-1), 'the page as saved now').toBe(again);
   await press(page, '#angre');
   expect(sent.at(-1), 'and Angre: her draft').toBe(draft);
 });
@@ -524,12 +542,164 @@ test('without the browser keeping anything, the room works all the same', async 
   expect(errors).toEqual([]);
 });
 
+// Lagre (module E5). This copy saves nothing, so GitHub's side is played here: Lagre's answers, and the checks' after it.
+const SAVED = { version: 'c'.repeat(40), commit: 'd'.repeat(40) };
+// Lagre, answered in turn by these answers; what was sent is kept
+async function saving(page: Page, ...answers: { status?: number; json: object }[]) {
+  const sent: { side: string; text: string; base: string }[] = [];
+  await page.route(`${ROOM}lagre`, route => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill(answers.shift() ?? { json: SAVED });
+  });
+  return sent;
+}
+// The checks after a save, saying these in turn, one each time the room asks (the last one from then on); how often it asked
+async function checks(page: Page, ...said: string[]) {
+  const asked = { times: 0 };
+  await page.route(url => url.pathname === '/klipperommet/sjekk', route => {
+    asked.times++;
+    return route.fulfill({ json: { sjekk: said.length > 1 ? said.shift() : said[0] } });
+  });
+  return asked;
+}
+const status = (page: Page) => page.locator('#lagring');
+// Time moved on ten seconds at a time (the room asks the checks every ten), as often as it takes, until the status line says this
+const after = (page: Page, words: string) => expect.poll(async () => {
+  await page.clock.fastForward(10_000);
+  return status(page).textContent();
+}, { intervals: [100] }).toBe(words);
+
+test('Lagre: nothing to save until something changes; the copy on the Mac says it saves nothing', async ({ page }) => {
+  await open(page);
+  const lagre = page.locator('#lagre');
+  await expect(lagre).toHaveText('Lagre');
+  await expect(lagre).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#hvor')).toHaveText('En prøve på denne maskinen: utkastet huskes i nettleseren, men herfra lagres ingenting.');
+  await lagre.click({ force: true });   // pressed all the same, it says why nothing happens
+  await expect(page.locator('#melding')).toHaveText('Ingenting nytt å lagre.');
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  await expect(lagre).toHaveAttribute('aria-disabled', 'false');
+  await lagre.click();
+  await expect(status(page)).toHaveText('Dette er en prøve på denne maskinen: herfra lagres ingenting.');
+  await expect(status(page)).toHaveClass(/bad/);
+  expect(await page.evaluate(() => Object.keys(localStorage)), 'her draft is still kept').toEqual(['klipperommet:kurset']);
+});
+
+test('Lagre sends the draft with the version it began from; saved, it is forgotten, and the status line follows the checks until it is live', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; d.sides[0].shown = true; });
+  const saves = await saving(page), drafts = posted(page);
+  const asked = await checks(page, 'venter', 'sjekkes', 'ferdig');
+  await open(page);
+  await expect(page.locator('#lagre')).toHaveText('Lagre og publiser');
+  await expect(page.locator('#hvor')).toHaveText('Kurset vises for alle på filmlabung.no/kurs/. Det du lagrer, er ute etter et par minutter.');
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar et par minutter …');
+  expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS) }]);
+  await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+  expect(await page.evaluate(() => Object.keys(localStorage)), 'nothing left to keep').toEqual([]);
+  // The checks, asked every ten seconds: waiting, running, then live
+  await after(page, 'Publisert ✓ Kurset er ute på filmlabung.no/kurs/.');
+  expect(asked.times).toBe(3);
+  await expect(status(page)).toHaveClass(/ok/);
+  // The next save replaces the version this one made
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film sammen');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect(saves[1].base).toBe(SAVED.version);
+});
+
+test('a page /kurs/ does not show is saved for later; a save the checks stop, or a newer one takes over, is said', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; });
+  await saving(page);
+  await checks(page, 'stoppet');
+  await open(page);
+  await expect(page.locator('#lagre')).toHaveText('Lagre');
+  await expect(page.locator('#hvor')).toHaveText('Kurset vises ikke for alle ennå. Det du lagrer, ser du på forhåndsvisningen.');
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await after(page, 'Stoppet: endringen i Kurset ble ikke lagt ut, og siden er som før. Se e-posten til post@filmlabung.no.');
+  for (const [said, words] of [['ferdig', 'Lagret ✓ Kurset er sjekket, og ligger på forhåndsvisningen: filmlabung.no/kurs/forhandsvisning/kurset/'],
+    ['erstattet', 'En nyere lagring kom rett etter. Den sjekkes nå, med denne.']]) {
+    await page.unrouteAll({ behavior: 'wait' });
+    await saving(page);
+    await checks(page, said);
+    await field(page, ['sections', 0, 'title']).fill(`Lær å lage film: ${said}`);
+    await settled(page);
+    await page.locator('#lagre').click();
+    await expect(status(page)).toContainText('er lagret');
+    await after(page, words);
+  }
+});
+
+test('what the form would refuse is said where it is when Lagre is pressed, and nothing is sent', async ({ page }) => {
+  await given(page, d => { d.saving = true; });
+  const saves = await saving(page);
+  await open(page);
+  await page.locator('#hele').click();
+  await field(page, ['course', 'name']).fill('Et navn som er for langt');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(status(page)).toHaveText(/^Ikke lagret: ett felt må rettes først\. Hele siden: «.+» Høyst 22 tegn \(nå 24\)\.$/);
+  expect(saves).toEqual([]);
+  // And what the server refuses besides (a page /kurs/ shows that can't be shown) is said in its words
+  await page.unrouteAll({ behavior: 'wait' });
+  await saving(page, { status: 422, json: { melding: 'Ikke lagret: siden vises på filmlabung.no/kurs/, og slik den er nå, kan den ikke vises: siste dag er før første dag.' } });
+  await field(page, ['course', 'name']).fill('Vinterkurs');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(status(page)).toHaveText('Ikke lagret: siden vises på filmlabung.no/kurs/, og slik den er nå, kan den ikke vises: siste dag er før første dag.');
+});
+
+test('saved elsewhere since: Lagre is refused, the warning comes with the page as saved now, and kept, her draft replaces it', async ({ page }) => {
+  const elsewhere = KURS.replace('"name": "Vinterkurs 2027"', '"name": "Sommerkurs 2027"');
+  await given(page, d => { d.saving = true; });
+  const saves = await saving(page, { status: 409, json: { melding: 'Ikke lagret: siden er lagret et annet sted etter at du begynte.', text: elsewhere, version: blob(elsewhere) } });
+  const drafts = posted(page);
+  await open(page);
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  const draft = drafts.at(-1)!;
+  await page.locator('#lagre').click();
+  await expect(page.locator('#varsel')).toBeVisible();
+  await expect(status(page)).toHaveText('Ikke lagret: siden er lagret et annet sted etter at du begynte. Velg i den gule boksen.');
+  expect(drafts.at(-1), 'her draft is still what the page shows').toBe(draft);
+  await page.locator('#varsel button', { hasText: 'Behold utkastet' }).click();
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect(saves[1]).toEqual({ side: 'kurset', text: draft, base: blob(elsewhere) });
+  // Or she starts from the page as saved there, which is then what Lagre has nothing new against
+  await page.unrouteAll({ behavior: 'wait' });
+  await given(page, d => { d.saving = true; });
+  await saving(page, { status: 409, json: { melding: 'Ikke lagret: siden er lagret et annet sted etter at du begynte.', text: elsewhere, version: blob(elsewhere) } });
+  await page.reload();
+  await settled(page);
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await page.locator('#varsel [data-nytt]').click();
+  await settled(page);
+  expect(drafts.at(-1)).toBe(elsewhere);
+  await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+});
+
 // One part at a time (draw.ts): the room says which parts it has, by their fingerprints; the server leaves those out, and the room
 // puts them back from the page drawn before. What the room is handed must be the page drawn whole, and run as it.
 // The next drawing the room asks for, as an action brings it about: the fingerprints it said it has, and the answer's parts, each
 // either drawn or left out (its fingerprint)
 async function next(page: Page, act: () => Promise<unknown>) {
-  const [answer] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && r.url().startsWith(ROOM)), act()]);
+  const [answer] = await Promise.all([page.waitForResponse(r => drawing(r.request())), act()]);
   const html = await answer.text();
   return {
     had: (await answer.request().headerValue('Klipperommet-Har'))?.split(' ') ?? [],
