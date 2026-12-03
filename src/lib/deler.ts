@@ -104,8 +104,13 @@ export const STARTING = [
   'Skriv hvor og når scenen skjer', 'Skriv hvem som snakker', 'Skriv replikken her', 'Skriv tittelen på filmen',
 ];
 const fold = (s: string) => s.toLowerCase().replace(/\s+/g, ' ');
-// The starting words a field still holds, if any (whatever the capitals or spacing)
-export const startingWords = (s?: string) => typeof s === 'string' ? STARTING.find(w => fold(s).includes(fold(w))) : undefined;
+// The starting words a field still holds, if any (whatever the capitals or spacing). Asked of every field of every part, at every
+// drawing in Klipperommet, so the starting words are folded once, here.
+const FOLDED = STARTING.map(fold);
+export const startingWords = (s?: string) => {
+  const f = typeof s === 'string' ? fold(s) : undefined, i = f === undefined ? -1 : FOLDED.findIndex(w => f.includes(w));
+  return i < 0 ? undefined : STARTING[i];
+};
 export const isPlaceholder = (s?: string) => !!startingWords(s);
 // What the page shows: trimmed, and without brackets (an editor may have written inside them)
 const clean = (s?: string) => typeof s === 'string' ? s.replace(/[[\]]/g, '').trim() : '';
