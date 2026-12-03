@@ -1,0 +1,24 @@
+---
+// Klipperommet, the on-page editor for the course page (README, "Klipperommet"): a page drawn from a draft, on request. The draft
+// is a content file as the editing tool stores it, sent as JSON in a POST to /klipperommet/<side>/; the answer is the page:
+//   kurset          the course page, from a draft of src/data/kurs.json
+//   mellom-kursene  the page between courses, from a draft of src/data/mellom-kursene.json
+//   alle-delene     the catalogue page, from a draft of src/data/katalog.json (its parts; the course from its saved form)
+// Drawn by the hidden pages' own files, so the draft looks exactly as its hidden page will once it is saved, and as /kurs/ will
+// if the switch shows it (checks/klipperommet.spec.ts). Photos show as their original files: only the built pages make them smaller.
+// The only page not made when the site is built (prerender), and reached only while the KLIPPEROMMET setting is on (worker/index.ts).
+import Hidden from '../kurs/forhandsvisning/[side].astro';
+import Catalogue from '../kurs/forhandsvisning/alle-delene.astro';
+import { readCourse, readBetween, show } from '../../lib/kurs';
+
+export const prerender = false;
+
+const { side } = Astro.params;
+if (side !== 'kurset' && side !== 'mellom-kursene' && side !== 'alle-delene') return new Response(null, { status: 404 });
+if (Astro.request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+const draft = await Astro.request.json().catch(() => null);
+if (typeof draft !== 'object' || draft === null || Array.isArray(draft)) return new Response(null, { status: 400 });
+---
+{side === 'kurset' ? <Hidden page={readCourse(draft, show === 'course')} name="kurset" />
+  : side === 'mellom-kursene' ? <Hidden page={readBetween(draft, show === 'between')} name="siden mellom kursene" />
+  : <Catalogue sections={draft.sections} />}

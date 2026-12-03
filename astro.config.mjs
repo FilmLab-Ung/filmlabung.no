@@ -12,6 +12,8 @@ export default defineConfig({
   // request on Cloudflare: the adapter. The pages are still made in Node (prerenderEnvironment), photos and all, exactly as
   // before it (imageService 'compile'); only the code in worker/index.ts decides which addresses reach Astro.
   adapter: cloudflare({ prerenderEnvironment: 'node', imageService: 'compile' }),
+  // A page drawn on request shows its photos as their original files, through this address, behind Klipperommet's switch
+  image: { endpoint: { route: '/klipperommet/bilde' } },
   // No visitor sessions: nothing is stored, and the adapter would otherwise ask Cloudflare for storage to keep them in
   session: false,
   // The site's address. Link previews and each page's official address are built from it. Set to any other address
