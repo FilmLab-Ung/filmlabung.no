@@ -2,7 +2,7 @@
 
 The website for FilmLab Ung, a free film programme for young people (13–20) at Kulturkammeret in Arendal.
 
-Built with [Astro](https://astro.build): every page is plain HTML made once when the site is built. Hosted on Cloudflare Workers: static files, plus one small piece of server code that sends the short form and the notice (`worker/index.ts`, "The short form" and "The notice" below).
+Built with [Astro](https://astro.build): every page is plain HTML made once when the site is built. Hosted on Cloudflare Workers: static files, plus one small piece of server code that sends the short form and the notice (`worker/index.ts`, "The short form" and "The notice" below), and that will hand the on-page editor to Astro, switched off for now ("Klipperommet" below).
 
 The site was built with Claude Code (Anthropic's AI coding tool). Why things are as they are: [DECISIONS.md](DECISIONS.md).
 
@@ -13,12 +13,13 @@ Needs Node 22.23.4 or newer.
 | Command | What it does |
 |---|---|
 | `npm install` | Fetch the tools (once) |
-| `npm run dev` | Work on the site locally, at `localhost:4321`. The short form can't be sent there (no server code); use `npm run preview` |
-| `npm run build` | Build the finished site into `dist/` |
-| `npm run preview` | Build, then serve `dist/` the way Cloudflare will, server code included. The short form only pretends to send: the e-mail is printed in the terminal |
-| `npm run check` | Build, then run every automatic check (below). About 10 seconds |
+| `npm run dev` | Work on the site locally, at `localhost:4321`. The forms only pretend to send, as in `npm run preview` |
+| `npm run build` | Build the finished site: the files into `dist/client/`, the server code into `dist/server/` |
+| `npm run preview` | Build, then serve it the way Cloudflare will, server code included. The short form only pretends to send: the e-mail is printed in the terminal |
+| `npm run check` | Build, then run every automatic check (below). About a minute and a half |
 | `npm run deploy` | Run every check, then upload to Cloudflare. Nothing is uploaded if a check fails (needs `npx wrangler login` once). GitHub does the same by itself at every push to `main`, once it has been given the keys ("The editing tool") |
 | `npm test` | Only the date logic (which days Åpent studio is open, what a calendar month shows) and the short form's rules |
+| `node checks/uendret.ts` | Build main and this version, each from scratch, and compare every file the two put online. A few minutes. For a change that should leave the public site as it is ("Klipperommet" below) |
 
 ## Where things live
 
@@ -56,17 +57,19 @@ Needs Node 22.23.4 or newer.
 | `src/pages/neste-kurs.astro` | The short form, "Vil du bli med?" ("Bli med" in the header; "Gi meg beskjed om neste kurs" in the Kurs section). It sends itself (below, "The short form"); the site stores nothing |
 | `src/pages/kurs/` | `/kurs/` (`[...rest].astro`, built only while the switch shows a page) and the hidden pages: `/kurs/forhandsvisning/` (`index.astro`), `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/` and one per template, `/kurs/forhandsvisning/mal-<name>/` (`[side].astro`), the catalogue `/kurs/forhandsvisning/alle-delene/` (`alle-delene.astro`), and the sign-up form: `/kurs/pamelding/` (`[skjema].astro`, built only while the course can be joined), its hidden copy `/kurs/forhandsvisning/pamelding/` and the two pages after Send (`pamelding/`) |
 | `src/pages/neste-kurs/` | The two pages after Send: `takk.md` ("Takk!") and `ikke-sendt.md`. Kept out of search results and the sitemap |
-| `worker/index.ts` | The site's only server code: sends the short form, the sign-up form and the notice to post@ as e-mails. Runs only for `/skjema/…` and `/varsel` |
+| `worker/index.ts` | The site's only server code: sends the short form, the sign-up form and the notice to post@ as e-mails, answers films in parts, and hands Klipperommet to Astro. Runs only for `/skjema/…`, `/varsel`, `/video/…` and `/klipperommet…` |
+| `src/pages/klipperommet/` | Klipperommet, the on-page editor: the one page Astro draws on request instead of at build ("Klipperommet" below) |
 | `src/assets/` | Photos and the logo (team portraits in `team/`, event pictures in `kalender/`, the course page's photo or flyer in `kursside/`). The content files name a photo by its place here, `/src/assets/...`. The build makes several sizes in modern formats |
 | `public/` | Files copied as they are |
+| `public/_headers` | Read by Cloudflare, never served: how long browsers may keep the files in `/_astro/` (as every other file: they check back each time). Without it, Astro's Cloudflare adapter would have them kept for a year |
 | `public/favicon-192.png` and the icons beside it | The site's icon. `favicon-192.png` (the only icon the page lists, for browser tabs and Google's results, which take neither SVG nor a non-square icon), `apple-touch-icon.png` (iPhone home screens, 180 × 180) and `favicon.ico` (16, 32, 48) are the orange symbol centred on a black square, made from `src/assets/symbol.svg`. A new logo needs all three remade |
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro`. The course page makes its own (below, "The course page") |
 | `public/video/` | The film files: the top film, the whole films, the loops behind the films' texts, and the way from the street to the studio (`hvordan-kommer-du-hit.mp4`, the course page's Sted og oppmøte). Cloudflare refuses any file over 25 MB |
-| `checks/` | The automatic checks: links, accessibility, weight, the short form, the notice. Settings in `playwright.config.ts` |
+| `checks/` | The automatic checks: links, accessibility, weight, the short form, the notice, Klipperommet. Settings in `playwright.config.ts`. Also `uendret.ts`, the comparison with main (not an automatic check) |
 | `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass, or sends the notice when a save is stopped. Also called by `mal.yml` |
 | `.github/varsel.ts` | Run by GitHub after a failed run on `main`: works out why a save from the editing tool was stopped, and hands it to the server code |
 | `.github/workflows/mal.yml`, `.github/mal.ts` | The button "Start fra en mal": puts a template's parts in a course form's file, saves, and calls `sjekk.yml` (below, "The templates") |
-| `astro.config.mjs` | Site address, the fonts (served from our own address: two for every page; four more that only the course page loads, each only where it is used) and the list of pages for search engines |
+| `astro.config.mjs` | Site address, Astro's Cloudflare adapter (for the pages drawn on request), the fonts (served from our own address: two for every page; four more that only the course page loads, each only where it is used) and the list of pages for search engines |
 | `wrangler.jsonc` | Cloudflare settings: the files to serve, the server code and what it may use (e-mail, the limit per visitor), and the site's address |
 
 ## The effects
@@ -96,6 +99,7 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 | The notice | `checks/varsel.spec.ts` | The notice's address sends without the key, or doesn't send with it. Nothing is really sent |
 | The short form | `checks/skjema.spec.ts` | Filled in as a visitor would, with and without scripts: it doesn't reach "Takk!", an empty field gets no message, or the robot trap can be reached by people. Nothing is really sent |
 | Weight | `checks/vekt.spec.ts` | A page makes a phone download more than 300 kB before scrolling, fetches a film before scrolling, or fetches anything from another company's server; or a film file is over its limit |
+| Klipperommet | `checks/klipperommet.spec.ts` | An address under `/klipperommet` answers while the switch is off; or a draft of the course page, the page between courses or the catalogue page, drawn on request, differs from its built hidden page (word for word, and each element's look in Chrome at phone and PC width; photos aside), or its photos are not the original files |
 
 When one fails, the last lines say which page and what. Fix the page. The limits are the numbers at the top of `checks/vekt.spec.ts`; the one accepted accessibility finding is written down, with its reason, in `checks/tilgjengelighet.spec.ts`. The scan finds only the barriers a program can see: the keyboard and a screen reader still have to be tried by hand.
 
@@ -235,6 +239,17 @@ A template is the list of parts exactly as the tool stores them. Words only the 
 - **Adding a template.** Its file in `src/data/maler/` (`name`, `about`, `for`: the form's name in `.pages.yml`, and `sections`), one line in `TEMPLATES` (`maler.ts`), and one option under that form's button in `.pages.yml`, its label "<name>: <about>". `maler.test.ts` checks that the options and the templates agree, that every part is read in full, and that every value keeps to the form's rules (offered choices, lengths, required fields, no unknown fields), so the tool can always save a form after the button.
 - **Limits.** GitHub starts a workflow from a button only if the workflow's file is on the default branch (`main`), so a change to `mal.yml` can't be tried from a branch: try `.github/mal.ts` on the Mac (below), and the button after the merge. What Pages CMS sends includes the whole form, and GitHub takes at most 65,535 characters: a form holding all 46 parts of the catalogue page comes to about 58,500, so a real course page is far from it.
 - **Trying it on the Mac:** `PAYLOAD='{"inputs":{"mal":"kort"},"context":{"name":"kurs"}}' node .github/mal.ts` changes `src/data/kurs.json` as the button would; `git checkout src/data/kurs.json` puts it back.
+
+## Klipperommet
+
+The on-page editor for the course page, at filmlabung.no/klipperommet/, built one module at a time after the plan in PROJECT_NOTES (KLIPPEROMMET_PLAN_2026-12-03.md). Built so far: its engine (module E1). It is switched off, and nothing of it reaches visitors' pages.
+
+- **Drawn on request.** Every page is still made when the site is built, except `src/pages/klipperommet/[side].astro`, which Astro draws on Cloudflare when asked, through its Cloudflare adapter (`astro.config.mjs`). `worker/index.ts` stays first in line and hands Astro only `/klipperommet…`; Astro's server code is loaded only then.
+- **A draft in, the page out.** A POST to `/klipperommet/kurset/`, `/klipperommet/mellom-kursene/` or `/klipperommet/alle-delene/` with a content file as the editing tool stores it (`kurs.json`, `mellom-kursene.json` or `katalog.json`, as JSON) answers with that page, drawn by the hidden pages' own files: what its hidden page will show once the draft is saved. Photos come as their original files, through `/klipperommet/bilde`. `checks/klipperommet.spec.ts` holds it to that.
+- **The switch.** The whole address, with and without the slash, answers "not found" unless the setting `KLIPPEROMMET` is `on`. It is off by default, and off on filmlabung.no. On the Mac: `npm run preview -- --var KLIPPEROMMET:on`, then e.g. `curl -X POST -H 'Content-Type: application/json' --data-binary @src/data/kurs.json localhost:8787/klipperommet/kurset/`. For `npm run dev`: a file `.dev.vars` in SITE/ with the line `KLIPPEROMMET=on` (kept out of Git); delete it before `npm run check`, whose test copy must have the switch off. On Cloudflare (module E5): as a secret (`npx wrangler secret put KLIPPEROMMET`), because a plain variable set in the dashboard is removed by the next upload; deleting it switches the editor off.
+- **What the build puts online for it.** The original of every photo (in `dist/client/_astro/`, linked from no page) and one stylesheet. Everything else is byte for byte as before the adapter: `node checks/uendret.ts` builds main and this version from scratch and lists every file that differs. Rerun it whenever a change should leave the public site as it is.
+- **In `npm run dev`** nothing is built, so the server code hands Astro everything it doesn't answer itself, as before the adapter (every page, its photos, the "not found" page); the photo address stays open there.
+- **Time.** Cloudflare's free plan allows 10 ms of processor time per request. Measured 2026-12-03 (DECISIONS.md): a real course page takes 3–4 ms to draw (worst 17), the catalogue page 27 ms (worst 73), and after a while Cloudflare began refusing the catalogue page. The way out is Christopher's choice: Workers Paid, or drawing one part at a time.
 
 ## Swapping a photo
 

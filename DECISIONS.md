@@ -2,6 +2,35 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-03: Klipperommet's engine (module E1)
+
+The plan and its technical choices: Christopher, 2026-12-03 (PROJECT_NOTES, KLIPPEROMMET_PLAN_2026-12-03.md). Built by Claude on the branch `klipperommet-e1`; the calls below are Claude's, made while building.
+
+| Decision | Why |
+|---|---|
+| Astro's Cloudflare adapter, with `worker/index.ts` still first in line and handing Astro only `/klipperommet…`, loading Astro's server code only then | The plan's choice: the site's own parts draw the editor's page, so what the editor shows is what goes live. The forms, the notice and the films never wait for Astro |
+| Every public page is still made in Node at build, photos as before (`prerenderEnvironment: 'node'`, `imageService: 'compile'`); sessions off | Proven: `node checks/uendret.ts` built main and the branch from scratch and compared all 456 public files. Every page's HTML and every file already there: byte for byte the same. New: the 30 original photos (4 MB) and one stylesheet, which only the editor uses and no page links to; `_headers` (next line); `.assetsignore`, Cloudflare's own list of what not to upload, never served |
+| `public/_headers` writes out Cloudflare's own rule for `/_astro/`: browsers check back each time | Without it the adapter marks those files "keep for a year", a change to what visitors' browsers do and not E1's to make. Checked on the Mac: the same header filmlabung.no sends today |
+| The editor's page is drawn by the hidden pages' own files (`[side].astro`; `alle-delene.astro`, which now takes a draft's parts) | Nothing is made twice, and the drawn page can't drift from the hidden one |
+| A new check: a draft drawn on request equals its built hidden page, for the course page, the page between courses and the catalogue page. Word for word (photos, the page's own address and the packing of its styles aside), each element's look in Chrome at phone and PC width, and every photo the original file | The plan's promise, "what the editor shows is what goes live", as a test. The styles are read in the browser because the drawn page packs them in one file of its own |
+| That look check runs with scripts, photos and films off, every part drawn and every answer open, and takes sizes from each element's box | First built without these, it measured timing, not styles: scripts change parts as they run, an original photo's shape differs from its smaller copies' by a fraction of a pixel, and Chrome gave some sizes differently from one moment to the next |
+| Photos on a drawn page come as their original files, through Astro's photo address moved to `/klipperommet/bilde` | The plan: the editor shows the originals. Under `/klipperommet/` the address is behind the same switch |
+| The switch: `/klipperommet` and everything under it, with and without the slash, is "not found" unless the setting `KLIPPEROMMET` is `on`; off by default, off on filmlabung.no | The plan's choice 6. Tested both ways, with two copies of the test site |
+| In `npm run dev`, the server code hands Astro everything it doesn't answer itself | Nothing is built there: without this, photos and the "not found" page were missing in dev. The forms now pretend to send there too |
+| The adapter brings Vite 8.4.1 (was 8.3.8) and wrangler 4.168.0 (was 4.162.0), which Cloudflare's Vite plugin asks for | The public files came out the same. `npm audit`'s five warnings are all one old one about `ws` inside wrangler's local test server, there before (ws 8.21.0 on main too); nothing of it runs on Cloudflare |
+
+**Measured: the time the server takes to draw** (2026-12-03, about 01:00). The free plan allows 10 ms of processor time per request.
+
+| Draft | Parts | Requests (read in the log) | Processor time per request: median | Worst | Over 10 ms |
+|---|---|---|---|---|---|
+| The catalogue page (`katalog.json`) | 74 | 201 (58 finished) | 27 ms (mean 29.5, 9 in 10 under 43) | 73 ms | all 58; and Cloudflare stopped 41 of the last 100 at 10 ms ("exceededCpu", answered 503) |
+| The course page as saved (`kurs.json`) | 4 | 40 (22) | 3 ms | 10 ms | none |
+| The course page with the Ferieuke template's parts | 9 | 40 (22) | 4 ms | 17 ms | 1 of 22 |
+
+How: a temporary Worker, `klipperommet-maling-tmp`, with its own settings file outside the repo: the built server code (`dist/server/`), `KLIPPEROMMET` on, nothing else (no files, routes, secrets or other bindings, logging and observability off), on workers.dev only. Drafts sent from the Mac (Cloudflare's Oslo data centre) one after another, first 100 on new connections, then 100 on one, then the two course pages; the processor time per request read with `wrangler tail`, which passed on about a third to half of them. The first drawing, which also loads Astro, took 48 ms. The Worker was deleted straight after (Cloudflare: "This Worker does not exist on your account"), and filmlabung.no answered 200.
+
+Over the limit, so the way out is Christopher's (the plan): Workers Paid ($5 a month), or drawing one part at a time (more code). A real course page fits the free plan most of the time, the catalogue page never.
+
 ## 2026-12-02: films can be jumped forward in, in Chrome too
 
 Christopher's go, 2026-12-02 (the open "Chrome film bug"). Built by Claude on the branch `film-hopp`.
