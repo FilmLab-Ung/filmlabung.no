@@ -2,6 +2,23 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-03: Klipperommet's door and key (module E5)
+
+Christopher's go, 2026-12-03, after the plan (PROJECT_NOTES, KLIPPEROMMET_PLAN_2026-12-03.md). Built by Claude on the branch `klipperommet-e5`; the calls below are Claude's within the plan unless named. How it works: README, "The door and the key".
+
+| Decision | Why |
+|---|---|
+| The door is Cloudflare Access (a code by e-mail), and the server checks Access's token again at every request: signature, team, application, dates, and an address on our own list. Web Crypto, no package (the plan) | A mistake in Access's settings, or Access switched off, can't open the door. The check is some 40 lines and needs nothing from outside |
+| The editors are a secret on Cloudflare, `REDAKTORER`, written as e-mail programs write it ("Bilge <address>, …"); the name is what a save is signed with. A new editor goes into Access's policy and into it | Access's token carries only the address. Addresses stay out of Git (the plan). Two places to change, said in the README, rather than the door trusting Access alone |
+| `KLIPPEROMMET=local` opens the room with no door and no saving, only where there is no list of editors. The test copies and the Mac use it | The copy on the Mac hands the code every request as for filmlabung.no, so its address can't tell it from the real site (found while building). On Cloudflare there is always a list, since "on" needs one, so "local" can't open it there |
+| A GitHub App owned by the organisation, installed on this repository only, with Contents (write) and Checks (read). Each hour's key is asked for with only this repository and those two permissions. Its private key is pasted in as GitHub gives it: the code puts the general header around it | Not tied to anyone's account (the plan). A key asked for narrowly can do no more even if the app is given more later. No `openssl` step at setup or when the key is changed |
+| Saves are named "Update src/data/kurs.json (via Klipperommet)" and signed with the editor's name and the site's own address (`klipperommet@nettside.filmlabung.no`) | The notice to post@ then knows them as it knows Pages CMS's saves (one more name in `varsel.ts`, the plan), and says who saved. No editor's address goes into Git |
+| The server checks a draft again before saving: the form's rules, and, for the page `/kurs/` shows, that it can be shown. It saves the draft in the tool's own layout, whatever the browser sent | The browser is never trusted on its own (the plan). A shown page that can't be shown would be stopped by the build anyway; saying so before saving spares a failed run and a notice |
+| A save carries the version it began from; GitHub refuses it if the page was saved since, and the room shows E4's warning with the page as saved now. "Behold utkastet" now means her draft replaces that page when she saves, and the warning says so; before (E4) it only hid the warning until the next reload. The version a save replaces is no longer part of Angre | Without it, a kept draft could never be saved: every save would be refused again. Angre changes what she sees, not what she has chosen to replace |
+| On filmlabung.no the room starts from the latest save on GitHub, not the files the site was built from; if GitHub can't be reached it says so | A save in Pages CMS is in the room at once, not two minutes later; an older page would only be refused at Lagre |
+| The button says "Lagre og publiser" when `/kurs/` shows the page, otherwise "Lagre", with a line saying where the save goes. After a save the status line asks the checks every 10 seconds for up to 15 minutes: "Publisert ✓", "Lagret ✓", or "Stoppet" with a pointer to post@ | The plan's "a save button that says whether the save goes live now", and its status line. The checks' result is read from GitHub (Checks: read), the same run that puts the site live |
+| Left for E7's read-through: on a PC, Lagre wraps onto a second row in the bar | The bar works at both widths; its look is E7's job |
+
 ## 2026-12-03: one sentence that says what FilmLab Ung is, and labels for search engines
 
 Christopher's go, 2026-12-03 (step 3 of the action plan in the Claude Doc "FilmLab Ung — SEO & AI Search Framework"). Built by Claude on the branch `sok-og-ai`.
