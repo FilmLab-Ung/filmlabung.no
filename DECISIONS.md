@@ -19,7 +19,24 @@ Christopher's choice (2026-12-03), over Workers Paid ($5 a month): the room has 
 
 **Measured: what visitors get** (2026-12-03). `node checks/uendret.ts main`: 456 of 458 files byte for byte the same. The other two are the room's own script, under a new name as its content changed.
 
-**Measured: the time** (2026-12-03, on the Mac, the whole request, median; a request that draws nothing takes 2.4 ms). A course page with the catalogue's 74 parts: drawn whole 12.9 ms, one part changed 5.0 ms (before the starting words were folded once: 18.5 and 9.1). The real course page whole: 3.1 ms. The catalogue page whole: 11.9 ms (was 15.7). Not yet measured on Cloudflare. Set against E1's Cloudflare numbers for the same drawings, one part of the 74-part page would take about 6–7 ms there, and one part of a real course page about 3.
+**Measured: the time** (2026-12-03, on the Mac, the whole request, median; a request that draws nothing takes 2.4 ms). A course page with the catalogue's 74 parts: drawn whole 12.9 ms, one part changed 5.0 ms (before the starting words were folded once: 18.5 and 9.1). The real course page whole: 3.1 ms. The catalogue page whole: 11.9 ms (was 15.7). Measured on Cloudflare the same day (below).
+
+**Measured on Cloudflare** (2026-12-03, about 13:10; Christopher's go). E1's way: a temporary Worker, `klipperommet-maling-tmp`, with its own settings file outside the repo (the built server code, `KLIPPEROMMET` on, nothing else: no files, routes, secrets or other bindings, logging and observability off), on workers.dev only. Drafts sent from the Mac one after another, in three passes (the last two a quarter of a second apart: `wrangler tail`, which reads each request's processor time, passed on too few of them otherwise). A part "changed" is one the room doesn't name as kept, so the server draws exactly one part, as after a change in the room. The Worker was deleted straight after (Cloudflare: "This Worker does not exist on your account"; its address answers Cloudflare's error 1042); filmlabung.no answered 200, and its /klipperommet/ 404.
+
+| Drawing | Requests (read in the log) | Processor time per request: median | 9 in 10 at most | Worst | Over 10 ms |
+|---|---|---|---|---|---|
+| The real course page (4 parts), one part changed | 110 (31) | 4 ms | 5 | 26 | 1 of 31 |
+| Ferieuke's parts (9), one part changed | 110 (18) | 3 ms | 5 | 6 | none |
+| The catalogue's 74 parts on the course page, one part changed | 150 (26) | 7 ms | 9 | 20 | 2 of 26 |
+| The same, nothing changed | 50 (9) | 7 ms | 24 | 24 | 2 of 9 |
+| The real course page, whole | 70 (9) | 3 ms | 5 | 5 | none |
+| Ferieuke's parts, whole | 70 (9) | 4 ms | 7 | 7 | none |
+| The 74 parts, whole | 70 (13) | 22 ms | 53 | 67 | all 13 |
+| The catalogue page, whole | 70 (14) | 24 ms (E1: 27) | 36 | 82 | all 14 |
+
+All 650 were answered: Cloudflare refused none this time. The first drawing on the new copy, which also loads Astro: 16 ms (E1: 48).
+
+What it means: a change on a real course page takes 3–4 ms, well inside the free plan's 10 ms. On a page with 74 parts it takes 7 ms, inside nearly every time: what is left there is the page around the parts, which still grows with their number (reading the draft, the fingerprints, the list of what visitors don't see yet). No real course page is expected to be that long; if one ever is, Workers Paid stays the way out.
 
 **New checks** (`checks/rommet.spec.ts`): a change draws only the parts it reaches; after each kind of change (typing, a Spraytekst added and moved, the background over it, a Dagsplan added and moved, a part hidden, the page's colour and name, a part removed and Angre, a template tried and given up), the page in the frame is the page drawn whole; a page put together runs on its own in a new frame; a refused drawing is asked for again. Each of the middle two was run once with a deliberate mistake (what lies over a Spraytekst left out of its fingerprint; the lost scripts not put back) and failed, as it should.
 
