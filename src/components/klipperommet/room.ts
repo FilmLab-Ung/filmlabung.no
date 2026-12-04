@@ -117,6 +117,8 @@ function load(next: Document, parts: number[]) {
     doc.head.append(Object.assign(doc.createElement('style'), { textContent: marks }));
     doc.documentElement.classList.toggle('km-uten', bare);
     doc.addEventListener('click', clicked);
+    doc.addEventListener('pointerover', pointed);
+    doc.addEventListener('pointerout', e => { if (!e.relatedTarget) doc.querySelector('body > .km-navn')?.remove(); });   // out of the page
     doc.addEventListener('submit', e => e.preventDefault());
     doc.addEventListener('keydown', keys);
     if (doc.querySelector('.course')) live = framed(doc, next);
@@ -151,6 +153,8 @@ const partOn = (n: number) => frameDoc().querySelector(`.km-merke[data-n="${n}"]
 const kind = (n: number) => kindOf(sections()[n - 1], parts().blocks!);
 function mark() {
   const doc = frameDoc(), course = doc.querySelector('.course');
+  doc.documentElement.classList.toggle('km-prove', showsTried);   // nothing to click on a template tried, so nothing lights up (marks.css)
+  if (showsTried) doc.querySelector('body > .km-navn')?.remove();
   if (!course) return;
   if (showsTried) return doc.querySelectorAll('.km-merke, .km-skjult').forEach(el => el.remove());
   const drawnParts = [...course.querySelectorAll<HTMLElement>(':scope > .s')];
@@ -210,16 +214,22 @@ function clicked(e: MouseEvent) {
     reveal('top');
   }
 }
-// A word clicked on the page (module E8a): each word from a field says which in the room's drawing (data-felt; src/lib/deler.ts, felt).
-// In a part, its place there ("items.0.question"), after which comes the part's number from its mark; a field of the whole page, its
-// place from the top, after a slash ("/course.price"): as the panel names them, "sections.3.items.0.question" and "course.price". Its
-// panel opens, the page staying where it is, and the field is shown as Angre shows one (reveal): scrolled to, the item it is in
-// opened, lit. On a computer the cursor goes into it, at the end, ready to type; a phone keeps its keyboard down, as it would cover the
-// page she just tapped. False: no word from a field.
+// Module E8a: the field a word on the page comes from. Each word from a field says which in the room's drawing (data-felt;
+// src/lib/deler.ts, felt): in a part, its place there ("items.0.question"), after which comes the part's number from its mark; a field
+// of the whole page, its place from the top, after a slash ("/course.price"). Given as the panel names them, "sections.3.items.0.question"
+// and "course.price", with the panel that has it. Null: no word from a field, or none she can open (a template tried has no marks).
+function fieldOf(word: Element | null): { view: Exclude<View, null>; field: string } | null {
+  const felt = (word as HTMLElement | null)?.dataset.felt, n = Number(word?.closest('.course > .s')?.querySelector<HTMLElement>(':scope > .km-merke')?.dataset.n);
+  if (!felt || !felt.startsWith('/') && !n) return null;
+  return felt.startsWith('/') ? { view: 'page', field: felt.slice(1) } : { view: n, field: `sections.${n - 1}.${felt}` };
+}
+// A word clicked: its panel opens, the page staying where it is, and the field is shown as Angre shows one (reveal): scrolled to, the
+// item it is in opened, lit. On a computer the cursor goes into it, at the end, ready to type; a phone keeps its keyboard down, as it
+// would cover the page she just tapped. False: no word from a field.
 function toField(word: HTMLElement | null) {
-  const felt = word?.dataset.felt, n = Number(word?.closest('.course > .s')?.querySelector<HTMLElement>(':scope > .km-merke')?.dataset.n);
-  if (!felt || !felt.startsWith('/') && !n) return false;
-  const view = felt.startsWith('/') ? 'page' : n, field = view === 'page' ? felt.slice(1) : `sections.${n - 1}.${felt}`;
+  const at = fieldOf(word);
+  if (!at) return false;
+  const { view, field } = at;
   if (open !== view) show(view, false, false);
   reveal(field);
   if (!matchMedia('(pointer: fine)').matches) return true;
@@ -227,6 +237,26 @@ function toField(word: HTMLElement | null) {
   control?.focus({ preventScroll: true });
   if (control instanceof HTMLTextAreaElement || control instanceof HTMLInputElement && control.type === 'text') control.setSelectionRange(control.value.length, control.value.length);
   return true;
+}
+// A word pointed at with a mouse or a pen (not a finger, which has no pointing): a tag over it names the field a click opens it at,
+// "Overskrift", or "Hele siden · Pris" when the whole page's fields open; with the dashed line round the words (marks.css), what can be
+// clicked can be seen before clicking (Christopher, 2026-12-04). Only the smallest words under the pointer, as the line; none on a
+// template tried. In the frame's page, out of the course page, so the room's comparing and drawing never meet it; hidden from screen readers.
+function pointed(e: PointerEvent) {
+  if (e.pointerType === 'touch') return;
+  const doc = frameDoc(), word = showsTried ? null : (e.target as Element).closest<HTMLElement>('[data-felt]'), at = fieldOf(word);
+  let tag = doc.querySelector<HTMLElement>('body > .km-navn');
+  if (!at) return tag?.remove();
+  let label = '';
+  try { label = esc(fieldAt(place(at.field)).label); } catch { /* a field the draft no longer has (a part moved, not drawn yet) */ }
+  if (!label) return tag?.remove();
+  tag ??= doc.body.appendChild(Object.assign(doc.createElement('div'), { className: 'km-navn' }));
+  tag.setAttribute('aria-hidden', 'true');
+  tag.innerHTML = at.view === 'page' ? `<b>Hele siden</b> · ${label}` : label;
+  // Above the words, or under them at the top of the screen; never past its edges
+  const box = word!.getBoundingClientRect(), win = doc.defaultView!, above = box.top - tag.offsetHeight - 6;
+  tag.style.top = `${(above < 0 ? box.bottom + 6 : above) + win.scrollY}px`;
+  tag.style.left = `${Math.max(4, Math.min(box.left, doc.documentElement.clientWidth - tag.offsetWidth - 4)) + win.scrollX}px`;
 }
 
 // The keys, in the room and in the frame: Esc closes the panel. Cmd+Z (Ctrl+Z) is Angre and Cmd+Shift+Z (Ctrl+Y) Gjør om, except in

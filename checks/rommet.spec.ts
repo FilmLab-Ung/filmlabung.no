@@ -1250,14 +1250,47 @@ test('a word clicked opens the panel at the field it comes from, its part\'s or 
   await landed(['course', 'name']);
 });
 
+test('on a computer, words pointed at show the field a click opens them at: a dashed line round them and a tag naming it; nothing on a template tried', async ({ page }) => {
+  await open(page);
+  const inFrame = page.frameLocator('#siden'), tag = inFrame.locator('body > .km-navn');
+  const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1;
+  const question = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) [data-felt="items.0.question"]`);
+  const part = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"])`);
+  await question.hover();
+  await expect(tag).toHaveText('Spørsmål');
+  await expect(question).toHaveCSS('outline-style', 'dashed');
+  await expect(part, 'the part\'s own line too').toHaveCSS('outline-style', 'solid');
+  await inFrame.locator('.course > .poster [data-felt="/course.price"]').hover();
+  await expect(tag).toHaveText('Hele siden · Pris');
+  // With the marks hidden all the same, as a click opens the field then too
+  await page.locator('#merkene').click();
+  await question.hover();
+  await expect(tag).toHaveText('Spørsmål');
+  await page.locator('#merkene').click();
+  // Out of the page: no tag
+  await page.locator('#hele').hover();
+  await expect(tag).toHaveCount(0);
+  // A template tried: a click there opens nothing, so nothing lights up
+  await page.locator('#delene').click();
+  await page.locator('#panel [data-view="maler"]').click();
+  await page.locator('#panel [data-mal="kort"]').click();
+  await settled(page);
+  const tried = inFrame.locator('.course > .s:has([data-felt])').first(), word = tried.locator('[data-felt]').first();
+  await word.hover();
+  await expect(word).toHaveCSS('outline-style', 'none');
+  await expect(tried).toHaveCSS('outline-style', 'none');
+  await expect(tag).toHaveCount(0);
+});
+
 test.describe(() => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  test('on a phone, a word tapped shows its field, lit, and the keyboard stays down so the page can still be seen', async ({ page }) => {
+  test('on a phone, a word tapped shows its field, lit, and the keyboard stays down so the page can still be seen; no tag', async ({ page }) => {
     await open(page);
     const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1, question = ['sections', faq - 1, 'items', 0, 'question'];
     await page.frameLocator('#siden').locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) [data-felt="items.0.question"]`).tap();
     await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
     await expect(page.locator(`#panel .fld:has([data-path="${question.join('.')}"])`)).toHaveClass(/km-blink/);
     await expect(field(page, question)).not.toBeFocused();
+    await expect(page.frameLocator('#siden').locator('body > .km-navn'), 'no tag: a finger has no pointing').toHaveCount(0);
   });
 });

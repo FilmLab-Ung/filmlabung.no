@@ -23,7 +23,16 @@
 /* "Skjul merkene": the page without the room's marks or the bands for parts not on it. The open part keeps its line, so it can be seen
    which one the panel shows (a click on a part opens it) */
 .km-uten .km-merke, .km-uten .km-skjult { display: none; }
-/* A click on a part opens it (room.ts): where there is a pointer, a part pointed at says so with a thinner line of the same kind */
+/* A click on a part opens it (room.ts): where there is a pointer, a part pointed at says so with a thinner line of the same kind. Within
+   it, the words a click would open at their field (module E8a) have a dashed line round them, white over a black ring so it shows on
+   every background: only the smallest such words under the pointer (a time inside a line of the day's plan lights alone), with a tag
+   naming their field (.km-navn, put there by room.ts). Where a click does: marks shown or hidden; not on a template being tried (km-prove),
+   whose page isn't hers yet */
 @media (hover: hover) {
-  .course > :is(.s, .poster, .sign, .top):not(.km-valgt):hover { outline: 2px solid #F4F4F0; outline-offset: -2px; box-shadow: inset 0 0 0 4px rgb(11 11 11 / .6); cursor: pointer; }
+  :root:not(.km-prove) .course > :is(.s, .poster, .sign, .top):not(.km-valgt):hover { outline: 2px solid #F4F4F0; outline-offset: -2px; box-shadow: inset 0 0 0 4px rgb(11 11 11 / .6); cursor: pointer; }
+  :root:not(.km-prove) [data-felt]:hover:not(:has([data-felt]:hover)) { outline: 2px dashed #F4F4F0; outline-offset: 2px; box-shadow: 0 0 0 2px #0B0B0B; cursor: pointer; }
 }
+.km-navn { position: absolute; z-index: 7; max-width: min(320px, calc(100vw - 16px)); overflow: hidden; padding: 4px 8px; border-radius: 2px;
+  background: #0B0B0B; color: #F4F4F0; box-shadow: 0 0 0 2px #F4F4F0; font: 600 .75rem/1.2 var(--body, system-ui, sans-serif); letter-spacing: 0;
+  text-transform: none; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.km-navn b { color: #FF5600; font-weight: 600; }
