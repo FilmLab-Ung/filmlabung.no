@@ -47,14 +47,14 @@
       "premiere": "Premiere 26. februar"
     },
     "sign": {
-      "head": "Vises nå"
+      "head": "filmlab ung presenterer"
     },
     "frame": {
       "label": "Kurs · Vinterferien 2027"
     }
   },
   "look": {
-    "colour": "orange",
+    "colour": "ice",
     "headings": "block"
   },
   "sections": [
@@ -78,10 +78,10 @@
       "look": "tags",
       "label": "Kort fortalt",
       "view": {
-        "bg": "darkroom",
+        "bg": "black",
         "size": "normal",
         "height": "compact",
-        "entrance": "fade"
+        "entrance": "develop"
       }
     },
     {
