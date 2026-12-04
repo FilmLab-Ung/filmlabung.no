@@ -2,6 +2,21 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-04: a draft of its own in Klipperommet (module E10)
+
+Christopher's go, 2026-12-04 ("execute e10"), before /kurs/ first shows a course: from that day every save of the page is live about two minutes later. Built by Claude on the branch `klipperommet-e10`; the calls below are Claude's. How it works: README, "A draft of its own".
+
+| Decision | Why |
+|---|---|
+| The draft is a file of its own beside the page (`src/data/utkast/`), made by Lagre in the room while `/kurs/` shows the page; Publiser writes the page from it and takes it away | The plan's E10. On GitHub, it follows her between machines and has a hidden page to show others; the page's own file, which the build, Kalender and Hjem read, stays what visitors see |
+| Only while `/kurs/` shows the page; otherwise Lagre saves the page itself, as before | Nothing to hold back then. A draft kept while the page is hidden would have to be published before the switch is turned, or the switch would show an older page: a trap at the very step that makes a page public |
+| The forms keep saving the page itself, live at once on a page `/kurs/` shows | The plan's open question (forms and draft drifting apart), solved by the version check already there: the draft records the page's version it began from, and a draft begun before a save in the form is said so (the warning), never published over it unseen. The forms stay the plain way for a quick fix (a course full), and nothing changes in them for Rawad or Bilge. Not taken: the forms editing the draft, with Publiser as a button there, which would change every save in the forms and needs a workflow |
+| Publiser in the room only, not as a button in the forms | The draft is made in the room, and its overview is the approved last look before anything goes live (E7a) |
+| Page and draft change in one commit (git's own steps: tree, commit, main moved on, never forced), each file held to its version | One press, one commit, one run of the checks, one notice if stopped; never a page published with its draft left behind. GitHub's single-file saves (used until now) can't change two files at once |
+| Lagre stays where it was, Publiser beside it while `/kurs/` shows the page; Lagre then plain, Publiser orange | Lagre never changes what visitors see, Publiser does: the orange is for the one that puts it live. On a PC the name's column narrows below 1400 px, so the bar stays one line from 1280 px (E7a) |
+| Who saved the draft and when kept in it, and said when the room opens it | Two editors, and more than one machine: whose draft it is matters |
+| Not built: throwing a saved draft away in the room | Not in the plan; to add if it turns out to be needed (Open in the notes) |
+
 ## 2026-12-04: typing straight on the page in Klipperommet (module E8b)
 
 Christopher's go, 2026-12-04 ("execute 8b"), the same day as E8a, ahead of Bilge's try (the plan had E8b after it, and only if she wanted it). Built by Claude on the branch `klipperommet-e8b`; the calls below are Claude's. How it works: README, "Typing on the page".
