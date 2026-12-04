@@ -2,6 +2,17 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-04: a click on a part opens it in Klipperommet
+
+Christopher's idea after trying E7a, 2026-12-04: click a part of the page to edit it, also with the marks hidden. His go for whole parts, working whether the marks are shown or not (Claude's advice: one rule); a click going straight to the field a word comes from waits for E8. Built by Claude on the branch `klipperommet-klikk`.
+
+| Decision | Why |
+|---|---|
+| A click anywhere on a part opens its fields, marks shown or hidden; on the top of the page, "Hele siden" at "Toppen" (lit). The page stays where it is | What site editors do (Squarespace, Wix). With the marks hidden there was no way to a part but "Delene". A click mid-part that scrolled the page to the part's top would lose her place |
+| A part's own buttons and fields do their own thing; a link opens its part, as it leads nowhere in the room; a click that ends a selection of words does nothing | Questions, cards, the ticker's pause and the photo zoom must still be tried in the room |
+| With the marks hidden the open part keeps its line (E7a hid it); a part pointed at with a mouse shows a thinner one | So it can be seen which part the panel shows, and that a part can be clicked |
+| Going straight to the field a word comes from: not now | The room doesn't know which field each word on the page comes from; marking that in all 17 kinds is E8's work (typing on the page), and E8 comes only if Bilge wants it |
+
 ## 2026-12-04: Klipperommet's look and words (module E7a)
 
 Christopher's go, 2026-12-04 ("execute E7a"), after the plan (PROJECT_NOTES, KLIPPEROMMET_PLAN_2026-12-03.md). His calls the same day: the look from three still pictures of the real room, C (the marks in the room's own black and orange) over a clapperboard look (busier, harder to read) and signal blue (Claude's first lean, withdrawn once C held up on an orange course page); Claude's four suggestions (arrows only for Angre and Gjør om, a shorter line under the name, three rows on a phone, the open part's frame and the hidden parts' bands); Angre and Gjør om showing the field they changed; "Skjul merkene" as one button; the overview as Publiser's confirmation, with "Oversikt" in the bar to open it any time (his idea, in place of a separate zoom); the panel organised, with some orange and her typed text white. Built by Claude on the branch `klipperommet-e7a`; the calls below are Claude's within those unless named. How it works: README, "Klipperommet".
