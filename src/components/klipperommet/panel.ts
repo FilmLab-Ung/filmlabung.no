@@ -3,8 +3,9 @@
 // choices and limits, so a field added to the form appears here by itself. Laid out the K1 way: every choice as buttons, and a
 // group's fields together under its name ("Visning", "Bare for Filmplakat"); a list's items folded, each under the line the form
 // folds it to. What the form would refuse is said at the field as she types, by the same check the tests and the server use.
-// Not here yet: picking a photo (module E6; a photo field shows its file).
+// A photo field, and a photo's focus point, are drawn by photos.ts (module E6).
 import { breaks, choices, type Break, type Field, type Path } from '../../lib/regler';
+import { photoField, aimer } from './photos';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 // A field's place in the draft, written out: "sections.2.items.0.question" (data-path), and read back
@@ -19,8 +20,11 @@ export function set(o: unknown, path: Path, value: unknown) {
 }
 
 // The fields of a group at path, value being what the draft holds there. skip: fields of the form the room leaves to other modules.
+// A focus point is set on the photo in the same group, so it is handed that photo.
 export function group(f: Field, path: Path, value: unknown, skip: string[] = []): string {
-  return f.fields!.filter(x => !skip.includes(x.name!)).map(x => field(x, [...path, x.name!], (value as Value)?.[x.name!])).join('');
+  const photo = f.fields!.find(x => x.type === 'image')?.name;
+  return f.fields!.filter(x => !skip.includes(x.name!))
+    .map(x => field(x, [...path, x.name!], (value as Value)?.[x.name!], photo && (value as Value)?.[photo])).join('');
 }
 
 // A list item folded, as the form folds it ("{question}", "{index}. {alt}")
@@ -41,12 +45,14 @@ export function fresh(f: Field) {
   return values;
 }
 
-function field(f: Field, path: Path, value: unknown): string {
+// photo: the photo in the field's group, for a focus point
+function field(f: Field, path: Path, value: unknown, photo?: unknown): string {
   const help = f.description ? `<p class="help" id="${id(path)}-h">${esc(f.description)}</p>` : '';
   const msg = `<p class="msg" id="${id(path)}-m" data-msg="${at(path)}"></p>`;
-  const described = `aria-describedby="${f.description ? `${id(path)}-h ` : ''}${id(path)}-m"`;
+  const ids = `${f.description ? `${id(path)}-h ` : ''}${id(path)}-m`, described = `aria-describedby="${ids}"`;
   if (f.list) return list(f, path, Array.isArray(value) ? value : [], help, msg, described);
-  if (f.type === 'object') return `<fieldset class="grp" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${group(f, path, value)}${msg}</fieldset>`;
+  if (f.type === 'object') return `<fieldset class="grp" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${
+    f.component === 'fokus' ? aimer(path, photo, value) : ''}${group(f, path, value)}${msg}</fieldset>`;
   if (f.type === 'select') {
     // Shown as the page reads it: a choice not made yet is the form's standard one, which the page shows too
     const chosen = value ?? f.default;
@@ -55,8 +61,7 @@ function field(f: Field, path: Path, value: unknown): string {
       + (path.at(-2) === 'view' && path.at(-1) === 'entrance' ? play() : '');
   }
   if (f.type === 'boolean') return `<div class="fld"><label class="sw"><input type="checkbox" id="${id(path)}" data-path="${at(path)}" ${described}${(value ?? f.default) === true ? ' checked' : ''}>${esc(f.label)}</label>${help}${msg}</div>`;
-  if (f.type === 'image') return `<div class="fld"><p class="lbl">${esc(f.label)}</p>${help}<p class="file" data-photo="${at(path)}">${value ? esc(String(value).split('/').at(-1)) : 'Ingen valgt'}</p>
-    <p class="help">Bilder kan ikke velges her ennå, bare i skjemaet.</p>${msg}</div>`;
+  if (f.type === 'image') return photoField(f, path, value, help, msg, ids);
   const required = f.required ? ' aria-required="true"' : '';
   const control = f.type === 'text'
     ? `<textarea id="${id(path)}" data-path="${at(path)}" rows="${Math.min(8, Math.max(2, String(value ?? '').split('\n').length + 1))}" ${described}${required}>${esc(value)}</textarea>`

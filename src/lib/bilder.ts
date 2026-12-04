@@ -22,6 +22,10 @@ export const at = ({ focus }: Photo) => focus && `object-position: ${focus.x}% $
 // Is there a file behind this name? For the hidden course pages, which list a missing picture instead of stopping the build.
 export const exists = (image: string) => image in files;
 
+// The photos Klipperommet offers to pick (src/pages/klipperommet/bilder.json.ts), by name: what the editing tool's media folder
+// "bilder" holds (.pages.yml), but not the supporters' logos, which have a folder of their own there ("logoer")
+export const photos = Object.entries(files).filter(([image]) => !image.endsWith('.svg') && !image.startsWith('/src/assets/stotte/'));
+
 // A frame of any shape cut around a face measured on Om oss (om-oss.json, "face": the point midway between the eyes and the chin,
 // and the distance from eyes to chin, in percent of the photo), the way the film strips there are cut (Team.astro). shape: the
 // frame's width over its height; size: how much of the frame's height eyes to chin should fill; (x, y): where the face's middle

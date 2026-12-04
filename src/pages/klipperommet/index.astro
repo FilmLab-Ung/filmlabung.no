@@ -1,7 +1,7 @@
 ---
-// Klipperommet, the room (modules E3–E5; README, "Klipperommet"): the on-page editor for the course page and the page between
+// Klipperommet, the room (modules E3–E6; README, "Klipperommet"): the on-page editor for the course page and the page between
 // courses. A white tool layer over the real page, as the course page preview K1 has it: the page in a frame (src/components/
-// klipperommet/room.ts), a blue mark on each part, the panel. Drawn on request, behind the KLIPPEROMMET switch like the drawing
+// klipperommet/room.ts), a blue mark on each part, the panel, and the list of photos to pick from (photos.ts). Drawn on request, behind the KLIPPEROMMET switch like the drawing
 // address beside it ([side].astro), and asked to stay out of search engines. Its header and main are named, as the page in its frame
 // has its own.
 // What the room starts from: each page's content file as saved now, with its version: on filmlabung.no the latest save on GitHub
@@ -88,6 +88,17 @@ const data = JSON.stringify({ start, saving, sides }).replaceAll('<', '\\u003c')
     <p class="melding" id="melding" role="status"></p>
   </main>
   <aside class="panel" id="panel" aria-labelledby="panel-title" hidden></aside>
+  <dialog class="bilder" id="bilder" aria-labelledby="bilder-tittel">
+    <div>
+      <div class="panel-h"><div><h2 id="bilder-tittel" tabindex="-1">Velg et bilde</h2><p id="bilder-til"></p></div><button class="tbtn" type="button" data-lukk>Lukk</button></div>
+      <div class="opp">
+        <label class="tbtn blue"><input class="sr" type="file" accept="image/*" id="opp-fil" aria-describedby="opp-hjelp">Last opp et nytt bilde</label>
+        <p class="help" id="opp-hjelp"></p>
+        <p class="lagring" id="opp-status" role="status"></p>
+      </div>
+      <div id="bilder-liste"></div>
+    </div>
+  </dialog>
   <script type="application/json" id="sidene" set:html={data}></script>
 </body>
 </html>
@@ -232,4 +243,41 @@ const data = JSON.stringify({ start, saving, sides }).replaceAll('<', '\\u003c')
   /* The gallery: each kind, its looks as buttons */
   .kind { display: grid; gap: 7px; padding: 12px 0; border-bottom: 1px solid var(--t-soft); }
   .kind h3 { margin: 0; font-size: .9375rem; }
+
+  /* A photo field: the photo, its name and its buttons (photos.ts) */
+  .foto { display: flex; align-items: center; gap: 12px; }
+  .foto > img, .foto > .tomt { flex: none; width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--t-line); border-radius: 8px; background: var(--t-soft); }
+  .foto > div { display: grid; gap: 6px; min-width: 0; }
+  /* A focus point on its photo, tapped where the people are, and the photo cut around it as narrow (a phone) and as wide (a PC) as it gets */
+  .sikte { display: grid; gap: 10px; justify-items: start; }
+  .flate { position: relative; cursor: crosshair; }
+  .flate img { display: block; max-width: 100%; max-height: 280px; border-radius: 6px; }
+  .punkt { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 3px solid #fff;
+    border-radius: 50%; box-shadow: 0 0 0 2px var(--t-acc), 0 2px 8px rgb(0 0 0 / .5); pointer-events: none; }
+  .utsnitt { display: flex; align-items: end; gap: 12px; color: var(--t-mute); font-size: .75rem; }
+  .utsnitt > div { display: grid; gap: 4px; }
+  .utsnitt img { display: block; height: 96px; object-fit: cover; object-position: calc(var(--x) * 1%) calc(var(--y) * 1%); border-radius: 4px; background: var(--t-soft); }
+  .mobil img { width: 54px; }
+  .pc img { width: 171px; }
+
+  /* The list of photos to pick from, over the room: the whole screen on a phone */
+  .bilder { width: min(760px, 100% - 32px); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 14px; overflow: auto; overscroll-behavior: contain;
+    background: var(--t-bg); color: var(--t-fg); box-shadow: 0 24px 60px rgb(0 0 0 / .5); }
+  .bilder::backdrop { background: rgb(0 0 0 / .55); }
+  @media (max-width: 699px) { .bilder { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; } }
+  .bilder > div { padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .bilder h3 { margin: 16px 0 0; font-size: .9375rem; }
+  .opp { display: grid; gap: 7px; justify-items: start; padding: 14px 0; border-bottom: 1px solid var(--t-soft); }
+  .opp label:has(:focus-visible) { outline: 3px solid var(--t-acc); outline-offset: 2px; }
+  .opp label:has(:disabled) { opacity: .45; cursor: default; }
+  .bildene { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 28vw), 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .bilde { display: grid; gap: 4px; width: 100%; padding: 4px; border: 2px solid transparent; border-radius: 10px; background: none; color: inherit;
+    font: inherit; text-align: left; cursor: pointer; }
+  .bilde:hover:not(:disabled) { background: var(--t-soft); }
+  .bilde[aria-current="true"] { border-color: var(--t-acc); }
+  .bilde:disabled { cursor: default; }
+  .bilde img, .bilde .tomt { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--t-soft); }
+  .bilde .navn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
+  .bilde .off, .valgt { justify-self: start; }
+  .valgt { padding: 2px 7px; border-radius: 5px; background: var(--t-acc); color: #fff; font-size: .75rem; font-weight: 600; }
 </style>

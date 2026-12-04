@@ -11,12 +11,18 @@
 // - Lagre (module E5): the draft goes with the version it began from; saved, it is forgotten, and the status line follows the checks;
 //   what the form refuses is said and nothing sent; saved elsewhere since, she chooses at the warning. GitHub is played by the checks
 //   here (this copy saves nothing); the server's side is in src/lib/lagring.test.ts and github.test.ts.
+// - photos (module E6): picked from the site's own, in small copies, and drawn; the focus point tapped on the photo, the numbers, the
+//   crops and the page following; an upload made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), waiting
+//   until the site has it, and said when it is ready or stopped. GitHub's side is played here too; the server's is in
+//   src/lib/opplasting.test.ts and github.test.ts.
 import { test, expect, type Page, type Request } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { parse } from 'yaml';
 import { form, choices, type Config, type Field, type Path } from '../src/lib/regler';
+import sharp from 'sharp';
+import { dist } from './pages';
 
 const ROOM = 'http://localhost:4398/klipperommet/';
 const FILES = { kurset: 'src/data/kurs.json', 'mellom-kursene': 'src/data/mellom-kursene.json' };
@@ -172,7 +178,7 @@ const shown = (page: Page) => page.locator('#panel').evaluate(panel => {
   for (const el of panel.querySelectorAll<HTMLInputElement>('[data-path], [data-photo], fieldset.grp')) {
     const path = el.dataset.path ?? el.dataset.photo ?? el.dataset.at!;
     if (el.matches('fieldset')) seen.push({ path, type: 'group', label: text(el.querySelector(':scope > legend')), help: help(path) });
-    else if (el.dataset.photo) seen.push({ path, type: 'photo', label: text(el.parentElement!.querySelector('.lbl')), help: help(path) });
+    else if (el.dataset.photo) seen.push({ path, type: 'photo', label: text(el.closest('.fld')!.querySelector('.lbl')), help: help(path) });
     else if (el.type === 'radio') {
       if (seen.at(-1)?.path === path) continue;
       const set = el.closest('fieldset')!;
@@ -858,4 +864,187 @@ test('a drawing Cloudflare turns away (over its time) is asked for again', async
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film sammen');
   await expect(page.locator('#status')).toHaveText('Siden kunne ikke oppdateres. Endre noe for å prøve igjen.', { timeout: 10_000 });
   expect(asked).toBe(3);
+});
+
+// Photos (module E6). The list is the built site's (bilder.json); an upload, and the site's update after it, are played here.
+const PHOTOS: { image: string; src: string; srcset: string }[] = JSON.parse(readFileSync(`${dist}/klipperommet/bilder.json`, 'utf8'));
+const dialog = (page: Page) => page.locator('#bilder');
+const pickFor = async (page: Page, path: string) => {
+  await page.locator(`#panel [data-velg="${path}"]`).click();
+  await expect(dialog(page)).toBeVisible();
+};
+
+test("a photo is picked from the site's own, in small copies, and drawn; Angre puts back the one before", async ({ page }) => {
+  const sent = posted(page);
+  await open(page);
+  await page.locator('#hele').click();
+  await expect(page.locator('#panel [data-uten="top.image"]'), 'a photo the form requires can only be swapped').toHaveCount(0);
+  await pickFor(page, 'top.image');
+  await expect(page.locator('#bilder-til')).toHaveText('Hele siden: «Bilde eller flyer»');
+  // Every photo but the logos, the field's own folder first; the one chosen marked, and given the keyboard; only small copies shown
+  const own = (image: string) => image.startsWith('/src/assets/kursside/');
+  expect(PHOTOS.map(p => p.image)).toContain('/src/assets/kurs/3_opptak_0432.jpg');
+  expect(PHOTOS.some(p => p.image.startsWith('/src/assets/stotte/'))).toBe(false);
+  expect(await dialog(page).locator('[data-bilde]').evaluateAll(bs => bs.map(b => (b as HTMLElement).dataset.bilde)))
+    .toEqual([...PHOTOS.filter(p => own(p.image)), ...PHOTOS.filter(p => !own(p.image))].map(p => p.image));
+  const current = dialog(page).locator('[aria-current="true"]');
+  await expect(current).toHaveAttribute('data-bilde', '/src/assets/kursside/jente_kamera.jpg');
+  await expect(current).toContainText('Valgt');
+  await expect(current).toBeFocused();
+  expect(await dialog(page).locator('[data-bilde] img').evaluateAll(imgs => imgs.map(i => [i.getAttribute('src'), i.getAttribute('srcset')])),
+    'the small copies only, 240 pixels wide').toEqual([...PHOTOS.filter(p => own(p.image)), ...PHOTOS.filter(p => !own(p.image))].map(p => [p.src, null]));
+  expect(PHOTOS.every(p => /^\/_astro\/\S+\.webp 240w, \/_astro\/\S+\.webp \d+w$/.test(p.srcset)), 'each with a bigger copy for the focus point').toBe(true);
+  // Closed without a pick: nothing changes, and the keyboard is back on the button
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.locator('#panel')).toBeVisible();
+  await expect(page.locator('#panel [data-velg="top.image"]')).toBeFocused();
+
+  await pickFor(page, 'top.image');
+  await dialog(page).locator('[data-bilde="/src/assets/kurs/3_opptak_0432.jpg"]').click();
+  await expect(dialog(page)).toBeHidden();
+  await settled(page);
+  const [before, after] = [KURS, sent.at(-1)!].map(t => t.split('\n'));
+  expect(after.filter((line, i) => line !== before[i])).toEqual(['    "image": "/src/assets/kurs/3_opptak_0432.jpg",']);
+  await expect(page.frameLocator('#siden').locator('.course img[src*="3_opptak_0432"]').first()).toBeAttached();
+  await expect(page.locator('#panel [data-photo="top.image"]')).toHaveText('3_opptak_0432.jpg');
+  await expect(page.locator('#panel [data-velg="top.image"]'), 'its description is written: back on the button').toBeFocused();
+  await press(page, '#angre');
+  expect(sent.at(-1)).toBe(KURS);
+  await expect(page.locator('#melding')).toHaveText('Angret: Hele siden: «Bilde eller flyer» 3_opptak_0432.jpg.');
+});
+
+test('a photo with no description yet: the keyboard goes to it, and the form asks for it; one the form may leave empty can be removed', async ({ page }) => {
+  const sent = posted(page);
+  await open(page);
+  await page.locator('#delene').click();
+  await page.locator('#panel [data-view="add"]').click();
+  await page.locator('#panel [data-ny="photos big"]').click();
+  await settled(page);
+  const n = parts(KURS).length;
+  await page.locator(`#panel [data-add="sections.${n}.photos"]`).click();
+  await pickFor(page, `sections.${n}.photos.0.image`);
+  await expect(page.locator('#bilder-til')).toHaveText(`${n + 1} · Bilder: «Bilde»`);
+  await dialog(page).locator('[data-bilde="/src/assets/kurs/2_manus_0536.jpg"]').click();
+  const alt = field(page, ['sections', n, 'photos', 0, 'alt']);
+  await expect(alt).toBeFocused();
+  await expect(page.locator(`#panel [data-msg="sections.${n}.photos.0.alt"]`)).toHaveText('Må fylles ut.');
+  await expect(page.locator(`#panel details[data-at="sections.${n}.photos.0"]`)).toHaveAttribute('open', '');
+  await alt.fill('To deltakere leser manus.');
+  await settled(page);
+  expect(parts(sent.at(-1)!)[n]).toMatchObject({ photos: [{ image: '/src/assets/kurs/2_manus_0536.jpg', alt: 'To deltakere leser manus.' }] });
+  // A photo behind the part (Foto bak) may stand empty: it can be removed, and is stored empty, as the form stores it
+  await chip(page, 'Foto bak');
+  await pickFor(page, `sections.${n}.view.bgImage`);
+  await dialog(page).locator('[data-bilde="/src/assets/studio_action.jpg"]').click();
+  await settled(page);
+  expect(parts(sent.at(-1)!)[n]).toMatchObject({ view: { bgImage: '/src/assets/studio_action.jpg' } });
+  await page.locator(`#panel [data-uten="sections.${n}.view.bgImage"]`).click();
+  await settled(page);
+  expect(parts(sent.at(-1)!)[n]).toMatchObject({ view: { bgImage: '' } });
+  await expect(page.locator(`#panel [data-photo="sections.${n}.view.bgImage"]`)).toHaveText('Ingen valgt');
+  await expect(page.locator(`#panel [data-velg="sections.${n}.view.bgImage"]`)).toBeFocused();
+});
+
+test('the focus point is tapped on the photo: the numbers, the crops and the page follow, and typed numbers move it', async ({ page }) => {
+  const sent = posted(page);
+  await open(page);
+  await page.locator('#hele').click();
+  const flate = page.locator('#panel .flate'), sikte = page.locator('#panel [data-sikte="top.focus"]');
+  await expect(sikte).toHaveAttribute('style', '--x:52;--y:35');
+  const box = (await flate.boundingBox())!, at = { x: Math.round(box.width / 4), y: Math.round(box.height * .75) };
+  const want = { x: Math.round(at.x / box.width * 100), y: Math.round(at.y / box.height * 100) };
+  await flate.click({ position: at });
+  await settled(page);
+  await expect(field(page, ['top', 'focus', 'x'])).toHaveValue(String(want.x));
+  await expect(field(page, ['top', 'focus', 'y'])).toHaveValue(String(want.y));
+  expect(JSON.parse(sent.at(-1)!).top.focus).toEqual(want);
+  await expect(sikte).toHaveAttribute('style', `--x:${want.x};--y:${want.y}`);
+  for (const crop of ['.mobil img', '.pc img']) await expect(sikte.locator(crop)).toHaveCSS('object-position', `${want.x}% ${want.y}%`);
+  await expect(page.frameLocator('#siden').locator(`.course img[style*="object-position: ${want.x}% ${want.y}%"]`).first()).toBeAttached();
+  await field(page, ['top', 'focus', 'x']).fill('60');
+  await expect(sikte).toHaveAttribute('style', `--x:60;--y:${want.y}`);
+  await page.locator('#angre').click();
+  await page.locator('#angre').click();
+  await settled(page);
+  expect(sent.at(-1)).toBe(KURS);
+  await expect(sikte).toHaveAttribute('style', '--x:52;--y:35');
+});
+
+// A photo as a phone hands it over: 4000 × 3000, taken held on its side (turned by its EXIF), with where it was taken
+const fromPhone = () => sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#7f8c8d' } })
+  .withMetadata({ orientation: 6 }).withExifMerge({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '58/1 27/1 40/1', GPSLongitudeRef: 'E', GPSLongitude: '8/1 46/1 20/1' } })
+  .jpeg().toBuffer();
+const NEW = '/src/assets/kursside/premiere-pa-kulturkammeret.jpg';
+// The site, played: its list of photos (with the new one once updated is set), and the upload's answer
+async function site(page: Page, answer: { status?: number; json: object } = { json: { image: NEW, commit: 'd'.repeat(40) } }) {
+  const played = { updated: false, uploads: [] as { mappe: string; navn: string; innhold: string }[] };
+  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: played.updated ? [...PHOTOS, { ...PHOTOS[0], image: NEW }] : PHOTOS }));
+  await page.route(`${ROOM}last-opp`, route => {
+    played.uploads.push(route.request().postDataJSON());
+    return route.fulfill(answer);
+  });
+  return played;
+}
+
+test('an upload is made anew (a JPG, at most 2400 pixels, upright, nothing else from the phone), waits until the site has it, and is then offered', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; });
+  const played = await site(page), asked = await checks(page, 'sjekkes');
+  await open(page);
+  await page.locator('#hele').click();
+  await pickFor(page, 'top.image');
+  await expect(page.locator('#opp-hjelp')).toHaveText('Fra telefonen eller maskinen. Bildet lagres med en gang, og kan brukes på siden om et par minutter, når nettsiden er oppdatert.');
+  const photo = await fromPhone();
+  const phone = await sharp(photo).metadata();
+  expect([phone.orientation, !!phone.exif], "the phone's photo: on its side, and saying where it was taken").toEqual([6, true]);
+  await page.locator('#opp-fil').setInputFiles({ name: 'Premiere på Kulturkammeret.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await expect(page.locator('#opp-status')).toHaveText('Lastet opp ✓ premiere-pa-kulturkammeret.jpg er lagret, og kan brukes om et par minutter, når nettsiden er oppdatert. Du kan jobbe videre imens.');
+  expect(played.uploads.map(u => [u.mappe, u.navn])).toEqual([['src/assets/kursside', 'Premiere på Kulturkammeret.jpg']]);
+  const made = await sharp(Buffer.from(played.uploads[0].innhold, 'base64')).metadata();
+  expect([made.format, made.width, made.height, made.exif, made.orientation]).toEqual(['jpeg', 1800, 2400, undefined, undefined]);
+  // Waiting at the top of its folder, not to be picked yet
+  const waiting = dialog(page).locator(`[data-bilde="${NEW}"]`);
+  await expect(dialog(page).locator('[data-bilde]').first()).toHaveAttribute('data-bilde', NEW);
+  await expect(waiting).toBeDisabled();
+  await expect(waiting).toContainText('Klar om et par minutter');
+  await page.clock.fastForward(10_000);
+  await expect.poll(() => asked.times).toBe(1);
+  await expect(waiting).toBeDisabled();
+  // The site updated: ready, said, and offered
+  played.updated = true;
+  // (two seconds at a time, so the note over the page, shown for six, is still there to be read)
+  await expect.poll(async () => { await page.clock.fastForward(2_000); return page.locator('#opp-status').textContent(); }, { intervals: [100] })
+    .toBe('premiere-pa-kulturkammeret.jpg er klart ✓');
+  await expect(page.locator('#melding')).toHaveText('Bildet premiere-pa-kulturkammeret.jpg er klart. Velg det med «Velg et bilde».');
+  await expect(waiting).toBeEnabled();
+  await expect(waiting).not.toContainText('Klar om et par minutter');
+});
+
+test('an upload the checks stop, one the server refuses, and a file that is no photo are said; the copy on the Mac uploads nothing', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; });
+  await site(page);
+  await checks(page, 'stoppet');
+  await open(page);
+  await page.locator('#hele').click();
+  await pickFor(page, 'top.image');
+  await page.locator('#opp-fil').setInputFiles({ name: 'premiere.jpg', mimeType: 'image/jpeg', buffer: await fromPhone() });
+  await expect(page.locator('#opp-status')).toContainText('Lastet opp ✓');
+  await page.clock.fastForward(10_000);
+  await expect(page.locator('#opp-status')).toHaveText('Stoppet: premiere-pa-kulturkammeret.jpg kom ikke ut på nettsiden. Se e-posten til post@filmlabung.no.');
+  await expect(dialog(page).locator(`[data-bilde="${NEW}"]`)).toHaveCount(0);
+  await page.locator('#opp-fil').setInputFiles({ name: 'notat.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('ikke et bilde') });
+  await expect(page.locator('#opp-status')).toHaveText('Bildet kunne ikke leses. Velg et bilde i JPG, PNG eller WebP.');
+  await page.unrouteAll({ behavior: 'wait' });
+  await site(page, { status: 403, json: { melding: 'Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.' } });
+  await page.locator('#opp-fil').setInputFiles({ name: 'premiere.jpg', mimeType: 'image/jpeg', buffer: await fromPhone() });
+  await expect(page.locator('#opp-status')).toHaveText('Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.');
+
+  const mac = await page.context().newPage();
+  await open(mac);
+  await mac.locator('#hele').click();
+  await pickFor(mac, 'top.image');
+  await expect(mac.locator('#opp-fil')).toBeDisabled();
+  await expect(mac.locator('#opp-hjelp')).toHaveText('En prøve på denne maskinen: herfra lastes ingenting opp.');
 });

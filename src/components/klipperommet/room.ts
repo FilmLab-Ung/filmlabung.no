@@ -6,6 +6,7 @@
 // changed is swapped into the page (swap.ts).
 // The draft is kept in this browser (draft.ts) until Lagre saves it on GitHub (module E5): the server checks it again before it saves,
 // GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live.
+// Photos are picked from the site's own, or uploaded, and a photo's focus point set by tapping it (module E6, photos.ts).
 import { breaks, choices, type Field, type Path } from '../../lib/regler';
 import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
@@ -13,6 +14,7 @@ import { group, say, summary, fresh, at, place, get, set } from './panel';
 import { list, gallery, templates, trying, dragging, kindOf, type Template } from './parts';
 import { kept, keep, savedSince } from './draft';
 import { history } from './history';
+import { loaded, setup, pick, points, tapped } from './photos';
 import marks from './marks.css?inline';
 
 // From the page (index.astro): each page the room edits, its content file's text and version, its form, its templates, whether /kurs/
@@ -181,6 +183,7 @@ function clicked(e: MouseEvent) {
 // The keys, in the room and in the frame: Esc closes the panel. Cmd+Z (Ctrl+Z) is Angre and Cmd+Shift+Z (Ctrl+Y) Gjør om, except in
 // a field she types in: there they are the field's own, as in any text field, and her typing in it is one step for Angre.
 function keys(e: KeyboardEvent) {
+  if ((e.target as Element).closest?.('dialog')) return;   // the list of photos: Esc closes only that
   if (e.key === 'Escape' && open !== null) return close();
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
   const key = e.key.toLowerCase(), again = key === 'y' || key === 'z' && e.shiftKey;
@@ -251,6 +254,7 @@ function step(what: string, undo?: View, redo?: View) {
 }
 function changed() {
   say(panel, page.draft, page.form);
+  points(panel, page.draft);
   remember();
   buttons();
   draw.soon(page.side, text());
@@ -324,6 +328,8 @@ panel.addEventListener('click', e => {
   if (d.ny !== undefined) return add(...d.ny.split(' ') as [string, string]);
   if (d.mal) return tryTemplate(d.mal);
   if (d.bruk !== undefined) return useTemplate();
+  if (d.velg) return choose(place(d.velg), button);
+  if (d.uten) return photo(place(d.uten), '');
   // A list's items: one more, with the starting values the form gives a new one, opened; or one fewer. The panel is made again.
   if (d.add) {
     const path = place(d.add), items = (get(page.draft, path) ?? []) as unknown[];
@@ -344,6 +350,46 @@ panel.addEventListener('click', e => {
     panel.querySelector<HTMLElement>(`[data-add="${at(list)}"]`)?.focus();
   }
 });
+// Photos (module E6, photos.ts). "Velg et bilde" opens the list of the site's photos; the one picked goes into the draft, and the
+// keyboard then goes to its description if it has one not written yet (the form requires it), otherwise back to the button. A tap on
+// a photo above its focus point's numbers sets the point there. Each is one step for Angre.
+function choose(path: Path, opener: HTMLElement) {
+  const f = fieldAt(path);
+  pick({ to: `${where()}: «${f.label}»`, folder: f.options?.path ?? 'src/assets', current: String(get(page.draft, path) ?? ''), chosen: image => photo(path, image), opener });
+}
+function photo(path: Path, image: string) {
+  step(`${where()}: «${fieldAt(path).label}» ${image ? image.split('/').at(-1) : 'fjernet'}`, open ?? undefined, open ?? undefined);
+  set(page.draft, path, image);
+  refresh();
+  changed();
+  const alt = panel.querySelector<HTMLTextAreaElement>(`[data-path="${at([...path.slice(0, -1), 'alt'])}"]`);
+  (image && alt && !alt.value.trim() ? alt : panel.querySelector<HTMLElement>(`[data-velg="${at(path)}"]`))?.focus();
+}
+panel.addEventListener('click', e => {
+  const flate = (e.target as Element).closest<HTMLElement>('.flate');
+  if (!flate) return;
+  const path = place(flate.closest<HTMLElement>('[data-sikte]')!.dataset.sikte!), { x, y } = tapped(e, flate);
+  step(`${where()}: «${fieldAt(path).label}» ${x} og ${y}`, open ?? undefined, open ?? undefined);
+  set(page.draft, [...path, 'x'], x);
+  set(page.draft, [...path, 'y'], y);
+  for (const [k, v] of [['x', x], ['y', y]] as const) {
+    const input = panel.querySelector<HTMLInputElement>(`[data-path="${at([...path, k])}"]`);
+    if (input) input.value = String(v);
+  }
+  changed();
+});
+// The panel made again where it stands: the list items that were open stay open, and it keeps its place
+function refresh() {
+  const opened = [...panel.querySelectorAll<HTMLElement>('details[open]')].map(d => d.dataset.at), top = panel.scrollTop;
+  render();
+  for (const a of opened) panel.querySelector(`details[data-at="${a}"]`)?.setAttribute('open', '');
+  panel.scrollTop = top;
+}
+// The photos' small copies are fetched as the room opens, and a panel open by then is made again with them. An upload is ready once
+// the site has it, after its update: no field can hold it before, so the panel stays as it is.
+setup(data.saving, image => toast(`Bildet ${image.split('/').at(-1)} er klart. Velg det med «Velg et bilde».`));
+loaded.then(() => { if (open !== null && panel.querySelector('[data-velg]')) refresh(); });
+
 // The form's field at a place in the draft: by name in a group, by kind in "Delene på siden", an item in any other list
 function fieldAt(path: Path): Field {
   let f = page.form;
