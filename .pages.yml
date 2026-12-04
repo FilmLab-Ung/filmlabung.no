@@ -54,7 +54,7 @@ components:
   beskrivelse:
     type: text
     label: Beskrivelse av bildet
-    description: "For dem som ikke kan se bildet, og for søkemotorer. Én setning: hvem er på bildet, og hva gjør de?"
+    description: "For dem som ikke kan se bildet, og for søkemotorer. Én setning om hva bildet viser: hvem, hva de gjør, og gjerne hvor. For eksempel: To jenter filmer en scene i studioet på Kulturkammeret."
     required: true
 
   # The top of a course page and the look of the whole page: the same for the page between courses and the course (src/lib/kurs.ts)
