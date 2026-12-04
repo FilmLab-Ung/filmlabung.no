@@ -1,46 +1,76 @@
-// Lagre in Klipperommet (README, "Klipperommet"): what a save from the room must pass before it goes to GitHub. The server's side of
-// it (src/pages/klipperommet/lagre.ts; the room checks the same before it sends). The browser is never trusted on its own: the
-// draft is checked here again by the form's rules (regler.ts), and a page that /kurs/ shows must be one that can be shown, as the
-// build would stop it otherwise. What is saved is the draft laid out as the editing tool lays out its files, whatever was sent.
-// The answers carry Norwegian words for the room to show. Tested in lagring.test.ts.
+// Lagre and Publiser in Klipperommet (README, "Klipperommet"): what a save from the room must pass before it goes to GitHub. The
+// server's side of it (src/pages/klipperommet/lagre.ts; the room checks the same before it sends). The browser is never trusted on its
+// own: the draft is checked here again by the form's rules (regler.ts), and a page that /kurs/ shows must be one that can be shown, as
+// the build would stop it otherwise. What is saved is the draft laid out as the editing tool lays out its files, whatever was sent.
+// Where a save goes (module E10): to the page itself ('siden'), which on a page /kurs/ shows is to publish it; or to the page's draft of
+// its own ('utkast'), a file beside it that only its hidden page shows, kept until it is published (the room saves there while /kurs/
+// shows the page). A save to the page takes the draft away in the same commit. The answers carry Norwegian words for the room to show.
+// Tested in lagring.test.ts.
 import { breaks, form, type Config } from './regler.ts';
 import { readCourse, readBetween } from './kurs.ts';
 import type { StoredCourse, StoredBetween } from './kurs.ts';
+import type { Change } from './github.ts';
 
-// The pages Klipperommet saves: by the room's name for each, its content file, its form in .pages.yml, and what "Kurssiden: hva
-// vises" says when /kurs/ shows it
+// The pages Klipperommet saves: by the room's name for each, its content file, its draft's file, its form in .pages.yml, and what
+// "Kurssiden: hva vises" says when /kurs/ shows it
 export const SIDES = {
-  kurset: { file: 'src/data/kurs.json', form: 'kurs', shown: 'course', problems: (d: object) => readCourse(d as StoredCourse, true).problems },
-  'mellom-kursene': { file: 'src/data/mellom-kursene.json', form: 'mellom-kursene', shown: 'between', problems: (d: object) => readBetween(d as StoredBetween, true).problems },
+  kurset: { file: 'src/data/kurs.json', draft: 'src/data/utkast/kurs.json', form: 'kurs', shown: 'course',
+    problems: (d: object) => readCourse(d as StoredCourse, true).problems },
+  'mellom-kursene': { file: 'src/data/mellom-kursene.json', draft: 'src/data/utkast/mellom-kursene.json', form: 'mellom-kursene', shown: 'between',
+    problems: (d: object) => readBetween(d as StoredBetween, true).problems },
 } as const;
 const MOST = 200_000;   // characters: the biggest content file the room saves is some 3,000
+const VERSION = /^[0-9a-f]{40}$/;
+
+// A draft of its own, as its file holds it: the version of the page it began from (so a change made to the page since, in the form,
+// is never published over unseen), who saved it and when, and the page itself, as its content file would hold it
+export interface Draft { base: string; by: string; saved: string; page: object }
+// The draft as the room is handed it: the page laid out as a content file, as the room starts from it; and its file's version
+export function opened(file: { text: string; version: string }) {
+  const { base, by, saved, page } = JSON.parse(file.text) as Draft;
+  return { text: `${JSON.stringify(page, null, 2)}\n`, version: file.version, base, by, saved };
+}
 
 // What GitHub does (github.ts), handed in, so the tests can stand in for it
 export interface Saver {
-  save(file: string, text: string, base: string): Promise<{ version: string; commit: string } | 'utdatert'>;
-  read(file: string): Promise<{ text: string; version: string }>;
+  commit(changes: Change[], said: string): Promise<{ commit: string; versions: Record<string, string> } | 'utdatert'>;
+  read(file: string): Promise<{ text: string; version: string } | null>;
 }
 export interface Answer { status: number; body: { melding?: string; [k: string]: unknown } }
 const no = (status: number, melding: string): Answer => ({ status, body: { melding } });
 
-// sent: what the room sent, read as JSON: the page, the draft (the content file's text) and the version it replaces.
-// show: what /kurs/ shows now ("Kurssiden: hva vises").
-export async function lagre(sent: unknown, config: Config, show: string, github: Saver): Promise<Answer> {
-  const { side, text, base } = (sent ?? {}) as Record<string, unknown>;
+// sent: what the room sent, read as JSON: the page, the draft (the content file's text), the version of the page it began from, the
+// version of the page's draft file it began from ('' : none), and where it goes ('siden' or 'utkast'; a room from before E10 sends
+// neither, and saves the page). show: what /kurs/ shows now ("Kurssiden: hva vises"). who: the editor's name, and the time now.
+export async function lagre(sent: unknown, config: Config, show: string, github: Saver, who: { name: string; at: string }): Promise<Answer> {
+  const { side, text, base, utkast = '', til = 'siden' } = (sent ?? {}) as Record<string, unknown>;
   const page = typeof side === 'string' && Object.hasOwn(SIDES, side) ? SIDES[side as keyof typeof SIDES] : null;
   if (!page) return no(404, 'Klipperommet lagrer bare kurssidene.');
-  if (typeof text !== 'string' || text.length > MOST || typeof base !== 'string' || !/^[0-9a-f]{40}$/.test(base)) return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');
+  if (typeof text !== 'string' || text.length > MOST || typeof base !== 'string' || !VERSION.test(base)
+    || typeof utkast !== 'string' || (utkast && !VERSION.test(utkast)) || (til !== 'siden' && til !== 'utkast')) {
+    return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');
+  }
   let draft: unknown;
   try { draft = JSON.parse(text); } catch { draft = null; }
   if (typeof draft !== 'object' || draft === null || Array.isArray(draft)) return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');
 
   const broken = breaks(draft, form(config, page.form));
   if (broken.length) return { status: 422, body: { melding: `Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først.`, feil: broken.map(({ path, no }) => ({ path, no })) } };
-  const problems = show === page.shown ? page.problems(draft) : [];
+  const shown = show === page.shown, problems = til === 'siden' && shown ? page.problems(draft) : [];
   if (problems.length) return no(422, `Ikke lagret: siden vises på filmlabung.no/kurs/, og slik den er nå, kan den ikke vises: ${problems.map(([, no]) => no).join('; ')}.`);
 
-  const saved = await github.save(page.file, `${JSON.stringify(draft, null, 2)}\n`, base);
-  if (saved !== 'utdatert') return { status: 200, body: saved };
-  // Saved elsewhere since the draft began: nothing is overwritten, and the room is handed the page as saved now
-  return { status: 409, body: { melding: 'Ikke lagret: siden er lagret et annet sted etter at du begynte.', ...await github.read(page.file) } };
+  // To the draft: the page is only held to the version the draft began from. To the page: the draft goes, if there is one.
+  const saved = til === 'utkast'
+    ? await github.commit([{ file: page.file, version: base },
+      { file: page.draft, version: utkast, text: `${JSON.stringify({ base, by: who.name, saved: who.at, page: draft } satisfies Draft, null, 2)}\n` }], 'Lagret som utkast')
+    : await github.commit([{ file: page.file, version: base, text: `${JSON.stringify(draft, null, 2)}\n` }, { file: page.draft, version: utkast, text: null }],
+      shown ? 'Publisert' : 'Lagret');
+  if (saved !== 'utdatert') {
+    return { status: 200, body: til === 'utkast' ? { commit: saved.commit, version: saved.versions[page.draft], by: who.name, saved: who.at }
+      : { commit: saved.commit, version: saved.versions[page.file] } };
+  }
+  // Saved elsewhere since the draft began (the page, or its draft): nothing is overwritten, and the room is handed both as saved now
+  const [now, kept] = await Promise.all([github.read(page.file), github.read(page.draft)]);
+  if (!now) throw new Error(`${page.file} is not on main`);
+  return { status: 409, body: { melding: 'Ikke lagret: siden er lagret et annet sted etter at du begynte.', ...now, utkast: kept && opened(kept) } };
 }

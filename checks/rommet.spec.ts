@@ -11,6 +11,9 @@
 // - Lagre (module E5): the draft goes with the version it began from; saved, it is forgotten, and the status line follows the checks;
 //   what the form refuses is said and nothing sent; saved elsewhere since, she chooses at the warning. GitHub is played by the checks
 //   here (this copy saves nothing); the server's side is in src/lib/lagring.test.ts and github.test.ts.
+// - a draft of its own (module E10): while /kurs/ shows the page, Lagre keeps her work in the page's draft on GitHub and Publiser puts
+//   it live, the draft going with it; the draft is where her work starts on any machine; one begun before the page was saved in the
+//   form is said so.
 // - photos (module E6): picked from the site's own, in small copies, and drawn; the focus point tapped on the photo, the numbers, the
 //   crops and the page following; an upload made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), waiting
 //   until the site has it, and said when it is ready or stopped. GitHub's side is played here too; the server's is in
@@ -49,7 +52,8 @@ const part = async (page: Page, n: number) => {
 const field = (page: Page, path: Path) => page.locator(`#panel [data-path="${path.join('.')}"]`);
 // The room's page told something else, as the server would tell it on filmlabung.no: that it saves, that /kurs/ shows the course, or
 // that the course page's file was saved another way (its text, and its version: git's id for it)
-type Data = { saving: boolean; sides: { text: string; version: string; shown: boolean }[] };
+type Draft = { text: string; version: string; base: string; by: string; saved: string };
+type Data = { saving: boolean; sides: { text: string; version: string; shown: boolean; utkast: Draft | null }[] };
 const given = (page: Page, change: (d: Data) => void) => page.route(ROOM, async route => {
   const html = await (await route.fetch()).text();
   await route.fulfill({ contentType: 'text/html', body: html.replace(/(<script type="application\/json" id="sidene">)(.*?)(<\/script>)/s, (_, a, data, b) => {
@@ -601,7 +605,8 @@ test('Publiser sends the draft with the version it began from, once she has seen
   const saves = await saving(page), drafts = posted(page);
   const asked = await checks(page, 'venter', 'sjekkes', 'ferdig');
   await open(page);
-  await expect(page.locator('#lagre')).toHaveText('Publiser');
+  await expect(page.locator('#publiser')).toHaveText('Publiser');
+  await expect(page.locator('#lagre'), 'and Lagre beside it').toHaveText('Lagre');
   await expect(page.locator('#hvor')).toHaveText('Kurset vises for alle på filmlabung.no/kurs/');
   await part(page, 1);
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
@@ -609,19 +614,19 @@ test('Publiser sends the draft with the version it began from, once she has seen
   // Publiser shows the whole page first; going back, by the button or Esc, sends nothing
   const overview = page.locator('#ov');
   for (const back of [() => overview.getByRole('button', { name: 'Noe er ikke riktig? Gå tilbake' }).click(), () => page.keyboard.press('Escape')]) {
-    await page.locator('#lagre').click();
+    await page.locator('#publiser').click();
     await expect(overview.locator('#ov-tittel')).toHaveText('Se over siden før den publiseres');
     await expect(overview.locator('iframe')).toHaveCount(1);
     await back();
     await expect(overview).toBeHidden();
   }
   expect(saves, 'nothing sent before she approves').toEqual([]);
-  await page.locator('#lagre').click();
+  await page.locator('#publiser').click();
   await overview.getByRole('button', { name: 'Godkjenn og publiser' }).click();
   await expect(overview).toBeHidden();
   await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar et par minutter …');
-  expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS) }]);
-  await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+  expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS), utkast: '', til: 'siden' }]);
+  await expect(page.locator('#publiser')).toHaveAttribute('aria-disabled', 'true');
   expect(await page.evaluate(() => Object.keys(localStorage)), 'nothing left to keep').toEqual([]);
   // The checks, asked every ten seconds: waiting, running, then live
   await after(page, 'Publisert ✓ Kurset er ute på filmlabung.no/kurs/.');
@@ -630,7 +635,7 @@ test('Publiser sends the draft with the version it began from, once she has seen
   // The next save replaces the version this one made
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film sammen');
   await settled(page);
-  await page.locator('#lagre').click();
+  await page.locator('#publiser').click();
   await page.getByRole('button', { name: 'Godkjenn og publiser' }).click();
   await expect.poll(() => saves.length).toBe(2);
   expect(saves[1].base).toBe(SAVED.version);
@@ -643,6 +648,7 @@ test('a page /kurs/ does not show is saved for later; a save the checks stop, or
   await checks(page, 'stoppet');
   await open(page);
   await expect(page.locator('#lagre')).toHaveText('Lagre');
+  await expect(page.locator('#publiser'), 'nothing to publish: /kurs/ does not show it').toBeHidden();
   await expect(page.locator('#hvor')).toHaveText('Kurset vises ikke for alle ennå');
   await part(page, 1);
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
@@ -698,7 +704,7 @@ test('saved elsewhere since: Lagre is refused, the warning comes with the page a
   await page.locator('#varsel button', { hasText: 'Behold utkastet' }).click();
   await page.locator('#lagre').click();
   await expect.poll(() => saves.length).toBe(2);
-  expect(saves[1]).toEqual({ side: 'kurset', text: draft, base: blob(elsewhere) });
+  expect(saves[1]).toEqual({ side: 'kurset', text: draft, base: blob(elsewhere), utkast: '', til: 'siden' });
   // Or she starts from the page as saved there, which is then what Lagre has nothing new against
   await page.unrouteAll({ behavior: 'wait' });
   await given(page, d => { d.saving = true; });
@@ -712,6 +718,122 @@ test('saved elsewhere since: Lagre is refused, the warning comes with the page a
   await page.locator('#varsel [data-nytt]').click();
   await settled(page);
   expect(drafts.at(-1)).toBe(elsewhere);
+  await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+});
+
+// Module E10, a draft of its own. GitHub's side is played as above: a draft saved is answered with its file's version, and who and when.
+const DRAFTED = { version: 'e'.repeat(40), commit: 'f'.repeat(40), by: 'Bilge', saved: '2027-01-09T13:03:00.000Z' };
+// The course page's draft on GitHub, as the room is handed it: the course under another name, begun from the page at this version
+const onGitHub = (base = blob(KURS), name = 'Vinterkurs 2027 B'): Draft => {
+  const d = JSON.parse(KURS);
+  d.course.name = name;
+  return { text: `${JSON.stringify(d, null, 2)}\n`, version: DRAFTED.version, base, by: 'Bilge', saved: DRAFTED.saved };
+};
+
+test('while /kurs/ shows the page, Lagre keeps her work in its draft on GitHub, which nobody else sees; Publiser puts it live, and the draft goes with it', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; d.sides[0].shown = true; });
+  const saves = await saving(page, { json: DRAFTED }, { json: SAVED }), drafts = posted(page);
+  await checks(page, 'ferdig');
+  await open(page);
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(status(page)).toHaveText('Utkastet er lagret, og vises ikke for alle før du trykker Publiser. De automatiske sjekkene går nå; det tar et par minutter …');
+  await expect(page.locator('#ov'), 'no overview: nothing goes live').toBeHidden();
+  expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS), utkast: '', til: 'utkast' }]);
+  await expect(page.locator('#utkast')).toHaveText('Utkastet er lagret, ikke publisert');
+  await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#publiser'), 'the draft saved can be published').toHaveAttribute('aria-disabled', 'false');
+  expect(await page.evaluate(() => Object.keys(localStorage)), 'nothing left to keep in the browser').toEqual([]);
+  await after(page, 'Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no/kurs/forhandsvisning/utkast-kurset/');
+  // Publiser: the overview, then the draft on the page, in place of the version it began from, and the draft on GitHub taken away
+  await page.locator('#publiser').click();
+  await page.getByRole('button', { name: 'Godkjenn og publiser' }).click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect(saves[1]).toEqual({ side: 'kurset', text: drafts.at(-1), base: blob(KURS), utkast: DRAFTED.version, til: 'siden' });
+  await after(page, 'Publisert ✓ Kurset er ute på filmlabung.no/kurs/.');
+  await expect(page.locator('#utkast')).toHaveText('Utkastet huskes på denne maskinen');
+  await expect(page.locator('#publiser')).toHaveAttribute('aria-disabled', 'true');
+});
+
+test("the page's draft on GitHub is where her work starts, on any machine, said with who saved it and when", async ({ page }) => {
+  const draft = onGitHub();
+  await given(page, d => { d.saving = true; d.sides[0].shown = true; d.sides[0].utkast = draft; });
+  const sent = posted(page);
+  await open(page);
+  expect(sent.at(-1), 'the draft is drawn').toBe(draft.text);
+  await expect(page.locator('#melding')).toHaveText(/^Utkastet som Bilge lagret lørdag 9\. januar kl\. \d\d\.03, er hentet fram\. Det er ikke publisert ennå\.$/);
+  await expect(page.locator('#varsel')).toBeHidden();
+  await expect(page.locator('#utkast')).toHaveText('Utkastet er lagret, ikke publisert');
+  await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#publiser')).toHaveAttribute('aria-disabled', 'false');
+  // A change on top of it is kept in this browser, with the draft it began from, and is hers again after a reload
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  await expect(page.locator('#utkast')).toHaveText('Utkastet huskes på denne maskinen');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('klipperommet:kurset')!).utkast)).toBe(draft.version);
+  const mine = sent.at(-1);
+  await page.reload();
+  await settled(page);
+  expect(sent.at(-1)).toBe(mine);
+  await expect(page.locator('#melding')).toHaveText('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
+  await expect(page.locator('#varsel')).toBeHidden();
+});
+
+test('a draft begun before the page was saved in the form is said so: kept, it is published over that change; or she starts from the page as saved', async ({ page }) => {
+  const elsewhere = KURS.replace('"name": "Vinterkurs 2027"', '"name": "Sommerkurs 2027"'), draft = onGitHub(blob(KURS));
+  await given(page, d => { d.saving = true; Object.assign(d.sides[0], { shown: true, text: elsewhere, version: blob(elsewhere), utkast: draft }); });
+  const saves = await saving(page), sent = posted(page);
+  await open(page);
+  await expect(page.locator('#varsel')).toBeVisible();
+  expect(sent.at(-1), 'her draft is what the page shows').toBe(draft.text);
+  await page.locator('#varsel button', { hasText: 'Behold utkastet' }).click();
+  await page.locator('#publiser').click();
+  await page.getByRole('button', { name: 'Godkjenn og publiser' }).click();
+  await expect.poll(() => saves.length).toBe(1);
+  expect(saves[0]).toEqual({ side: 'kurset', text: draft.text, base: blob(elsewhere), utkast: draft.version, til: 'siden' });
+  // Or she starts from the page as saved in the form, and Angre brings the draft back
+  await page.reload();
+  await settled(page);
+  await page.locator('#varsel [data-nytt]').click();
+  await settled(page);
+  expect(sent.at(-1)).toBe(elsewhere);
+  await press(page, '#angre');
+  expect(sent.at(-1)).toBe(draft.text);
+});
+
+test('a draft saved from another machine meanwhile: Lagre is refused, and she keeps hers, or starts from that one', async ({ page }) => {
+  const other = onGitHub(blob(KURS), 'Vinterkurs 2027 C');
+  await given(page, d => { d.saving = true; d.sides[0].shown = true; });
+  const saves = await saving(page, { status: 409, json: { melding: 'Ikke lagret: siden er lagret et annet sted etter at du begynte.', text: KURS, version: blob(KURS), utkast: other } });
+  const sent = posted(page);
+  await open(page);
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
+  await settled(page);
+  const mine = sent.at(-1)!;
+  await page.locator('#lagre').click();
+  await expect(page.locator('#varsel')).toBeVisible();
+  await expect(status(page)).toHaveText('Ikke lagret: siden er lagret et annet sted etter at du begynte. Velg i den gule boksen.');
+  expect(sent.at(-1), 'hers is still what the page shows').toBe(mine);
+  // Kept: Lagre now replaces the other draft
+  await page.locator('#varsel button', { hasText: 'Behold utkastet' }).click();
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect(saves[1]).toEqual({ side: 'kurset', text: mine, base: blob(KURS), utkast: other.version, til: 'utkast' });
+  // Or she starts from the other one
+  await page.unrouteAll({ behavior: 'wait' });
+  await given(page, d => { d.saving = true; d.sides[0].shown = true; });
+  await saving(page, { status: 409, json: { melding: 'Ikke lagret: siden er lagret et annet sted etter at du begynte.', text: KURS, version: blob(KURS), utkast: other } });
+  await page.reload();
+  await settled(page);
+  await page.locator('#lagre').click();
+  await page.locator('#varsel [data-nytt]').click();
+  await settled(page);
+  expect(sent.at(-1)).toBe(other.text);
   await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
 });
 

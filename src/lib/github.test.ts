@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { read, save, names, upload, checked, type App, type Fetch } from './github.ts';
+import { createHash } from 'node:crypto';
+import { read, commit, versionOf, names, upload, checked, type App, type Fetch } from './github.ts';
 
 // The private key in the file GitHub gives (RSA's own format, PKCS #1), as it is pasted into Cloudflare
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
@@ -60,25 +61,103 @@ test('reads a content file as saved on main, letters and all, with its version',
   assert.deepEqual(await read(app, 'src/data/kurs.json', fetcher, NOW), { text, version: 'b'.repeat(40) });
 });
 
-test('saves on main as one commit, named for the notice, signed with her name, in place of the version the draft began from', async () => {
-  const text = '{\n  "name": "Sommerkurs – æøå"\n}\n';
-  const { app, asked, fetcher } = github({ [`PUT ${REPO}/contents/src/data/kurs.json`]: () => Response.json({ content: { sha: 'c'.repeat(40) }, commit: { sha: 'd'.repeat(40) } }) });
-  const saved = await save(app, { file: 'src/data/kurs.json', text, base: 'b'.repeat(40), name: 'Bilge' }, fetcher, NOW);
-  assert.deepEqual(saved, { version: 'c'.repeat(40), commit: 'd'.repeat(40) });
-  const { body } = asked.at(-1)!;
-  assert.equal(Buffer.from(String(body.content), 'base64').toString(), text);
-  assert.equal(String(body.message).split('\n')[0], 'Update src/data/kurs.json (via Klipperommet)');
-  assert.deepEqual([body.sha, body.branch, body.author], ['b'.repeat(40), 'main', { name: 'Bilge', email: 'klipperommet@nettside.filmlabung.no' }]);
+test('a file that is not there is read as none', async () => {
+  const { app, fetcher } = github({});
+  assert.equal(await read(app, 'src/data/utkast/kurs.json', fetcher, NOW), null);
 });
 
-test('saved elsewhere since: GitHub refuses, and nothing is overwritten', async () => {
-  const { app, fetcher } = github({ [`PUT ${REPO}/contents/src/data/kurs.json`]: () => Response.json({ message: 'does not match' }, { status: 409 }) });
-  assert.equal(await save(app, { file: 'src/data/kurs.json', text: '{}\n', base: 'b'.repeat(40), name: 'Bilge' }, fetcher, NOW), 'utdatert');
+test("a file's version is git's own name for its content", async () => {
+  for (const text of ['{}\n', '{\n  "name": "Vinterkurs – æøå 🎬"\n}\n']) {
+    assert.equal(await versionOf(text), createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex'));
+  }
+});
+
+// GitHub's side of a commit, played: main at HEAD, with the files there (by name: their versions), and main moved on as asked, or
+// refused as many times as said (someone saved on main in between, each time with these files instead)
+const HEAD = 'a'.repeat(40), TREE = 't'.repeat(40), MADE = 'm'.repeat(40), V = (c: string) => c.repeat(40);
+function main(files: Record<string, string>, { moves = [] as Record<string, string>[], refuse = 0 } = {}) {
+  let there = files;
+  const contents = (url: string) => {
+    const [, file, ref] = url.match(/\/contents\/(.+)\?ref=(\w+)$/)!;
+    assert.equal(ref, HEAD, 'the versions are read at the commit the new one goes on');
+    return Object.hasOwn(there, file) ? Response.json({ content: base64('{}'), sha: there[file] }) : new Response(null, { status: 404 });
+  };
+  const gh = github({
+    [`GET ${REPO}/branches/main`]: () => Response.json({ commit: { sha: HEAD, commit: { tree: { sha: TREE } } } }),
+    [`POST ${REPO}/git/trees`]: () => Response.json({ sha: 'n'.repeat(40) }),
+    [`POST ${REPO}/git/commits`]: () => Response.json({ sha: MADE }),
+    [`PATCH ${REPO}/git/refs/heads/main`]: () => {
+      if (refuse-- > 0) { there = moves.shift() ?? there; return Response.json({ message: 'Update is not a fast forward' }, { status: 422 }); }
+      return Response.json({ object: { sha: MADE } });
+    },
+  });
+  // A file asked for at a commit: as main has it now
+  const fetcher: Fetch = async (url, init) => /\/contents\/.+\?ref=/.test(url) ? (await gh.fetcher(url, init), contents(url)) : gh.fetcher(url, init);
+  const sent = (what: string) => gh.asked.filter(a => a.what === what).map(a => a.body);
+  return { ...gh, fetcher, sent };
+}
+
+test('saves content files on main as one commit, only if each is still at its version: the page written and its draft taken away', async () => {
+  const text = '{\n  "name": "Sommerkurs – æøå"\n}\n';
+  const gh = main({ 'src/data/kurs.json': V('b'), 'src/data/utkast/kurs.json': V('e') });
+  const saved = await commit(gh.app, { changes: [{ file: 'src/data/kurs.json', version: V('b'), text }, { file: 'src/data/utkast/kurs.json', version: V('e'), text: null }],
+    said: 'Publisert', name: 'Bilge' }, gh.fetcher, NOW);
+  assert.deepEqual(saved, { commit: MADE, versions: { 'src/data/kurs.json': await versionOf(text) } });
+  assert.deepEqual(gh.sent(`POST ${REPO}/git/trees`), [{ base_tree: TREE, tree: [
+    { path: 'src/data/kurs.json', mode: '100644', type: 'blob', content: text },
+    { path: 'src/data/utkast/kurs.json', mode: '100644', type: 'blob', sha: null },
+  ] }]);
+  const [made] = gh.sent(`POST ${REPO}/git/commits`);
+  assert.equal(made.message, 'Update src/data/kurs.json (via Klipperommet)\n\nPublisert av Bilge i Klipperommet.');
+  assert.deepEqual([made.tree, made.parents, made.author], ['n'.repeat(40), [HEAD], { name: 'Bilge', email: 'klipperommet@nettside.filmlabung.no' }]);
+  assert.deepEqual(gh.sent(`PATCH ${REPO}/git/refs/heads/main`), [{ sha: MADE, force: false }], 'main only moves forward');
+});
+
+test('a new draft: the page only held to its version, the draft made where there was none, and a draft that is not there not taken away', async () => {
+  const gh = main({ 'src/data/kurs.json': V('b') });
+  const saved = await commit(gh.app, { changes: [{ file: 'src/data/kurs.json', version: V('b') }, { file: 'src/data/utkast/kurs.json', version: '', text: '{}\n' }],
+    said: 'Lagret som utkast', name: 'Bilge' }, gh.fetcher, NOW);
+  assert.deepEqual(saved, { commit: MADE, versions: { 'src/data/utkast/kurs.json': await versionOf('{}\n') } });
+  assert.deepEqual(gh.sent(`POST ${REPO}/git/trees`)[0].tree, [{ path: 'src/data/utkast/kurs.json', mode: '100644', type: 'blob', content: '{}\n' }]);
+  assert.match(String(gh.sent(`POST ${REPO}/git/commits`)[0].message), /^Create src\/data\/utkast\/kurs\.json \(via Klipperommet\)\n\nLagret som utkast av Bilge i Klipperommet\.$/);
+  const plain = main({ 'src/data/kurs.json': V('b') });
+  await commit(plain.app, { changes: [{ file: 'src/data/kurs.json', version: V('b'), text: '{}\n' }, { file: 'src/data/utkast/kurs.json', version: '', text: null }],
+    said: 'Lagret', name: 'Bilge' }, plain.fetcher, NOW);
+  assert.deepEqual(plain.sent(`POST ${REPO}/git/trees`)[0].tree, [{ path: 'src/data/kurs.json', mode: '100644', type: 'blob', content: '{}\n' }]);
+});
+
+test('saved elsewhere since: any file not at its version, or there when it should not be, and nothing is saved', async () => {
+  for (const [files, changes] of [
+    [{ 'src/data/kurs.json': V('c') }, [{ file: 'src/data/kurs.json', version: V('b'), text: '{}\n' }]],
+    [{ 'src/data/kurs.json': V('b'), 'src/data/utkast/kurs.json': V('f') }, [{ file: 'src/data/kurs.json', version: V('b'), text: '{}\n' }, { file: 'src/data/utkast/kurs.json', version: '', text: null }]],
+    [{ 'src/data/kurs.json': V('b'), 'src/data/utkast/kurs.json': V('f') }, [{ file: 'src/data/kurs.json', version: V('b') }, { file: 'src/data/utkast/kurs.json', version: V('e'), text: '{}\n' }]],
+    [{ 'src/data/kurs.json': V('b') }, [{ file: 'src/data/kurs.json', version: V('b') }, { file: 'src/data/utkast/kurs.json', version: V('e'), text: '{}\n' }]],
+  ] as const) {
+    const gh = main(files);
+    assert.equal(await commit(gh.app, { changes: [...changes], said: 'Lagret', name: 'Bilge' }, gh.fetcher, NOW), 'utdatert', JSON.stringify(changes));
+    assert.deepEqual(gh.sent(`POST ${REPO}/git/trees`), [], 'nothing made');
+  }
+});
+
+test('main moved on in between: it starts again, and looks at the versions anew', async () => {
+  const changes = [{ file: 'src/data/kurs.json', version: V('b'), text: '{}\n' }];
+  const other = main({ 'src/data/kurs.json': V('b') }, { refuse: 1, moves: [{ 'src/data/kurs.json': V('b'), 'src/data/om-oss.json': V('o') }] });
+  assert.equal((await commit(other.app, { changes, said: 'Lagret', name: 'Bilge' }, other.fetcher, NOW) as { commit: string }).commit, MADE, 'another file saved: saved all the same');
+  assert.equal(other.sent(`PATCH ${REPO}/git/refs/heads/main`).length, 2);
+  const same = main({ 'src/data/kurs.json': V('b') }, { refuse: 1, moves: [{ 'src/data/kurs.json': V('c') }] });
+  assert.equal(await commit(same.app, { changes, said: 'Lagret', name: 'Bilge' }, same.fetcher, NOW), 'utdatert', 'the same file saved: refused');
+  const busy = main({ 'src/data/kurs.json': V('b') }, { refuse: 5 });
+  await assert.rejects(commit(busy.app, { changes, said: 'Lagret', name: 'Bilge' }, busy.fetcher, NOW), /kept moving/);
 });
 
 test('anything else GitHub refuses is said, never taken for a save', async () => {
-  const { app, fetcher } = github({ [`PUT ${REPO}/contents/src/data/kurs.json`]: () => new Response(null, { status: 422 }) });
-  await assert.rejects(save(app, { file: 'src/data/kurs.json', text: '{}\n', base: 'b'.repeat(40), name: 'Bilge' }, fetcher, NOW), /could not be saved \(422\)/);
+  const changes = [{ file: 'src/data/kurs.json', version: V('b'), text: '{}\n' }];
+  const down = main({ 'src/data/kurs.json': V('b') });
+  const refused: Fetch = (url, init) => url.endsWith('/git/refs/heads/main') ? Promise.resolve(new Response(null, { status: 500 })) : down.fetcher(url, init);
+  await assert.rejects(commit(down.app, { changes, said: 'Lagret', name: 'Bilge' }, refused, NOW), /main could not be moved on \(500\)/);
+  const noTree: Fetch = (url, init) => url.endsWith('/git/trees') ? Promise.resolve(new Response(null, { status: 422 })) : down.fetcher(url, init);
+  await assert.rejects(commit(down.app, { changes, said: 'Lagret', name: 'Bilge' }, noTree, NOW), /No tree \(422\)/);
+  await assert.rejects(commit(down.app, { changes: [{ file: 'src/data/kurs.json', version: V('b') }], said: 'Lagret', name: 'Bilge' }, down.fetcher, NOW), /nothing in it/);
   const notInstalled = github({ [`GET ${REPO}/installation`]: () => new Response(null, { status: 404 }) });
   await assert.rejects(read(notInstalled.app, 'src/data/kurs.json', notInstalled.fetcher, NOW), /not installed/);
   await assert.rejects(read({ id: 'x' }, 'src/data/kurs.json', notInstalled.fetcher, NOW), /no GitHub App/);

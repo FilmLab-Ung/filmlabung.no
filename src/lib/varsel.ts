@@ -35,9 +35,10 @@ export interface Run {
 export function reportFrom(run: Run): Report | null {
   const saved = run.message.match(/^(?:Create|Update|Delete) (\S+) \(via (?:Pages CMS|Klipperommet)\)/);
   if (!saved) return null;
-  const file = saved[1];
+  // A page's draft saved in Klipperommet (src/data/utkast/, module E10) by its page's form: "Kurssiden: kurset (utkast)"
+  const file = saved[1], draft = file.replace('src/data/utkast/', 'src/data/');
   const base = {
-    form: run.forms[file] ?? (file.startsWith('src/assets/') ? 'Media' : file),
+    form: run.forms[file] ?? (draft !== file && run.forms[draft] ? `${run.forms[draft]} (utkast)` : file.startsWith('src/assets/') ? 'Media' : file),
     who: run.author === 'pages-cms[bot]' ? '' : run.author,
     when: run.time, run: run.url, pages: [] as string[], picture: '',
   };

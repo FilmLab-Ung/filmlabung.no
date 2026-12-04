@@ -2,7 +2,8 @@
 // only, may read and write its content and read the checks' results. The server code signs in as the app with its private key (a
 // secret on Cloudflare) and is given a key to the repository that lasts an hour, kept while it lasts. With it:
 //   read()     a content file as saved on main now, with its version (GitHub's "sha": git's own name for the file's content)
-//   save()     a content file saved on main as one commit, only if the file is still at the version the draft began from
+//   commit()   content files saved on main as one commit, only if each is still at the version the draft began from (since module
+//              E10, a page and its draft can change together)
 //   checked()  what the automatic checks (.github/workflows/sjekk.yml) said about a save
 // GitHub's REST API with fetch, and Web Crypto for the app's signature: no package. Tested in github.test.ts.
 
@@ -62,24 +63,51 @@ async function answered(answer: Response, what: string) {
 }
 const call = async (app: App, path: string, fetcher: Fetch, now: number, init?: RequestInit) => ask(fetcher, API + path, await token(app, fetcher, now), init);
 
-// A content file on main now: its text and its version
-export async function read(app: App, file: string, fetcher: Fetch = fetch, now = Date.now()) {
-  const { content, sha } = await answered(await call(app, `/contents/${file}?ref=main`, fetcher, now), `${file} could not be read`);
+// A file's version as git names it (its blob id, what `git hash-object` prints): the name GitHub gives it too (its "sha")
+export async function versionOf(text: string) {
+  const content = new TextEncoder().encode(text), head = new TextEncoder().encode(`blob ${content.length}\0`);
+  const hash = await crypto.subtle.digest('SHA-1', new Uint8Array([...head, ...content]));
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// A content file on main now (or at a commit): its text and its version; null if there is no such file (a page with no draft)
+export async function read(app: App, file: string, fetcher: Fetch = fetch, now = Date.now(), ref = 'main') {
+  const answer = await call(app, `/contents/${file}?ref=${ref}`, fetcher, now);
+  if (answer.status === 404) return null;
+  const { content, sha } = await answered(answer, `${file} could not be read`);
   return { text: new TextDecoder().decode(unbase64(content)), version: sha as string };
 }
 
-// A content file saved on main, as one commit, named the way the notice to post@ knows it (src/lib/varsel.ts) and signed with the
-// editor's name. base: the version the draft began from. GitHub refuses the save if the file has been saved since ('utdatert').
-// Otherwise: the file's new version and the commit's.
-export async function save(app: App, { file, text, base, name }: { file: string; text: string; base: string; name: string },
-  fetcher: Fetch = fetch, now = Date.now()): Promise<{ version: string; commit: string } | 'utdatert'> {
-  const answer = await call(app, `/contents/${file}`, fetcher, now, { method: 'PUT', body: JSON.stringify({
-    message: `Update ${file} (via Klipperommet)\n\nLagret av ${name} i Klipperommet.`,
-    content: btoa(latin1(new TextEncoder().encode(text))), sha: base, branch: 'main', author: { name, email: AUTHOR },
-  }) });
-  if (answer.status === 409) return 'utdatert';
-  const { content, commit } = await answered(answer, `${file} could not be saved`);
-  return { version: content.sha, commit: commit.sha };
+// Content files saved on main as one commit. Each change names a file and the version it must still be at ('': it must not be there),
+// and what becomes of it: its new text, null to take it away, or nothing: only held to its version. If any has been saved since the
+// draft began, nothing is saved ('utdatert'). Otherwise the commit, named the way the notice to post@ knows it (src/lib/varsel.ts) by
+// the first file it changes, saying what was done ("Lagret", "Publisert") and signed with the editor's name; and each file written,
+// with its new version. In git's own steps (a tree, a commit, main moved on to it), and as main only moves forward: if anything was
+// saved on main in between, it starts again and looks at the versions anew.
+export interface Change { file: string; version: string; text?: string | null }
+export async function commit(app: App, { changes, said, name }: { changes: Change[]; said: string; name: string },
+  fetcher: Fetch = fetch, now = Date.now()): Promise<{ commit: string; versions: Record<string, string> } | 'utdatert'> {
+  // What changes: a file written, or one that is there taken away (one that isn't there is only held to not being there)
+  const made = changes.filter(c => typeof c.text === 'string' || (c.text === null && c.version));
+  if (!made.length) throw new Error('A commit with nothing in it');
+  const first = made[0], verb = first.text === null ? 'Delete' : first.version ? 'Update' : 'Create';
+  const message = `${verb} ${first.file} (via Klipperommet)\n\n${said} av ${name} i Klipperommet.`;
+  for (let tries = 0; tries < 3; tries++) {
+    const { commit: head } = await answered(await call(app, '/branches/main', fetcher, now), 'main could not be read');
+    const versions = await Promise.all(changes.map(c => read(app, c.file, fetcher, now, head.sha).then(f => f?.version ?? '')));
+    if (changes.some((c, i) => versions[i] !== c.version)) return 'utdatert';
+    const tree = await answered(await call(app, '/git/trees', fetcher, now, { method: 'POST', body: JSON.stringify({ base_tree: head.commit.tree.sha,
+      tree: made.map(c => ({ path: c.file, mode: '100644', type: 'blob', ...(c.text === null ? { sha: null } : { content: c.text }) })) }) }), 'No tree');
+    const next = await answered(await call(app, '/git/commits', fetcher, now, { method: 'POST', body: JSON.stringify({
+      message, tree: tree.sha, parents: [head.sha], author: { name, email: AUTHOR } }) }), 'No commit');
+    const moved = await call(app, '/git/refs/heads/main', fetcher, now, { method: 'PATCH', body: JSON.stringify({ sha: next.sha, force: false }) });
+    if (moved.ok) {
+      const written = made.filter((c): c is Change & { text: string } => typeof c.text === 'string');
+      return { commit: next.sha, versions: Object.fromEntries(await Promise.all(written.map(async c => [c.file, await versionOf(c.text)]))) };
+    }
+    if (moved.status !== 422) throw new Error(`GitHub: main could not be moved on (${moved.status})`);   // 422: saved on main in between
+  }
+  throw new Error('GitHub: main kept moving');
 }
 
 // The names of the files in a folder on main now (none if there is no such folder yet)

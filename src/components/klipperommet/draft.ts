@@ -1,11 +1,12 @@
 // Klipperommet's draft, kept in this browser until it is saved (the plan's choice 7; saving is module E5): it survives a reload and
-// a closed tab. One per page, in localStorage, on the room's own page only: nothing is stored on the public site. With it goes the
-// version of the content file the draft started from, so the room can tell when the page was saved elsewhere since (in the form, or
-// from another browser). Where the browser keeps nothing (a private window, storage blocked), the room works all the same, and the
-// draft lasts until the tab is closed.
+// a closed tab. One per page, in localStorage, on the room's own page only: nothing is stored on the public site. With it go the
+// version of the content file the draft started from, and of the page's draft on GitHub if it started from one (module E10), so the
+// room can tell when the page was saved elsewhere since (in the form, or from another browser). Where the browser keeps nothing (a
+// private window, storage blocked), the room works all the same, and the draft lasts until the tab is closed.
 
-// base: the version of the content file the draft started from; text: the draft, as the room hands it back (room.ts, text())
-export interface Kept { base: string; text: string }
+// base: the version of the content file the draft started from; utkast: the version of the page's draft on GitHub it started from
+// ('' : none; a draft kept before E10 has none); text: the draft, as the room hands it back (room.ts, text())
+export interface Kept { base: string; utkast?: string; text: string }
 
 const key = (side: string) => `klipperommet:${side}`;
 
@@ -41,7 +42,7 @@ export function keep(side: string, draft: Kept | null) {
   }
 }
 
-// Was the page saved elsewhere since the draft began? The one place this is decided. `now` is the version of the content file the
-// room was given: today git's own name for the file's content, made by the room's page (index.astro); from module E5 the version
-// GitHub gives for its latest save, which is the same name for the same content.
-export const savedSince = (draft: Kept, now: string) => draft.base !== now;
+// Was the page, or its draft on GitHub, saved elsewhere since this draft began? The one place this is decided. `now`: the versions
+// the room would start from now (git's own names for the files' content, as GitHub gives them): the content file's, and the draft's
+// on GitHub ('' : none).
+export const savedSince = (draft: Kept, now: { base: string; utkast: string }) => draft.base !== now.base || (draft.utkast ?? '') !== now.utkast;

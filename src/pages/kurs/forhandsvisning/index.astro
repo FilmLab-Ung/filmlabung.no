@@ -1,10 +1,11 @@
 ---
 // /kurs/forhandsvisning/: one address for the sandbox. What filmlabung.no/kurs/ shows right now, the way to both hidden
-// pages and to each template's ([side].astro), to every part in every look (alle-delene.astro), and to the sign-up form's hidden copy. Not in the menu or the
-// sitemap; search engines are asked to leave it out.
+// pages, to a draft saved in Klipperommet and not yet published, and to each template's ([side].astro), to every part in every look
+// (alle-delene.astro), and to the sign-up form's hidden copy. Not in the menu or the sitemap; search engines are asked to leave it out.
 import Base from '../../../layouts/Base.astro';
 import { show } from '../../../lib/kurs';
 import { TEMPLATES } from '../../../lib/maler';
+import { DRAFTS } from '../../../lib/utkast';
 
 const NOW = { none: 'ingenting ennå («Kurs» i menyen går til Kurs på forsiden)', between: 'siden mellom kursene', course: 'kurset' };
 const FORM = { kurs: 'Kurssiden: kurset', 'mellom-kursene': 'Kurssiden: mellom kursene' };
@@ -19,6 +20,7 @@ const FORM = { kurs: 'Kurssiden: kurset', 'mellom-kursene': 'Kurssiden: mellom k
       <li><a class="btn" href="/kurs/forhandsvisning/mellom-kursene/">Siden mellom kursene <span aria-hidden="true">→</span></a></li>
       <li><a class="btn" href="/kurs/forhandsvisning/kurset/">Kurset <span aria-hidden="true">→</span></a></li>
     </ul>
+    {DRAFTS.map(d => <p>Utkast fra Klipperommet, ikke publisert ennå: <a class="more" href={`/kurs/forhandsvisning/utkast-${d.side}/`}>{d.name[0].toUpperCase() + d.name.slice(1)} <span aria-hidden="true">→</span></a></p>)}
     <p>Alle delene du kan bygge sidene av, i alle utseender: <a class="more" href="/kurs/forhandsvisning/alle-delene/">Se alle delene →</a></p>
     <p>Påmeldingsskjemaet til kurset, som «Meld deg på» leder til: <a class="more" href="/kurs/forhandsvisning/pamelding/">Se skjemaet →</a> Det du sender herfra, kommer fram merket TEST.</p>
     <h2 class="lbl" id="h-maler">Malene</h2>

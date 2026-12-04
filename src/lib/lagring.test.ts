@@ -1,51 +1,92 @@
 // Run with: npm test
-// Lagre in Klipperommet (lagring.ts): what the server refuses before anything goes to GitHub, and what it saves.
+// Lagre and Publiser in Klipperommet (lagring.ts): what the server refuses before anything goes to GitHub, and what it saves where:
+// the page, or its draft of its own (module E10).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { lagre, type Saver } from './lagring.ts';
+import { lagre, opened, type Saver } from './lagring.ts';
+import type { Change } from './github.ts';
 import type { Config } from './regler.ts';
 
 const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
-const KURS = readFileSync('src/data/kurs.json', 'utf8'), BASE = 'b'.repeat(40);
+const KURS = readFileSync('src/data/kurs.json', 'utf8'), BASE = 'b'.repeat(40), DRAFT = 'f'.repeat(40);
+const WHO = { name: 'Bilge', at: '2027-01-09T13:03:00.000Z' };
 
-// GitHub, played: what was saved, and the page as saved elsewhere if it says so
-function github(outdated = false) {
-  const saved: { file: string; text: string; base: string }[] = [];
+// GitHub, played: what was saved, and the page and its draft as saved elsewhere if it says so
+function github(outdated = false, draft: string | null = null) {
+  const saved: { changes: Change[]; said: string }[] = [];
   const saver: Saver = {
-    save: async (file, text, base) => { saved.push({ file, text, base }); return outdated ? 'utdatert' : { version: 'c'.repeat(40), commit: 'd'.repeat(40) }; },
-    read: async () => ({ text: '{}\n', version: 'e'.repeat(40) }),
+    commit: async (changes, said) => {
+      saved.push({ changes, said });
+      return outdated ? 'utdatert' : { commit: 'd'.repeat(40), versions: Object.fromEntries(changes.filter(c => typeof c.text === 'string').map(c => [c.file, 'c'.repeat(40)])) };
+    },
+    read: async file => file.includes('/utkast/') ? draft === null ? null : { text: draft, version: DRAFT } : { text: '{}\n', version: 'e'.repeat(40) },
   };
   return { saved, saver };
 }
 const edited = (change: (d: Record<string, any>) => void) => { const d = JSON.parse(KURS); change(d); return JSON.stringify(d); };
 
-test('a good draft is saved, laid out as the editing tool lays out its files, in place of the version it began from', async () => {
+test('a good draft is saved to the page, laid out as the editing tool lays out its files, in place of the version it began from', async () => {
   const { saved, saver } = github(), text = edited(d => { d.course.name = 'Sommerkurs 2027'; });
-  const answer = await lagre({ side: 'kurset', text, base: BASE }, config, 'none', saver);
-  assert.deepEqual(answer, { status: 200, body: { version: 'c'.repeat(40), commit: 'd'.repeat(40) } });
-  assert.deepEqual(saved, [{ file: 'src/data/kurs.json', text: KURS.replace('"name": "Vinterkurs 2027"', '"name": "Sommerkurs 2027"'), base: BASE }]);
+  const answer = await lagre({ side: 'kurset', text, base: BASE, utkast: '', til: 'siden' }, config, 'none', saver, WHO);
+  assert.deepEqual(answer, { status: 200, body: { commit: 'd'.repeat(40), version: 'c'.repeat(40) } });
+  assert.deepEqual(saved, [{ said: 'Lagret', changes: [
+    { file: 'src/data/kurs.json', version: BASE, text: KURS.replace('"name": "Vinterkurs 2027"', '"name": "Sommerkurs 2027"') },
+    { file: 'src/data/utkast/kurs.json', version: '', text: null },   // and there must be no draft, or it is said
+  ] }]);
   const between = github();
-  await lagre({ side: 'mellom-kursene', text: readFileSync('src/data/mellom-kursene.json', 'utf8'), base: BASE }, config, 'none', between.saver);
-  assert.equal(between.saved[0].file, 'src/data/mellom-kursene.json');
+  await lagre({ side: 'mellom-kursene', text: readFileSync('src/data/mellom-kursene.json', 'utf8'), base: BASE }, config, 'none', between.saver, WHO);
+  assert.deepEqual(between.saved[0].changes.map(c => c.file), ['src/data/mellom-kursene.json', 'src/data/utkast/mellom-kursene.json']);
+});
+
+test('a room from before E10, which says nothing of drafts, saves the page as it did', async () => {
+  const { saved, saver } = github();
+  assert.equal((await lagre({ side: 'kurset', text: KURS, base: BASE }, config, 'none', saver, WHO)).status, 200);
+  assert.deepEqual(saved[0].changes.map(({ file, version }) => [file, version]), [['src/data/kurs.json', BASE], ['src/data/utkast/kurs.json', '']]);
+});
+
+test('to the draft: a file of its own, with the version of the page it began from, who saved it and when; the page itself only held to its version', async () => {
+  const { saved, saver } = github(), text = edited(d => { d.course.lead = 'Bli med'; });
+  const answer = await lagre({ side: 'kurset', text, base: BASE, utkast: '', til: 'utkast' }, config, 'course', saver, WHO);
+  assert.deepEqual(answer, { status: 200, body: { commit: 'd'.repeat(40), version: 'c'.repeat(40), by: 'Bilge', saved: WHO.at } });
+  const [{ said, changes: [page, draft] }] = saved;
+  assert.equal(said, 'Lagret som utkast');
+  assert.deepEqual(page, { file: 'src/data/kurs.json', version: BASE });
+  assert.deepEqual([draft.file, draft.version], ['src/data/utkast/kurs.json', '']);
+  assert.equal(draft.text, `${JSON.stringify({ base: BASE, by: 'Bilge', saved: WHO.at, page: JSON.parse(text) }, null, 2)}\n`);
+  // As the room is handed it again: the page laid out as its content file, its version, and the rest
+  assert.deepEqual(opened({ text: draft.text!, version: DRAFT }), { text: `${JSON.stringify(JSON.parse(text), null, 2)}\n`, version: DRAFT, base: BASE, by: 'Bilge', saved: WHO.at });
+  // A draft saved before: replaced, at its version
+  const again = github();
+  await lagre({ side: 'kurset', text, base: BASE, utkast: DRAFT, til: 'utkast' }, config, 'course', again.saver, WHO);
+  assert.equal(again.saved[0].changes[1].version, DRAFT);
+});
+
+test('published: the page /kurs/ shows written from the draft, and the draft taken away with it', async () => {
+  const { saved, saver } = github(), text = edited(d => { d.course.lead = 'Bli med'; });
+  assert.equal((await lagre({ side: 'kurset', text, base: BASE, utkast: DRAFT, til: 'siden' }, config, 'course', saver, WHO)).status, 200);
+  assert.equal(saved[0].said, 'Publisert');
+  assert.deepEqual(saved[0].changes.map(({ file, version, text: t }) => [file, version, t === null ? null : typeof t]),
+    [['src/data/kurs.json', BASE, 'string'], ['src/data/utkast/kurs.json', DRAFT, null]]);
 });
 
 test('an unknown page or file: refused, nothing saved', async () => {
   for (const side of ['katalog', 'alle-delene', '../.pages.yml', 'src/data/kurs.json', 'constructor', '__proto__', undefined, 3]) {
     const { saved, saver } = github();
-    assert.equal((await lagre({ side, text: KURS, base: BASE }, config, 'none', saver)).status, 404, String(side));
+    assert.equal((await lagre({ side, text: KURS, base: BASE }, config, 'none', saver, WHO)).status, 404, String(side));
     assert.deepEqual(saved, []);
   }
-  for (const sent of [null, 'kurset', [], 42]) assert.equal((await lagre(sent, config, 'none', github().saver)).status, 404, String(sent));
+  for (const sent of [null, 'kurset', [], 42]) assert.equal((await lagre(sent, config, 'none', github().saver, WHO)).status, 404, String(sent));
 });
 
 test('anything else than a draft, or no version to replace: refused, nothing saved', async () => {
   const { saved, saver } = github();
   for (const sent of [{ side: 'kurset' }, { side: 'kurset', text: KURS }, { side: 'kurset', text: KURS, base: 'main' },
     { side: 'kurset', text: 'ikke json', base: BASE }, { side: 'kurset', text: '[1]', base: BASE }, { side: 'kurset', text: 'null', base: BASE },
-    { side: 'kurset', text: ' '.repeat(200_001), base: BASE }]) {
-    assert.equal((await lagre(sent, config, 'none', saver)).status, 400, JSON.stringify(sent)?.slice(0, 80));
+    { side: 'kurset', text: ' '.repeat(200_001), base: BASE }, { side: 'kurset', text: KURS, base: BASE, utkast: 'main' },
+    { side: 'kurset', text: KURS, base: BASE, utkast: 3 }, { side: 'kurset', text: KURS, base: BASE, til: 'live' }]) {
+    assert.equal((await lagre(sent, config, 'none', saver, WHO)).status, 400, JSON.stringify(sent)?.slice(0, 80));
   }
   assert.deepEqual(saved, []);
 });
@@ -59,7 +100,7 @@ test('a value the form would refuse: refused, with where and why in Norwegian, n
     (d: any) => { d.secret = 'x'; },                             // a field the form doesn't know
     (d: any) => { d.course.seats = 'mange'; },                   // a number that isn't
   ]) {
-    const answer = await lagre({ side: 'kurset', text: edited(change), base: BASE }, config, 'none', saver);
+    const answer = await lagre({ side: 'kurset', text: edited(change), base: BASE }, config, 'none', saver, WHO);
     assert.equal(answer.status, 422, change.toString());
     assert.match(answer.body.melding!, /^Ikke lagret: ett felt må rettes først\.$/);
     assert.ok((answer.body.feil as { no: string }[])[0].no);
@@ -70,18 +111,23 @@ test('a value the form would refuse: refused, with where and why in Norwegian, n
 test('a page /kurs/ shows must be one that can be shown; on its hidden page alone the mistakes are only listed', async () => {
   const text = edited(d => { d.course.end = '2020-01-01'; });   // the form can't see this one; the build can
   const shown = github();
-  const answer = await lagre({ side: 'kurset', text, base: BASE }, config, 'course', shown.saver);
+  const answer = await lagre({ side: 'kurset', text, base: BASE }, config, 'course', shown.saver, WHO);
   assert.equal(answer.status, 422);
   assert.match(answer.body.melding!, /vises på filmlabung\.no\/kurs\/.*siste dag er før første dag/);
   assert.deepEqual(shown.saved, []);
   const hidden = github();
-  assert.equal((await lagre({ side: 'kurset', text, base: BASE }, config, 'between', hidden.saver)).status, 200, 'not shown: saved');
+  assert.equal((await lagre({ side: 'kurset', text, base: BASE }, config, 'between', hidden.saver, WHO)).status, 200, 'not shown: saved');
+  const draft = github();
+  assert.equal((await lagre({ side: 'kurset', text, base: BASE, til: 'utkast' }, config, 'course', draft.saver, WHO)).status, 200, 'a draft: saved');
 });
 
-test('saved elsewhere since: refused by GitHub, and the room is handed the page as saved now', async () => {
+test('saved elsewhere since: refused by GitHub, and the room is handed the page and its draft as saved now', async () => {
   const { saver } = github(true);
-  const answer = await lagre({ side: 'kurset', text: KURS, base: BASE }, config, 'none', saver);
+  const answer = await lagre({ side: 'kurset', text: KURS, base: BASE }, config, 'none', saver, WHO);
   assert.equal(answer.status, 409);
-  assert.deepEqual([answer.body.text, answer.body.version], ['{}\n', 'e'.repeat(40)]);
+  assert.deepEqual([answer.body.text, answer.body.version, answer.body.utkast], ['{}\n', 'e'.repeat(40), null]);
   assert.match(answer.body.melding!, /lagret et annet sted/);
+  const file = `${JSON.stringify({ base: 'e'.repeat(40), by: 'Christopher', saved: WHO.at, page: { course: { name: 'Sommerkurs' } } }, null, 2)}\n`;
+  const drafted = await lagre({ side: 'kurset', text: KURS, base: BASE, til: 'utkast' }, config, 'course', github(true, file).saver, WHO);
+  assert.deepEqual(drafted.body.utkast, { text: '{\n  "course": {\n    "name": "Sommerkurs"\n  }\n}\n', version: DRAFT, base: 'e'.repeat(40), by: 'Christopher', saved: WHO.at });
 });
