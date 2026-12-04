@@ -2,6 +2,22 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-04: a click on a word opens its field in Klipperommet (module E8a)
+
+Christopher's go, 2026-12-04 ("execute 8a"), on Claude's advice to split E8: E8a, a click on a word opens the panel at its field, now; then E7b (the gift); E8b, typing straight on the page, only if Bilge wants it (the page is drawn anew after each pause, which would lose her cursor, and every field's rules would have to work on the page). Built by Claude on the branch `klipperommet-e8a`; the calls below are Claude's unless named. How it works: README, "A word clicked".
+
+| Decision | Why |
+|---|---|
+| In the room's drawing only, each element showing words from a field says which (`data-felt`), written by the parts themselves (`delen`, `siden` in `deler.ts`) | The usual way for an editor on the page (TinaCMS's `tinaField`, Storyblok's editable attributes). Guessing the field from the words would go wrong where two fields say the same. The built pages are byte for byte as before: `node checks/uendret.ts main` finds only the room's own script changed |
+| In a part, the field's place in the part (`items.0.question`), the part's number added by the room from its mark; a field of the whole page after a slash (`/course.price`) | First built with the whole place (`sections.2.items.0.question`): moving a part then changed the drawing of every part it passed, so the room put them in anew, restarting their films and entrances. The checks for moving and dragging caught it |
+| Words the page makes from a field say that field: the days and dates, "15 plasser", the sign-up's line and button (Påmelding), Nedtelling's line and numbers (the date it counts to), "Bildet er ikke valgt ennå" (the photo). The page's own words and other files' (a film's own text, the team's jobs from Om oss) say none | Where she would change them. So the sign-up button in Oppfordring opens Påmelding in Hele siden, its words' field; the part's own fields are a click on its edge, or its mark, away |
+| On a computer the cursor goes into the field, at the end of what is there; on a phone the field is shown and lit, and the keyboard stays down | Christopher: "click a headline, land on «Overskrift»". On a phone the keyboard would cover the page just tapped |
+| A word on a part's own button or link: the button does its own thing, and the panel goes to the field | Christopher's rule for a click on a part (its own buttons do their own thing) kept; a question's words, a pass's job and a clip's day are on their buttons, and would otherwise lead nowhere |
+| Each list item keeps its place in the form's list (`index`); each fact on the page knows its field (`factsFor`, `factFields`) | A list leaves out an item with nothing written, so its place on the page can differ from the form's |
+| The tops are handed their function by `CoursePage.astro` instead of importing it | An import in the tops swapped the course page's two stylesheets (found by `uendret.ts`), and the page-wide rules in one reach the parts in the other |
+| `checks/felt.spec.ts` gives each field for words a mark of its own ("Idé ⁂12") and holds every marked word on the catalogue page, both course pages and all four tops to the very field that holds its mark | Comparing the words themselves flagged chance matches ("Regi" in a film's credits). Tried by taking the field off the answers' words and by giving the jobs the wrong field: both caught |
+| Photos: not now | E8a is the words; a click on a photo opens its part, as before |
+
 ## 2026-12-04: a click on a part opens it in Klipperommet
 
 Christopher's idea after trying E7a, 2026-12-04: click a part of the page to edit it, also with the marks hidden. His go for whole parts, working whether the marks are shown or not (Claude's advice: one rule); a click going straight to the field a word comes from waits for E8. Built by Claude on the branch `klipperommet-klikk`.
