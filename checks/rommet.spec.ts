@@ -1377,6 +1377,49 @@ test('a word clicked opens the panel at the field it comes from, its part\'s or 
   await expect(inFrame.locator('[contenteditable]'), 'none of them typed on the page').toHaveCount(0);
 });
 
+// A Spraytekst lies over the edge of the parts around it, and on the site a click goes through its words to the part under them. In
+// the room its words take a real click (one that lands where the pointer is, not sent to the words): its field opens, typed on the page.
+// The tab of the part under it lies below the paint, at a phone's width and a PC's (where the words are larger and reach further), so
+// nothing covers it and a click on it, anywhere on it, opens that part
+test('a Spraytekst\'s words take a click in the room, and are typed on the page, and the tab under them is clear of the paint; on the site a click still goes through them', async ({ page }) => {
+  const spray = { _block: 'spray', show: 'Vises', look: 'drips', title: 'Ingen erfaring\ntrengs!', side: 'left', tilt: 'much', scale: 'large', view: { entrance: 'fade' } };
+  const draft = JSON.parse(KURS);
+  draft.sections.splice(1, 0, spray);
+  await page.addInitScript(([key, kept]) => {
+    if (sessionStorage.getItem('sjekk')) return;
+    localStorage.setItem(key, kept);
+    sessionStorage.setItem('sjekk', '1');
+  }, ['klipperommet:kurset', JSON.stringify({ base: blob(KURS), text: `${JSON.stringify(draft, null, 2)}\n` })]);
+  await open(page);
+  const inFrame = page.frameLocator('#siden'), words = inFrame.locator('.course > .sp [data-felt="title"]');
+  // A tab nothing covers: a click anywhere on it reaches it (Playwright refuses one that the paint, or anything else, would get), and
+  // one in its middle opens its part
+  const opens = async (n: number, where: string) => {
+    const tab = inFrame.locator(`.km-merke[data-n="${n}"]`), { width: w, height: h } = (await tab.boundingBox())!;
+    for (const position of [{ x: 3, y: 3 }, { x: w - 3, y: 3 }, { x: 3, y: h - 3 }, { x: w - 3, y: h - 3 }])
+      await tab.click({ position, trial: true, timeout: 5000 });
+    await tab.click();
+    await expect(page.locator('#panel-title'), where).toContainText(`${n} ·`);
+  };
+  for (const width of ['Mobil', 'PC']) {
+    await page.locator('#bredde label', { hasText: width }).click();
+    await words.scrollIntoViewIfNeeded();
+    await words.click({ timeout: 5000 });   // Playwright clicks where the words are, and refuses if something else would get the click
+    await expect(page.locator('#panel-title')).toContainText('2 ·');
+    await expect(words).toHaveAttribute('contenteditable', 'true');
+    await opens(3, width);
+  }
+  // Hidden, the part under it is a band where it was, grown to hold its tab below the paint; the part after it starts below that
+  await page.locator('#panel .chip', { hasText: 'Skjult' }).click();
+  await settled(page);
+  await expect(inFrame.locator('.km-skjult[data-n="3"]')).toHaveCount(1);
+  await opens(4, 'the part after the band');
+  await opens(3, 'the band');
+  // On the site: nothing of this
+  await page.goto('http://localhost:4399/kurs/forhandsvisning/alle-delene/');
+  expect(await page.locator('.sp .spray').first().evaluate(e => getComputedStyle(e).pointerEvents)).toBe('none');
+});
+
 // Module E8b: typing straight on the page, on a computer
 test('words typed in a field are typed straight on the page: the cursor where she clicked, the panel following; nothing drawn until she leaves them, then the page as the site shows it; Angre takes it back in one step', async ({ page }) => {
   const sent = posted(page);

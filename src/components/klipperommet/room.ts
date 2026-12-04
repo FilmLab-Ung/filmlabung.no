@@ -143,6 +143,7 @@ function load(next: Document, parts: number[]) {
     doc.addEventListener('submit', e => e.preventDefault());
     doc.addEventListener('keydown', keys);
     if (doc.querySelector('.course')) live = framed(doc, next);
+    paintWatch = new (doc.defaultView as typeof window).ResizeObserver(clearOfPaint);
     shown = parts;
     mark();
     settle();
@@ -191,6 +192,34 @@ function mark() {
     tab(b, n);
   });
   for (const [n, b] of bands) if (n > sections().length) b.remove();
+  clearOfPaint();
+  paintWatch?.disconnect();   // the words on the page now, not those drawn over
+  course.querySelectorAll(':scope > .sp .spray').forEach(words => paintWatch?.observe(words));
+}
+// The tab of the part under a Spraytekst, lower, clear of its paint (K1). The paint lies above every part (Spray.astro), so where it
+// reaches it would hide that tab, and take its clicks, as the words take clicks in the room (marks.css). How far it reaches depends on
+// the words, their size, tilt and drips, and the page's width, so it is measured: at each drawing, and whenever the words change size
+// (their letters loaded, the frame made wider or narrower, words typed on the page; paintWatch). From the edge the words lie on, so
+// their way in (Inngang, rising into place) doesn't count; for more than one Spraytekst on the same edge, the lowest paint. A hidden
+// part's band under it grows to hold its tab, so the part after it starts below the paint too.
+let paintWatch: ResizeObserver | null = null;
+function clearOfPaint() {
+  const course = frameDoc().querySelector('.course'), view = frameDoc().defaultView;
+  if (!course || !view) return;
+  for (const under of course.querySelectorAll<HTMLElement>(':scope > :is(.s:not(.sp), .km-skjult)')) {
+    const tab = under.querySelector<HTMLElement>(':scope > .km-merke');
+    let reach = 0;
+    for (let el = under.previousElementSibling; el && !el.matches('.s:not(.sp), .km-skjult'); el = el.previousElementSibling) {
+      const words = el.matches('.sp') && el.querySelector<HTMLElement>('.spray'), edge = el.querySelector('.pos');
+      if (!words || !edge) continue;   // the spray's script, the first time it is on the page
+      const drips = (el as HTMLElement).dataset.look === 'drips' ? .4 * parseFloat(view.getComputedStyle(words).fontSize) : 0;
+      reach = Math.max(reach, words.getBoundingClientRect().bottom + drips - edge.getBoundingClientRect().top);
+    }
+    const top = reach > 0 ? Math.max(60, Math.ceil(reach) + 12) : 0;
+    tab?.style.setProperty('top', top ? `${top}px` : '');
+    // At least a tab's height (36 px, marks.css): measured while the marks are hidden ("Skjul merkene"), it has none
+    if (under.matches('.km-skjult')) under.style.minHeight = top && tab ? `${top + Math.max(36, tab.offsetHeight) + 10}px` : '';
+  }
 }
 function tab(part: HTMLElement, n: number | undefined) {
   if (!n || !sections()[n - 1]) return;

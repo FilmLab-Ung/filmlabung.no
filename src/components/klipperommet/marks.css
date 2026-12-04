@@ -17,9 +17,11 @@
 .km-merke .off { padding: 3px 7px; border-radius: 1px; background: #F4F4F0; color: #0B0B0B; font-size: .75rem; }
 /* Below the tape of a part visitors don't see yet, so both can be read */
 .s:has(> .mark) > .km-merke { top: 46px; }
-/* Spraytekst lies across the edge between two parts: its mark on the right, and the mark of the part under it lower, clear of the paint */
+/* Spraytekst lies across the edge between two parts: its mark on the right, and the mark of the part under it lower, clear of the paint
+   (put there by room.ts, clearOfPaint, as far as the paint reaches). On the site a click goes through its words to the part under them
+   (Spray.astro); here its words take the click, as every part's do */
 .sp > .km-merke { top: 14px; left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
-.sp + .s > .km-merke { top: 60px; }
+.sp .spray { pointer-events: auto; }
 /* "Skjul merkene": the page without the room's marks or the bands for parts not on it. The open part keeps its line, so it can be seen
    which one the panel shows (a click on a part opens it) */
 .km-uten .km-merke, .km-uten .km-skjult { display: none; }

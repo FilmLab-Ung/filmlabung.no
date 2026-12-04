@@ -2,6 +2,15 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-04: small fixes before Bilge uses Klipperommet
+
+Christopher's go, 2026-12-04 ("execute small fixes"), the list in the notes' "Next". Built by Claude on the branch `sma-fikser`.
+
+| Decision | Why |
+|---|---|
+| A Spraytekst's words take a click in the room (`marks.css`), and stay click-through on the site | Found in E8b's sweep: on the site the words let a click through to the part under them, so a button under the paint still works. In the room that sent her click to the part under the words. The check that types in every kind of part sent its clicks straight to the words, so it never met the paint; a new check clicks where the pointer is |
+| The tab of the part under a Spraytekst placed below the paint as far as it reaches, measured by the room (`clearOfPaint`), instead of a fixed 60 px; a hidden part's band there grows to hold its tab | With the words taking clicks, a tab under the paint can't be clicked. K1's "lower" never applied (the spray's script lies between the two parts, so `.sp + .s` matched nothing), and 60 px doesn't clear large, tilted words on a PC. The check clicks every corner of that tab at a phone's width and a PC's, and of the band's |
+
 ## 2026-12-04: a draft of its own in Klipperommet (module E10)
 
 Christopher's go, 2026-12-04 ("execute e10"), before /kurs/ first shows a course: from that day every save of the page is live about two minutes later. Built by Claude on the branch `klipperommet-e10`; the calls below are Claude's. How it works: README, "A draft of its own".
