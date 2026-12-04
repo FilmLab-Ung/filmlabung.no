@@ -82,6 +82,27 @@ export async function save(app: App, { file, text, base, name }: { file: string;
   return { version: content.sha, commit: commit.sha };
 }
 
+// The names of the files in a folder on main now (none if there is no such folder yet)
+export async function names(app: App, folder: string, fetcher: Fetch = fetch, now = Date.now()): Promise<string[]> {
+  const answer = await call(app, `/contents/${folder}?ref=main`, fetcher, now);
+  if (answer.status === 404) return [];
+  const found = await answered(answer, `${folder} could not be read`);
+  return Array.isArray(found) ? found.map((f: { name: string }) => f.name) : [];
+}
+
+// A new file on main, as one commit, named the way the editing tool names an upload ("Create src/assets/… (via Pages CMS)"), so the
+// notice to post@ knows it too (src/lib/varsel.ts), and signed with the editor's name. content: the file in base64, as the room sent
+// it. Sent with no version to replace, so GitHub never writes it over a file that is there: it refuses instead ('finnes').
+export async function upload(app: App, { file, content, name }: { file: string; content: string; name: string },
+  fetcher: Fetch = fetch, now = Date.now()): Promise<{ commit: string } | 'finnes'> {
+  const answer = await call(app, `/contents/${file}`, fetcher, now, { method: 'PUT', body: JSON.stringify({
+    message: `Create ${file} (via Klipperommet)\n\nLastet opp av ${name} i Klipperommet.`, content, branch: 'main', author: { name, email: AUTHOR },
+  }) });
+  if (answer.status === 422) return 'finnes';
+  const { commit } = await answered(answer, `${file} could not be uploaded`);
+  return { commit: commit.sha };
+}
+
 // What the checks said about a save (the job "sjekk" in sjekk.yml, which also puts it live on main):
 //   venter: not started yet; sjekkes: running; ferdig: passed, and live; stoppet: stopped, and post@ gets the notice;
 //   erstattet: stepped aside for a newer save, whose run checks this one too (sjekk.yml's concurrency)

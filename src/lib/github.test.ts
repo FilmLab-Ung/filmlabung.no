@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { read, save, checked, type App, type Fetch } from './github.ts';
+import { read, save, names, upload, checked, type App, type Fetch } from './github.ts';
 
 // The private key in the file GitHub gives (RSA's own format, PKCS #1), as it is pasted into Cloudflare
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
@@ -82,6 +82,27 @@ test('anything else GitHub refuses is said, never taken for a save', async () =>
   const notInstalled = github({ [`GET ${REPO}/installation`]: () => new Response(null, { status: 404 }) });
   await assert.rejects(read(notInstalled.app, 'src/data/kurs.json', notInstalled.fetcher, NOW), /not installed/);
   await assert.rejects(read({ id: 'x' }, 'src/data/kurs.json', notInstalled.fetcher, NOW), /no GitHub App/);
+});
+
+test("a folder's names on main; none when it isn't there yet", async () => {
+  const { app, fetcher } = github({ [`GET ${REPO}/contents/src/assets/kursside?ref=main`]: () => Response.json([{ name: 'jente_kamera.jpg', type: 'file' }, { name: 'eldre', type: 'dir' }]) });
+  assert.deepEqual(await names(app, 'src/assets/kursside', fetcher, NOW), ['jente_kamera.jpg', 'eldre']);
+  assert.deepEqual(await names(app, 'src/assets/ny', fetcher, NOW), []);
+});
+
+test('uploads a photo on main as one commit, named for the notice, signed with her name, never over a file that is there', async () => {
+  const content = Buffer.from('foto').toString('base64');
+  const { app, asked, fetcher } = github({ [`PUT ${REPO}/contents/src/assets/kursside/premiere.jpg`]: () => Response.json({ content: { sha: 'c'.repeat(40) }, commit: { sha: 'd'.repeat(40) } }) });
+  assert.deepEqual(await upload(app, { file: 'src/assets/kursside/premiere.jpg', content, name: 'Bilge' }, fetcher, NOW), { commit: 'd'.repeat(40) });
+  const { body } = asked.at(-1)!;
+  assert.equal(body.content, content);
+  assert.equal(String(body.message).split('\n')[0], 'Create src/assets/kursside/premiere.jpg (via Klipperommet)');
+  assert.deepEqual([body.sha, body.branch, body.author], [undefined, 'main', { name: 'Bilge', email: 'klipperommet@nettside.filmlabung.no' }]);
+  // The name taken meanwhile: GitHub refuses a new file where one is (422, as no version was sent to replace)
+  const taken = github({ [`PUT ${REPO}/contents/src/assets/kursside/premiere.jpg`]: () => Response.json({ message: '"sha" wasn\'t supplied.' }, { status: 422 }) });
+  assert.equal(await upload(taken.app, { file: 'src/assets/kursside/premiere.jpg', content, name: 'Bilge' }, taken.fetcher, NOW), 'finnes');
+  const down = github({ [`PUT ${REPO}/contents/src/assets/kursside/premiere.jpg`]: () => new Response(null, { status: 500 }) });
+  await assert.rejects(upload(down.app, { file: 'src/assets/kursside/premiere.jpg', content, name: 'Bilge' }, down.fetcher, NOW), /could not be uploaded \(500\)/);
 });
 
 test('what the checks said about a save', async () => {
