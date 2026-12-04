@@ -2,6 +2,21 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-04: photos in Klipperommet (module E6)
+
+Christopher's go, 2026-12-04 ("execute e6"), after the plan (PROJECT_NOTES, KLIPPEROMMET_PLAN_2026-12-03.md): pick from the site's photos (small previews), upload a new one (saved at once, usable after the next update, and the room says so), set the focus point by tapping where the people are with the phone and PC crops shown, the description required as in the form. Built by Claude on the branch `klipperommet-e6`; the calls below are Claude's within the plan. How it works: README, "Photos in the room".
+
+| Decision | Why |
+|---|---|
+| The list's small copies are made when the site is built, by a file of its own under `/klipperommet/` (`bilder.json.ts`, 240 and 640 pixels, WebP), read by the room's script. The list and the field show the 240 one only | The room is drawn on request, where photos come only as their original files (E1). Behind the door like the rest of the address. All 20 photos at 240 weigh 146 kB; letting the screen choose fetched the 640 ones on a sharp phone (593 kB) for a list of thumbnails |
+| The list is every photo in `src/assets/` but the supporters' logos, the field's own folder first (where an upload goes) | What the form's media folder offers; the logos have a folder of their own there. The course page's photos are kept apart from the rest of the site's, as in the form's folder |
+| An uploaded photo is made anew in the browser: at most 2400 pixels on its longest side, upright, as a JPG, and with nothing else from the phone's file | The repository is public, and a phone's photo carries where and when it was taken; a canvas keeps only the picture. A phone's 12-megapixel photo is 3–8 MB; the site's largest copy is 1920 pixels. The browser does the work, so Cloudflare's 10 ms per request isn't spent on it (checked: none of the site's photos so far carry a place) |
+| It goes up as a new file through the same GitHub App, never over one that is there, under a plain name with a number added if taken, named "Create … (via Klipperommet)" | The form's own rules for uploads (plain names); the notice to post@ already knows the name as an upload ("Media"). Only into a folder a course form's photo field uploads to, read from `.pages.yml` |
+| An upload can't be picked until the site has it; the room asks the list every 10 seconds and says when it is ready | A page can only be drawn with a photo the site was built with: picked earlier, the room would show "Noe mangler" until the update (the plan's "can be used after the next update"). Asking the list itself also finds it when a newer save took over the checks |
+| The focus point: a tap on the photo, one step for Angre; the two number fields stay under it; the crops shown are 9:16 and 16:9 | The plan's "tapping". Tapping, not dragging, so a finger can still scroll the panel over the photo. The numbers are the keyboard's and screen readers' way (the picture is hidden from them). The page keeps the point in every frame, so the narrowest and widest frames show how much goes; the page in the frame shows the real cut |
+| A photo picked moves the keyboard to its description when that is still empty | The form requires it (the plan: "the description is required, as in the form"), and the panel says so at the field |
+| Left for E7a's look: the list and the focus point are in the room's present white and blue | The look is E7a's job |
+
 ## 2026-12-03: Klipperommet's door and key (module E5)
 
 Christopher's go, 2026-12-03, after the plan (PROJECT_NOTES, KLIPPEROMMET_PLAN_2026-12-03.md). Built by Claude on the branch `klipperommet-e5`; the calls below are Claude's within the plan unless named. How it works: README, "The door and the key".
