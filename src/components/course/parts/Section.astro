@@ -46,9 +46,10 @@ const { part, preview, fallback } = Astro.props, { view } = part;
   .s :global(.lbl) { color: var(--mut); }
   .s :global(.hl .o) { color: var(--a); }
 
-  /* Høyde */
+  /* Høyde. The screen's height, here and wherever a course page is sized by it, is var(--skjerm, 100svh): the screen's own, except in
+     Klipperommet's overview, which draws the whole page at once in one tall frame and sets --skjerm to a phone's (README, "Klipperommet") */
   .s[data-h="compact"] { padding-block: 36px; }
-  .s[data-h="full"] { min-height: calc(100svh - var(--bar)); display: grid; align-content: center; }
+  .s[data-h="full"] { min-height: calc(var(--skjerm, 100svh) - var(--bar)); display: grid; align-content: center; }
   .s[data-h="full"] > .s-in { width: 100%; }   /* a grid item with auto margins would otherwise shrink to its content */
   /* Størrelse på overskriften: fixed steps, never free numbers (free sizes are what break pages on phones) */
   .s[data-size="small"] { --ks: .78; }

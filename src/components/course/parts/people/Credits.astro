@@ -56,9 +56,9 @@ const lines = people.length + (credits.big ? 1 : 0);
   b { font: 900 2.25rem/.95 var(--display); text-transform: uppercase; overflow-wrap: anywhere; }
   .end b { color: var(--a); font-size: 3rem; }
   /* Rolling (set by the script): a window the height of most of the screen, the names entering at the bottom and leaving at the top */
-  .rolls { height: min(64svh, 520px); overflow: hidden;
+  .rolls { height: min(calc(var(--skjerm, 100svh) * .64), 520px); overflow: hidden;
     -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
-  .rolls .track { padding-top: min(64svh, 520px); animation: roll var(--dur) linear infinite; }
+  .rolls .track { padding-top: min(calc(var(--skjerm, 100svh) * .64), 520px); animation: roll var(--dur) linear infinite; }
   .rolls:is(.stopped, .away) .track { animation-play-state: paused; }
   @keyframes roll { to { translate: 0 -100%; } }
   .ctl { top: 0; right: 0; }

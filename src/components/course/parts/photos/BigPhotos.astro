@@ -22,7 +22,8 @@ const sizes = (r: number) => `(min-width: 900px) ${Math.min(1184, Math.round(740
 
 <style>
   .big { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-  .big :global(.ph) { width: min(100%, calc(82vh * var(--r))); width: min(100%, calc(82svh * var(--r))); }
+  .big :global(.ph) { width: min(100%, calc(82vh * var(--r))); }
+  @supports (height: 1svh) { .big :global(.ph) { width: min(100%, calc(var(--skjerm, 100svh) * .82 * var(--r))); } }
   .big :global(img) { width: 100%; }
   @media (min-width: 900px) { .big { gap: 22px; } }
 </style>

@@ -24,7 +24,7 @@ const { flyer, ...photo } = Astro.props;
   .frame :global(picture) { display: contents; }
   .photo { position: relative; width: 100%; aspect-ratio: 1; object-fit: cover; filter: grayscale(1) contrast(1.14); }
   .flyer { display: grid; justify-items: center; }
-  .flyer :global(img) { width: auto; max-width: min(100%, 420px); max-height: 80svh; box-shadow: 0 18px 40px rgb(0 0 0 / .55); rotate: -1.2deg; }
+  .flyer :global(img) { width: auto; max-width: min(100%, 420px); max-height: calc(var(--skjerm, 100svh) * .8); box-shadow: 0 18px 40px rgb(0 0 0 / .55); rotate: -1.2deg; }
 
   /* The words beside the picture */
   .t { --avail: calc(100vw - var(--gl) - var(--gr)); display: grid; gap: 18px; justify-items: start; align-content: end; }
@@ -34,9 +34,9 @@ const { flyer, ...photo } = Astro.props;
   .t :global(.acts) { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
 
   @media (min-width: 900px) {
-    .top { grid-template-columns: 5fr 6fr; column-gap: 72px; align-items: center; padding-block: 56px 72px; min-height: calc(100svh - var(--bar) - 1px); }
-    .photo { aspect-ratio: 4 / 5; max-height: 74svh; }
-    .flyer :global(img) { max-height: 72svh; }
+    .top { grid-template-columns: 5fr 6fr; column-gap: 72px; align-items: center; padding-block: 56px 72px; min-height: calc(var(--skjerm, 100svh) - var(--bar) - 1px); }
+    .photo { aspect-ratio: 4 / 5; max-height: calc(var(--skjerm, 100svh) * .74); }
+    .flyer :global(img) { max-height: calc(var(--skjerm, 100svh) * .72); }
     .t { --avail: calc((min(100vw, 1280px) - var(--gl) - var(--gr) - 72px) * 6 / 11); gap: 22px; }
     .t :global(.hl) { font-size: min(calc(var(--k, 1) * min(7.4vw, 8rem)), calc(var(--avail) / (var(--n, 1) * var(--cw, .5)))); }
     .t :global(.lead) { font-size: 1.3125rem; }

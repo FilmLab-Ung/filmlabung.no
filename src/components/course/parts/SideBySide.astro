@@ -35,7 +35,7 @@ const { part } = Astro.props;
   @media (min-width: 900px) {
     .sbs { grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
     .sbs[data-side="right"] .ph { order: 2; }
-    .ph :global(img), .none { aspect-ratio: 4 / 5; max-height: 80svh; }
+    .ph :global(img), .none { aspect-ratio: 4 / 5; max-height: calc(var(--skjerm, 100svh) * .8); }
     .words { font-size: 1.125rem; }
   }
 </style>
