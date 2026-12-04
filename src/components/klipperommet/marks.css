@@ -1,20 +1,25 @@
-/* Klipperommet's marks on the page in its frame, as in K1: a white tab on each part, its number in blue, "Endre". Put into the
-   frame by the room (room.ts), never on the site. Each mark is the first thing in its part; the part itself keeps its place and size. */
+/* Klipperommet's marks on the page in its frame (K1's tab, in the room's black and orange; Christopher's pick, 2026-12-04): a black tab
+   with a white edge on each part, its number in orange, its kind and "Endre". The white edge keeps it apart from every background a
+   part can have: black, white, the page's colour, the darkroom, a photo. Put into the frame by the room (room.ts), never on the site.
+   Each mark is the first thing in its part; the part itself keeps its place and size. */
 .km-merke { position: absolute; z-index: 6; top: 10px; left: max(10px, env(safe-area-inset-left, 0px)); display: inline-flex; align-items: center; gap: 7px;
-  min-height: 38px; margin: 0; padding: 0 13px 0 6px; border: 0; border-radius: 999px; background: #FFFFFF; color: #16171B;
-  font: 600 .8125rem/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0; text-transform: none;
-  box-shadow: 0 3px 12px rgb(0 0 0 / .45); cursor: pointer; pointer-events: auto; }
-.km-merke .n { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; background: #2D5BE3; color: #FFFFFF; font-size: .75rem; }
-.km-merke .e { color: #2D5BE3; }
-.km-merke:focus-visible { outline: 3px solid #2D5BE3; outline-offset: 3px; }
-/* The part whose panel is open */
-.km-valgt { outline: 3px solid #2D5BE3; outline-offset: -3px; }
+  min-height: 36px; margin: 0; padding: 0 12px 0 5px; border: 0; border-radius: 2px; background: #0B0B0B; color: #F4F4F0;
+  font: 600 .8125rem/1 var(--body, system-ui, sans-serif); letter-spacing: 0; text-transform: none;
+  box-shadow: 0 0 0 2px #F4F4F0, 0 4px 14px rgb(0 0 0 / .55); cursor: pointer; pointer-events: auto; }
+.km-merke .n { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 1px; background: #FF5600; color: #0B0B0B; font-size: .75rem; }
+.km-merke .e { color: #FF5600; }
+.km-merke:focus-visible { outline: 3px solid #FF5600; outline-offset: 4px; }
+/* The part whose panel is open: a white line inside its edge, and a black one inside that, so it shows on light and dark alike */
+.km-valgt { outline: 3px solid #F4F4F0; outline-offset: -3px; box-shadow: inset 0 0 0 6px #0B0B0B; }
 /* A part not on the page (hidden with "Vis på siden", or with nothing to show yet): a striped band where it would be (K1), its mark
    saying so */
 .km-skjult { position: relative; min-height: 58px; border-top: 1px solid #2C2E34; background: repeating-linear-gradient(135deg, #141519 0 12px, #1B1C21 12px 24px); }
-.km-merke .off { padding: 3px 7px; border-radius: 5px; background: #FDE7E2; color: #A1260F; font-size: .75rem; }
+.km-merke .off { padding: 3px 7px; border-radius: 1px; background: #F4F4F0; color: #0B0B0B; font-size: .75rem; }
 /* Below the tape of a part visitors don't see yet, so both can be read */
 .s:has(> .mark) > .km-merke { top: 46px; }
 /* Spraytekst lies across the edge between two parts: its mark on the right, and the mark of the part under it lower, clear of the paint */
 .sp > .km-merke { top: 14px; left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
 .sp + .s > .km-merke { top: 60px; }
+/* "Skjul merkene": the page without the room's marks, the bands for parts not on it, or the line round the open part */
+.km-uten .km-merke, .km-uten .km-skjult { display: none; }
+.km-uten .km-valgt { outline: 0; box-shadow: none; }

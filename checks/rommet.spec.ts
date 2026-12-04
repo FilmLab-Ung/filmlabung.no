@@ -539,6 +539,7 @@ test('without the browser keeping anything, the room works all the same', async 
   page.on('pageerror', e => errors.push(e.message));
   const sent = posted(page);
   await open(page);
+  await expect(page.locator('#utkast'), 'and the line by Lagre says so').toHaveText('Utkastet huskes bare til fanen lukkes');
   await part(page, 1);
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
   await settled(page);
@@ -580,7 +581,8 @@ test('Lagre: nothing to save until something changes; the copy on the Mac says i
   const lagre = page.locator('#lagre');
   await expect(lagre).toHaveText('Lagre');
   await expect(lagre).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.locator('#hvor')).toHaveText('En prøve på denne maskinen: utkastet huskes i nettleseren, men herfra lagres ingenting.');
+  await expect(page.locator('#hvor')).toHaveText('En prøve på denne maskinen: herfra lagres ingenting');
+  await expect(page.locator('#utkast')).toHaveText('Utkastet huskes på denne maskinen');
   await lagre.click({ force: true });   // pressed all the same, it says why nothing happens
   await expect(page.locator('#melding')).toHaveText('Ingenting nytt å lagre.');
   await part(page, 1);
@@ -593,18 +595,30 @@ test('Lagre: nothing to save until something changes; the copy on the Mac says i
   expect(await page.evaluate(() => Object.keys(localStorage)), 'her draft is still kept').toEqual(['klipperommet:kurset']);
 });
 
-test('Lagre sends the draft with the version it began from; saved, it is forgotten, and the status line follows the checks until it is live', async ({ page }) => {
+test('Publiser sends the draft with the version it began from, once she has seen the whole page and approved it; saved, it is forgotten, and the status line follows the checks until it is live', async ({ page }) => {
   await page.clock.install();
   await given(page, d => { d.saving = true; d.sides[0].shown = true; });
   const saves = await saving(page), drafts = posted(page);
   const asked = await checks(page, 'venter', 'sjekkes', 'ferdig');
   await open(page);
-  await expect(page.locator('#lagre')).toHaveText('Lagre og publiser');
-  await expect(page.locator('#hvor')).toHaveText('Kurset vises for alle på filmlabung.no/kurs/. Det du lagrer, er ute etter et par minutter.');
+  await expect(page.locator('#lagre')).toHaveText('Publiser');
+  await expect(page.locator('#hvor')).toHaveText('Kurset vises for alle på filmlabung.no/kurs/');
   await part(page, 1);
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
   await settled(page);
+  // Publiser shows the whole page first; going back, by the button or Esc, sends nothing
+  const overview = page.locator('#ov');
+  for (const back of [() => overview.getByRole('button', { name: 'Noe er ikke riktig? Gå tilbake' }).click(), () => page.keyboard.press('Escape')]) {
+    await page.locator('#lagre').click();
+    await expect(overview.locator('#ov-tittel')).toHaveText('Se over siden før den publiseres');
+    await expect(overview.locator('iframe')).toHaveCount(1);
+    await back();
+    await expect(overview).toBeHidden();
+  }
+  expect(saves, 'nothing sent before she approves').toEqual([]);
   await page.locator('#lagre').click();
+  await overview.getByRole('button', { name: 'Godkjenn og publiser' }).click();
+  await expect(overview).toBeHidden();
   await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar et par minutter …');
   expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS) }]);
   await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
@@ -617,6 +631,7 @@ test('Lagre sends the draft with the version it began from; saved, it is forgott
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film sammen');
   await settled(page);
   await page.locator('#lagre').click();
+  await page.getByRole('button', { name: 'Godkjenn og publiser' }).click();
   await expect.poll(() => saves.length).toBe(2);
   expect(saves[1].base).toBe(SAVED.version);
 });
@@ -628,7 +643,7 @@ test('a page /kurs/ does not show is saved for later; a save the checks stop, or
   await checks(page, 'stoppet');
   await open(page);
   await expect(page.locator('#lagre')).toHaveText('Lagre');
-  await expect(page.locator('#hvor')).toHaveText('Kurset vises ikke for alle ennå. Det du lagrer, ser du på forhåndsvisningen.');
+  await expect(page.locator('#hvor')).toHaveText('Kurset vises ikke for alle ennå');
   await part(page, 1);
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
   await settled(page);
@@ -1047,4 +1062,109 @@ test('an upload the checks stop, one the server refuses, and a file that is no p
   await pickFor(mac, 'top.image');
   await expect(mac.locator('#opp-fil')).toBeDisabled();
   await expect(mac.locator('#opp-hjelp')).toHaveText('En prøve på denne maskinen: herfra lastes ingenting opp.');
+});
+
+// Module E7a: the overview (also the last look before Publiser, above), the marks hidden, Angre and Gjør om showing where they changed
+// something, and "Se eksempler ↗" to each kind's examples on the catalogue page, folded there kind by kind.
+const overviewPage = (page: Page) => page.locator('#ov iframe').contentFrame();
+test('the overview: the whole page as a phone shows it, as visitors will see it, with a line where each screen ends; nothing in it to press, and nothing changed', async ({ page }) => {
+  // Fakta as tall as the screen: in the overview a phone's screen (700 px) less the header, as the poster at the top
+  const course = JSON.parse(KURS);
+  course.sections[1].view.height = 'full';
+  const text = `${JSON.stringify(course, null, 2)}\n`;
+  await saved(page, text);
+  const sent = posted(page);
+  await open(page);
+  await page.locator('#oversikt').click();
+  await expect(page.locator('#ov-tittel')).toHaveText('Oversikt');
+  const view = overviewPage(page);
+  await expect(view.locator('.course')).toHaveCount(1);
+  const heights = await view.locator('.course').evaluate(course => ({
+    screen: getComputedStyle(document.documentElement).getPropertyValue('--skjerm'),
+    bar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')),
+    facts: course.querySelector<HTMLElement>('.s[data-kind="facts"]')!.offsetHeight,
+  }));
+  expect(heights.screen).toBe('700px');
+  expect(Math.abs(heights.facts - (700 - heights.bar)), 'a part as tall as the screen is a phone\'s screen').toBeLessThan(2);
+  // Not the hidden page's strip or list, no marks, and only the parts visitors will see: Tekst and Spørsmål og svar have placeholders
+  await expect(view.locator('.strip, .notes, .km-merke, .km-skjult, .s .mark')).toHaveCount(0);
+  await expect(view.locator('.course > .s')).toHaveCount(2);
+  await expect(page.locator('#ov-om')).toHaveText('Hele siden slik en telefon viser den. 2 deler er ikke med, fordi de ikke er ferdige ennå. Den stiplede linja viser hvor hver skjerm slutter.');
+  await expect(page.locator('#ov .skjerm').first()).toHaveText('Første skjerm');
+  expect(await page.locator('#ov-flate').getAttribute('inert'), 'nothing on it can be pressed').not.toBeNull();
+  await expect(page.locator('#ov-valg')).toBeHidden();
+  await page.locator('#ov').getByRole('button', { name: 'Lukk' }).click();
+  await expect(page.locator('#ov')).toBeHidden();
+  expect(sent.at(-1), 'the draft is as it was').toBe(text);
+});
+
+test('"Skjul merkene" hides the marks and the bands of the parts not on the page, as pages are opened, until pressed again', async ({ page }) => {
+  const course = JSON.parse(KURS);
+  course.sections[1].show = 'Skjult';
+  await saved(page, `${JSON.stringify(course, null, 2)}\n`);
+  await open(page);
+  const frame = page.frameLocator('#siden'), button = page.locator('#merkene');
+  await expect(frame.locator('.km-skjult')).toBeVisible();
+  await button.click();
+  await expect(button).toHaveAccessibleName('Vis merkene');
+  await expect(frame.locator('.km-merke').first()).toBeHidden();
+  await expect(frame.locator('.km-skjult')).toBeHidden();
+  await side(page, 'Mellom kursene');
+  await expect(page.frameLocator('#siden').locator('.km-merke').first()).toBeHidden();
+  await button.click();
+  await expect(button).toHaveAccessibleName('Skjul merkene');
+  await expect(page.frameLocator('#siden').locator('.km-merke').first()).toBeVisible();
+});
+
+test('Angre and Gjør om show the field they changed: the panel goes to it, opens the item it is in, and lights it up; the whole page\'s, at the top', async ({ page }) => {
+  await open(page);
+  const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1;
+  await part(page, faq);
+  const item = page.locator('#panel details.item').nth(1), answer = field(page, ['sections', faq - 1, 'items', 1, 'answer']);
+  await item.locator('summary').click();
+  await answer.fill('Nei, alt utstyret lånes ut.');
+  await item.locator('summary').click();
+  await page.locator('#hele').click();
+  await press(page, '#angre');
+  await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
+  await expect(page.locator('#panel details.item').nth(1)).toHaveAttribute('open', '');
+  const lit = page.locator('#panel .fld:has([data-path="' + ['sections', faq - 1, 'items', 1, 'answer'].join('.') + '"])');
+  await expect(lit).toHaveClass(/km-blink/);
+  await expect(lit).toBeInViewport();
+  await expect(page.locator('#angre'), 'the keyboard stays on Angre').toBeFocused();
+  await press(page, '#gjor-om');
+  await expect(lit).toHaveClass(/km-blink/);
+  // The whole page's: its panel, the field lit, and the page in the frame at its top, where those fields show
+  await page.locator('#hele').click();
+  await field(page, ['course', 'name']).fill('Vinterkurs');
+  await part(page, faq);
+  const f = await frame(page);
+  await expect.poll(() => f.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await press(page, '#angre');
+  await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+  await expect(page.locator('#panel .fld:has([data-path="course.name"])')).toHaveClass(/km-blink/);
+  expect(await f.evaluate(() => scrollY)).toBe(0);
+});
+
+test('"Se eksempler ↗" leads to each kind\'s examples on the catalogue page, in a new tab; there each kind is folded, the one linked to opened', async ({ page }) => {
+  await open(page);
+  const link = (b: Field) => `/kurs/forhandsvisning/alle-delene/#del-${b.name}`;
+  await part(page, 1);
+  const first = blocks.find(b => b.name === parts(KURS)[0]._block)!;
+  await expect(page.locator('#panel .panel-h .eks')).toHaveAttribute('href', link(first));
+  await expect(page.locator('#panel .panel-h .eks')).toHaveAttribute('target', '_blank');
+  await page.locator('#delene').click();
+  await page.locator('#panel [data-view="add"]').click();
+  expect(await page.locator('#panel .kind .eks').evaluateAll(links => links.map(a => a.getAttribute('href'))), 'one for each kind, in the gallery').toEqual(blocks.map(link));
+  // Every kind has its place on the catalogue page, each in a fold (Spraytekst with the parts it lies across)
+  const catalogue = readFileSync(`${dist}/kurs/forhandsvisning/alle-delene/index.html`, 'utf8');
+  for (const b of blocks) expect(catalogue, b.name).toMatch(new RegExp(`<details[^>]* id="del-${b.name}"|<span class="also[^"]*" id="del-${b.name}"`));
+  await page.goto('http://localhost:4398/kurs/forhandsvisning/alle-delene/#del-spray');
+  const folds = page.locator('details.fold');
+  await expect(folds.and(page.locator('[open]'))).toHaveCount(1);
+  await expect(page.locator('details.fold[open] #del-spray')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Åpne alle' }).click();
+  await expect(folds.and(page.locator(':not([open])'))).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lukk alle' }).click();
+  await expect(folds.and(page.locator('[open]'))).toHaveCount(0);
 });

@@ -10,6 +10,8 @@ interface Stored { _block?: string; show?: string; title?: string }
 export interface Template { id: string; name: string; about: string; sections: Stored[] }
 
 export const kindOf = (p: Stored | undefined, blocks: Field[]) => blocks.find(b => b.name === p?._block)?.label ?? 'Del';
+// "Se eksempler ↗": the catalogue page in a new tab, opened at this kind's examples (src/pages/kurs/forhandsvisning/alle-delene.astro)
+export const examples = (b: Field) => `<a class="eks" href="/kurs/forhandsvisning/alle-delene/#del-${esc(b.name)}" target="_blank" rel="noopener">Se eksempler<span class="sr"> av ${esc(b.label)}, åpnes i en ny fane</span> <span aria-hidden="true">↗</span></a>`;
 const first = (s?: string) => String(s ?? '').split('\n')[0];
 
 // The list. A row opens its part; ↑ and ↓ move it one place ("<number> -1"), as the part's own Flytt opp and Flytt ned do.
@@ -25,13 +27,13 @@ export function list(sections: Stored[], blocks: Field[]) {
   }).join('')}</ol>`;
 }
 
-// The gallery: every kind, with a button for each of its looks and the form's words about them. A plain list, as the page in the
-// frame shows the new part in its look at once, and the catalogue page shows them all.
+// The gallery: every kind, with a button for each of its looks and the form's words about them, and a link to its examples. A plain
+// list, as the page in the frame shows the new part in its look at once, and the catalogue page shows them all.
 export function gallery(blocks: Field[]) {
   return `<p class="help">Alle delene i alle utseender: <a href="/kurs/forhandsvisning/alle-delene/" target="_blank" rel="noopener">eksempelsiden</a> (åpnes i en ny fane).</p>${
     blocks.map(b => {
       const look = b.fields!.find(f => f.name === 'look'), looks = look ? choices(look) : [{ value: '', label: 'Legg til' }];
-      return `<div class="kind"><h3>${esc(b.label)}</h3>${look?.description ? `<p class="help">${esc(look.description)}</p>` : ''}
+      return `<div class="kind"><div><h3>${esc(b.label)}</h3>${examples(b)}</div>${look?.description ? `<p class="help">${esc(look.description)}</p>` : ''}
         <div class="chips">${looks.map(l => `<button type="button" class="tbtn" data-ny="${esc(`${b.name} ${l.value}`)}">${esc(l.label)}<span class="sr">, ${esc(b.label)}</span></button>`).join('')}</div></div>`;
     }).join('')}`;
 }
@@ -44,7 +46,7 @@ export const templates = (list: Template[]) => `<ul class="rows">${list.map(t =>
 export const trying = (t: Template, blocks: Field[]) =>
   `<p>Siden vises nå med malens deler: ${t.sections.map(p => esc(kindOf(p, blocks))).join(', ')}.</p>
   <p class="help">Toppen, utseendet og kursets fakta blir som de er. Delene som er på siden nå, byttes ut. Angre henter dem tilbake.</p>
-  <div class="acts"><button type="button" class="tbtn blue" data-bruk>Bruk malen</button></div>`;
+  <div class="acts"><button type="button" class="tbtn" data-bruk>Bruk malen</button></div>`;
 
 // Dragging a row by its grip, with a mouse, a finger or a pen (pointer events). The rows around it make way as it passes their
 // middle, and the page follows once it is let go: moved(from, to), places in the list from 0, the same place if it was given up.

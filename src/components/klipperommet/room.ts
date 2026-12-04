@@ -7,12 +7,14 @@
 // The draft is kept in this browser (draft.ts) until Lagre saves it on GitHub (module E5): the server checks it again before it saves,
 // GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live.
 // Photos are picked from the site's own, or uploaded, and a photo's focus point set by tapping it (module E6, photos.ts).
+// Module E7a: the overview of the whole page, which is also the last look before Publiser; the marks hidden to see the page as visitors
+// will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind.
 import { breaks, choices, type Field, type Path } from '../../lib/regler';
 import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
-import { group, say, summary, fresh, at, place, get, set } from './panel';
-import { list, gallery, templates, trying, dragging, kindOf, type Template } from './parts';
-import { kept, keep, savedSince } from './draft';
+import { group, say, summary, fresh, at, place, get, set, esc } from './panel';
+import { list, gallery, templates, trying, dragging, kindOf, examples, type Template } from './parts';
+import { kept, keep, savedSince, keeps } from './draft';
 import { history } from './history';
 import { loaded, setup, pick, points, tapped } from './photos';
 import marks from './marks.css?inline';
@@ -24,10 +26,11 @@ const data: { start: string; saving: boolean; sides: Side[] } = JSON.parse(docum
 
 // What is open in the panel: a part (its number in the form's list), the whole page, or the parts' list, gallery or templates
 type View = number | 'page' | 'parts' | 'add' | 'maler' | null;
-// One step for Angre: the draft, what was done (her words), and the panel to show either way. Not the version the draft replaces
-// (base): that changes only when she saves, or chooses at the warning, and Angre leaves it be.
+// One step for Angre: the draft, what was done (her words), the panel to show either way, and the field it changed there (as its
+// data-path), to be shown too. Not the version the draft replaces (base): that changes only when she saves, or chooses at the
+// warning, and Angre leaves it be.
 interface State { draft: string }
-interface Step { state: State; what: string; undo?: View; redo?: View }
+interface Step { state: State; what: string; undo?: View; redo?: View; field?: string }
 
 const pages = data.sides.map(s => {
   // The draft this browser kept, if any (one that can't be read as a page is let go); else the page as saved
@@ -48,7 +51,7 @@ const sections = (): Record<string, unknown>[] => page.draft.sections ?? [];
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const panel = $('#panel'), whole = $('#hele'), all = $('#delene'), status = $('#status'), note = $('#melding');
 const undoButton = $('#angre'), redoButton = $('#gjor-om'), warning = $('#varsel');
-const saveButton = $('#lagre'), goesTo = $('#hvor'), saveStatus = $('#lagring');
+const saveButton = $('#lagre'), goesTo = $('#hvor'), saveStatus = $('#lagring'), marksButton = $('#merkene'), ov = $<HTMLDialogElement>('#ov');
 let frame = $<HTMLIFrameElement>('#siden');
 const frameDoc = () => frame.contentDocument!;
 
@@ -63,8 +66,16 @@ const remember = (p = page) => keep(p.side, JSON.stringify(p.draft) === p.saved 
 // page in the frame has its parts yet; goTo, the part to scroll to once the newest drawing is in
 let live: ReturnType<typeof framed> | null = null, shown: number[] = [];
 let tried: Template | null = null, showsTried = false, goTo = 0;
+// inFrame: the drawing the frame shows, for the overview; bare: the marks hidden ("Skjul merkene")
+let inFrame = '', bare = false;
 const draw = drawer(drawn);
-const busy = () => frame.setAttribute('aria-busy', String(draw.waiting));
+// Whoever waits for the page in the frame to be the newest drawing (the overview) is told once it is
+const waiting: (() => void)[] = [];
+const drawnNow = () => new Promise<void>(done => draw.waiting ? waiting.push(done) : done());
+function busy() {
+  frame.setAttribute('aria-busy', String(draw.waiting));
+  if (!draw.waiting) for (const done of waiting.splice(0)) done();
+}
 
 function drawn(drawing: Drawing | null, side: string) {
   if (side !== page.side) return;   // another page was opened since
@@ -77,6 +88,7 @@ function drawn(drawing: Drawing | null, side: string) {
     else {
       tell('');
       showsTried = !!tried && drawing.text === triedText();
+      inFrame = drawing.html;
       if (!live) return load(next, drawing.parts);
       live.update(next);
       shown = drawing.parts;
@@ -102,6 +114,7 @@ function load(next: Document, parts: number[]) {
   doc.close();
   doc.addEventListener('DOMContentLoaded', () => {   // its scripts have run
     doc.head.append(Object.assign(doc.createElement('style'), { textContent: marks }));
+    doc.documentElement.classList.toggle('km-uten', bare);
     doc.addEventListener('click', clicked);
     doc.addEventListener('submit', e => e.preventDefault());
     doc.addEventListener('keydown', keys);
@@ -211,13 +224,13 @@ const expanded = () => {
   all.setAttribute('aria-expanded', String(open === 'parts' || open === 'add' || open === 'maler'));
 };
 function render() {
-  const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>') =>
-    `<div class="panel-h"><div><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}</div>${button}</div>`;
+  const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '') =>
+    `<div class="panel-h"><div><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
   const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = parts().blocks!;
   if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections']);
   else if (open === 'parts') panel.innerHTML = heading('Delene på siden', 'Trykk på en del for å endre den. Dra i ⋮⋮, eller trykk ↑ ↓, for å flytte den.')
     + list(sections(), blocks)
-    + `<div class="acts"><button type="button" class="tbtn blue" data-view="add">Legg til en del</button>${
+    + `<div class="acts"><button type="button" class="tbtn" data-view="add">Legg til en del</button>${
       page.templates.length ? '<button type="button" class="tbtn" data-view="maler">Start fra en mal</button>' : ''}</div>`;
   else if (open === 'add') panel.innerHTML = heading('Legg til en del', 'Den nye delen kommer nederst på siden.', back) + gallery(blocks);
   else if (open === 'maler') panel.innerHTML = tried
@@ -225,7 +238,9 @@ function render() {
     : heading('Start fra en mal', 'Velg en mal for å se siden med den. Ingenting byttes ut før du trykker «Bruk malen».', back) + templates(page.templates);
   else if (typeof open === 'number') {
     const n = open, block = blocks.find(b => b.name === sections()[n - 1]._block)!;
-    panel.innerHTML = heading(`${n} · ${block.label}`) + group(block, ['sections', n - 1], sections()[n - 1])
+    // Its number as its mark on the page has it, and a link to its kind's examples
+    panel.innerHTML = heading(`<span class="nr">${n}</span><span class="sr"> · </span>${esc(block.label)}`, '', undefined, examples(block))
+      + group(block, ['sections', n - 1], sections()[n - 1])
       + `<div class="fld"><p class="lbl" id="plass">Plass på siden</p><div class="chips" role="group" aria-labelledby="plass">
         <button class="tbtn" type="button" data-move="${n} -1"${n === 1 ? ' disabled' : ''}>↑ Flytt opp</button>
         <button class="tbtn" type="button" data-move="${n} 1"${n === sections().length ? ' disabled' : ''}>↓ Flytt ned</button></div></div>
@@ -248,8 +263,8 @@ function close(focus = true) {
 // Every change goes into the draft: a step for Angre first, then the change; then it is checked against the form, kept in the
 // browser, and drawn after the pause
 let typing: string | null = null;   // the field she is typing in: its letters are one step until she leaves it
-function step(what: string, undo?: View, redo?: View) {
-  page.steps.did({ state: { draft: JSON.stringify(page.draft) }, what, undo, redo });
+function step(what: string, undo?: View, redo?: View, field?: string) {
+  page.steps.did({ state: { draft: JSON.stringify(page.draft) }, what, undo, redo, field });
   typing = null;
 }
 function changed() {
@@ -281,7 +296,26 @@ function undo(way: 'undo' | 'redo') {
   if (typeof view === 'number') goTo = view;
   mark();
   changed();
+  if (s.field) reveal(s.field);
+  if (view === 'page') frameDoc().defaultView?.scrollTo(0, 0);   // the whole page's fields show at its top
   toast(`${way === 'undo' ? 'Angret' : 'Gjort om'}: ${s.what}.`);
+}
+// Where Angre or Gjør om changed something in the panel: the field (or the list, or its item) scrolled to, the item it is in opened, and
+// lit up for a moment. The keyboard stays on Angre. A field no longer there (its item taken away) gives way to the nearest one around it.
+function reveal(field: string) {
+  let el: HTMLElement | null = null;
+  for (let path = place(field); !el && path.length; path = path.slice(0, -1)) {
+    const w = at(path);
+    el = panel.querySelector(`[data-path="${w}"], [data-at="${w}"], [data-velg="${w}"], [data-sikte="${w}"]`);
+  }
+  const box = el?.closest<HTMLElement>('.fld, .grp, .item');
+  if (!box) return;
+  for (let d = box.closest('details'); d; d = d.parentElement!.closest('details')) d.open = true;
+  box.scrollIntoView({ block: 'center' });
+  box.classList.remove('km-blink');
+  void box.offsetWidth;   // so the light starts again on a field lit a moment ago
+  box.classList.add('km-blink');
+  setTimeout(() => box.classList.remove('km-blink'), 1600);
 }
 undoButton.addEventListener('click', () => undo('undo'));
 redoButton.addEventListener('click', () => undo('redo'));
@@ -298,7 +332,7 @@ panel.addEventListener('input', e => {
   const el = e.target as HTMLInputElement;
   if (!el.dataset.path) return;
   const path = place(el.dataset.path), typed = el.matches('textarea, input:not([type="radio"], [type="checkbox"])');
-  if (!typed || typing !== el.dataset.path) step(edited(path, el), open ?? undefined, open ?? undefined);
+  if (!typed || typing !== el.dataset.path) step(edited(path, el), open ?? undefined, open ?? undefined, el.dataset.path);
   if (typed) typing = el.dataset.path;
   // As the tool stores it: a number as a number (anything else is left for the check to name), on or off as true or false
   set(page.draft, path, el.type === 'checkbox' ? el.checked : el.type === 'number' && el.value !== '' ? Number(el.value) : el.value);
@@ -333,7 +367,7 @@ panel.addEventListener('click', e => {
   // A list's items: one more, with the starting values the form gives a new one, opened; or one fewer. The panel is made again.
   if (d.add) {
     const path = place(d.add), items = (get(page.draft, path) ?? []) as unknown[];
-    step(`${where()}: la til i «${fieldAt(path).label}»`, open ?? undefined, open ?? undefined);
+    step(`${where()}: la til i «${fieldAt(path).label}»`, open ?? undefined, open ?? undefined, at(path));
     set(page.draft, path, [...items, fresh(fieldAt(path))]);
     render();
     changed();
@@ -343,7 +377,7 @@ panel.addEventListener('click', e => {
   }
   if (d.remove) {
     const path = place(d.remove), list = path.slice(0, -1);
-    step(`${where()}: fjernet fra «${fieldAt(list).label}»`, open ?? undefined, open ?? undefined);
+    step(`${where()}: fjernet fra «${fieldAt(list).label}»`, open ?? undefined, open ?? undefined, at(path));
     (get(page.draft, list) as unknown[]).splice(Number(path.at(-1)), 1);
     render();
     changed();
@@ -358,7 +392,7 @@ function choose(path: Path, opener: HTMLElement) {
   pick({ to: `${where()}: «${f.label}»`, folder: f.options?.path ?? 'src/assets', current: String(get(page.draft, path) ?? ''), chosen: image => photo(path, image), opener });
 }
 function photo(path: Path, image: string) {
-  step(`${where()}: «${fieldAt(path).label}» ${image ? image.split('/').at(-1) : 'fjernet'}`, open ?? undefined, open ?? undefined);
+  step(`${where()}: «${fieldAt(path).label}» ${image ? image.split('/').at(-1) : 'fjernet'}`, open ?? undefined, open ?? undefined, at(path));
   set(page.draft, path, image);
   refresh();
   changed();
@@ -369,7 +403,7 @@ panel.addEventListener('click', e => {
   const flate = (e.target as Element).closest<HTMLElement>('.flate');
   if (!flate) return;
   const path = place(flate.closest<HTMLElement>('[data-sikte]')!.dataset.sikte!), { x, y } = tapped(e, flate);
-  step(`${where()}: «${fieldAt(path).label}» ${x} og ${y}`, open ?? undefined, open ?? undefined);
+  step(`${where()}: «${fieldAt(path).label}» ${x} og ${y}`, open ?? undefined, open ?? undefined, at(path));
   set(page.draft, [...path, 'x'], x);
   set(page.draft, [...path, 'y'], y);
   for (const [k, v] of [['x', x], ['y', y]] as const) {
@@ -510,7 +544,8 @@ warning.addEventListener('click', e => {
 // saved now, and the warning lets her choose. Her draft is kept in the browser until the save is through.
 let saving = false, following: ReturnType<typeof setTimeout> | undefined;
 const report = (words: string, how: '' | 'ok' | 'bad' = '') => { saveStatus.textContent = words; saveStatus.className = `lagring ${how}`; };
-async function save() {
+// A page /kurs/ shows is published by a save: the button says "Publiser", and the overview comes first, with the choice (approved).
+async function save(approved = false) {
   if (saving) return;
   if (!unsaved()) return toast('Ingenting nytt å lagre.');
   const p = page, broken = breaks(p.draft, p.form);
@@ -518,6 +553,7 @@ async function save() {
     const said = broken.slice(0, 3).map(b => `${named(b.path)} ${b.no}`);
     return report(`Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først. ${said.join(' ')}${broken.length > 3 ? ' …' : ''}`, 'bad');
   }
+  if (p.shown && !approved) return overview(true);
   const sent = text(p), draft = JSON.stringify(p.draft);
   saving = true;
   buttons();
@@ -542,7 +578,7 @@ async function save() {
   }
   buttons();
 }
-saveButton.addEventListener('click', save);
+saveButton.addEventListener('click', () => save());
 // Where something the form refuses is, in her words: "2 · Fakta: «Overskrift»", "Hele siden: «Navn»"
 function named(path: Path) {
   const n = path[0] === 'sections' && typeof path[1] === 'number' ? path[1] + 1 : 0;
@@ -565,6 +601,79 @@ async function follow(p: typeof page, commit: string, since: number) {
   following = setTimeout(() => follow(p, commit, since), FOLLOW);
 }
 
+// The overview ("Oversikt"; Christopher, 2026-12-04): the whole page at once, small, as a phone shows it, so its order, colours,
+// photos and rhythm can be seen together. Drawn from the drawing in the frame, as visitors will see the page: without the hidden
+// pages' strip and list, and without the parts not finished yet, which /kurs/ leaves out (said under the title). Into a frame of its
+// own as tall as the page, with --skjerm set to a phone's screen, so the parts sized by the screen are as on a phone (Section.astro),
+// and a line where each phone screen ends. Nothing on it can be pressed (inert), and its films stand still.
+// Before Publiser it is the last look (publish): "Godkjenn og publiser" saves; "Noe er ikke riktig? Gå tilbake", or Esc, saves nothing.
+const PHONE = { width: 390, height: 700 };   // a phone's screen with the browser's bars, in CSS pixels
+async function overview(publish: boolean) {
+  $('#ov-tittel').textContent = publish ? 'Se over siden før den publiseres' : 'Oversikt';
+  const about = $('#ov-om');
+  about.textContent = publish ? `Slik blir ${page.name} på filmlabung.no/kurs/, på en telefon. Er alt riktig?` : 'Hele siden slik en telefon viser den.';
+  $('#ov-valg').hidden = !publish;
+  ov.querySelector<HTMLElement>('.panel-h [data-lukk]')!.hidden = publish;
+  const area = $('#ov-flate');
+  area.replaceChildren();
+  ov.showModal();
+  $('#ov-tittel').focus();
+  if (publish && tried) untry();   // what is published is her draft, not a template tried
+  await drawnNow();
+  if (!ov.open || !inFrame) return;
+  const next = prepare(inFrame), unfinished = next.querySelectorAll('.course > .s:has(> .mark)');
+  next.querySelectorAll('.course > .notes').forEach(el => el.remove());
+  unfinished.forEach(el => el.remove());
+  if (unfinished.length) about.textContent += ` ${unfinished.length === 1 ? 'Én del er' : `${unfinished.length} deler er`} ikke med, fordi ${unfinished.length === 1 ? 'den' : 'de'} ikke er ferdig${unfinished.length === 1 ? '' : 'e'} ennå.`;
+  about.textContent += ' Den stiplede linja viser hvor hver skjerm slutter.';
+  // Small enough to show some two screens at once, never under a third or over half
+  const scale = Math.min(.5, Math.max(.3, (area.clientHeight - 40) / (PHONE.height * 2.2)));
+  const side = Object.assign(document.createElement('div'), { className: 'ov-side' }), view = document.createElement('iframe');
+  view.title = 'Oversikt over siden';
+  view.style.transform = `scale(${scale})`;
+  side.append(view);
+  area.append(side);
+  const doc = view.contentDocument!;
+  doc.open();
+  doc.write(`<!doctype html>\n${next.documentElement.outerHTML}`);
+  doc.close();
+  doc.documentElement.style.setProperty('--skjerm', `${PHONE.height}px`);
+  doc.addEventListener('play', e => (e.target as HTMLMediaElement).pause(), true);
+  // As tall as the page, and the lines where each screen ends, again whenever the page's height changes (its photos, its fonts)
+  const fit = () => {
+    const height = Math.max(PHONE.height, doc.documentElement.scrollHeight);
+    view.style.height = `${height}px`;
+    side.style.width = `${PHONE.width * scale}px`;
+    side.style.height = `${height * scale}px`;
+    side.querySelectorAll('.skjerm').forEach(line => line.remove());
+    for (let n = 1; n * PHONE.height < height; n++) side.insertAdjacentHTML('beforeend',
+      `<div class="skjerm" style="top: ${n * PHONE.height * scale}px"><span>${n === 1 ? 'Første skjerm' : `${n}.`}</span></div>`);
+  };
+  view.style.width = `${PHONE.width}px`;
+  fit();
+  new (doc.defaultView as typeof window).ResizeObserver(fit).observe(doc.documentElement);
+}
+ov.addEventListener('click', e => {
+  const button = (e.target as Element).closest<HTMLButtonElement>('button');
+  if (!button) return;
+  if (button.dataset.godkjenn !== undefined) {
+    ov.close();
+    save(true);
+  } else if (button.dataset.lukk !== undefined) ov.close();
+});
+ov.addEventListener('close', () => $('#ov-flate').replaceChildren());
+$('#oversikt').addEventListener('click', () => overview(false));
+
+// "Skjul merkene": the page without the room's marks, the bands of the parts not on it and the line round the open part (marks.css),
+// to see it undisturbed; pressed again ("Vis merkene"), they are back. It stays so as pages are opened.
+marksButton.addEventListener('click', () => {
+  bare = !bare;
+  frameDoc().documentElement.classList.toggle('km-uten', bare);
+  marksButton.classList.toggle('av', bare);
+  marksButton.querySelector('.ord')!.textContent = marksButton.title = bare ? 'Vis merkene' : 'Skjul merkene';
+  toast(bare ? 'Merkene er skjult. «Vis merkene» henter dem tilbake.' : 'Merkene er tilbake.');
+});
+
 // The bar: which page, how wide, the parts and the whole page's fields
 whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
 all.addEventListener('click', () => open === 'parts' || open === 'add' || open === 'maler' ? close() : show('parts'));
@@ -576,6 +685,7 @@ $('#side').addEventListener('change', e => {
   goTo = 0;
   if (open !== null) { open = null; panel.hidden = true; expanded(); }
   live = null;
+  inFrame = '';
   frame.title = `Siden: ${page.name}`;
   opened();
 });
@@ -588,12 +698,15 @@ function opened() {
   draw.now(page.side, text());
   buttons();
   warn();
-  saveButton.textContent = page.shown ? 'Lagre og publiser' : 'Lagre';
-  goesTo.textContent = !data.saving ? 'En prøve på denne maskinen: utkastet huskes i nettleseren, men herfra lagres ingenting.'
-    : page.shown ? `${page.name} vises for alle på filmlabung.no/kurs/. Det du lagrer, er ute etter et par minutter.`
-    : `${page.name} vises ikke for alle ennå. Det du lagrer, ser du på forhåndsvisningen.`;
+  // "Publiser" while /kurs/ shows the page (the overview comes first), otherwise "Lagre"; under the name, which it is
+  saveButton.textContent = page.shown ? 'Publiser' : 'Lagre';
+  goesTo.textContent = !data.saving ? 'En prøve på denne maskinen: herfra lagres ingenting'
+    : page.shown ? `${page.name} vises for alle på filmlabung.no/kurs/` : `${page.name} vises ikke for alle ennå`;
   if (page.restored && !page.warn) toast('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
   page.restored = false;
 }
 frame.title = `Siden: ${page.name}`;
+// The line by Lagre, always there: where her draft is kept until it is saved (draft.ts)
+$('#utkast').textContent = keeps ? 'Utkastet huskes på denne maskinen' : 'Utkastet huskes bare til fanen lukkes';
+$('#utkast').classList.toggle('kort', !keeps);
 opened();

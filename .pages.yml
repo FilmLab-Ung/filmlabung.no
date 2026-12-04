@@ -162,7 +162,7 @@ components:
   # it is written. A list's starting items go in the field's own "default" (the tool refuses "default" inside "list").
   delene:
     label: Delene på siden
-    description: "Siden under toppen bygges av deler. Ny del: trykk «Add item», åpne den nye linja nederst og velg hva slags del. Flytt en del: dra i prikkene til venstre for den. En ny del starter med hjelpetekst, for eksempel [Skriv teksten her]. Bytt den ut med deres egen tekst; delen vises ikke før det er gjort. Alle delene i alle utseender: filmlabung.no/kurs/forhandsvisning/alle-delene/"
+    description: "Siden under toppen bygges av deler. Ny del: trykk «Add item», åpne den nye linja nederst og velg hva slags del. Flytt en del: dra i prikkene til venstre for den. En ny del starter med hjelpetekst, for eksempel [Skriv teksten her]. Bytt den ut med deres egen tekst; delen vises ikke før det er gjort. Alle delene i alle utseender: filmlabung.no/kurs/forhandsvisning/alle-delene/. Delene kan også legges til, flyttes og endres rett på siden, i Klipperommet: filmlabung.no/klipperommet/"
     type: block
     list:
       collapsible:
@@ -1327,7 +1327,7 @@ content:
             - { value: course, label: "Kurset" }
   - name: mellom-kursene
     label: "Kurssiden: mellom kursene"
-    description: "Siden filmlabung.no/kurs/ kan vise når det ikke er noe kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/mellom-kursene/. Om alle skal se den, velger du i «Kurssiden: hva vises». Vil du begynne på nytt fra en ferdig side: trykk «Start fra en mal»."
+    description: "Siden filmlabung.no/kurs/ kan vise når det ikke er noe kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/mellom-kursene/. Om alle skal se den, velger du i «Kurssiden: hva vises». Vil du begynne på nytt fra en ferdig side: trykk «Start fra en mal». Du kan også endre siden der du ser den, i Klipperommet: filmlabung.no/klipperommet/"
     type: file
     path: src/data/mellom-kursene.json
     format: json
@@ -1375,7 +1375,7 @@ content:
       - { name: sections, component: delene }
   - name: kurs
     label: "Kurssiden: kurset"
-    description: "Siden for ett kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/kurset/. Om alle skal se den, velger du i «Kurssiden: hva vises». Etter Lagre tar det et par minutter før endringen vises. Vil du begynne fra en ferdig side: trykk «Start fra en mal»."
+    description: "Siden for ett kurs. Du ser den på filmlabung.no/kurs/forhandsvisning/kurset/. Om alle skal se den, velger du i «Kurssiden: hva vises». Etter Lagre tar det et par minutter før endringen vises. Vil du begynne fra en ferdig side: trykk «Start fra en mal». Du kan også endre siden der du ser den, i Klipperommet: filmlabung.no/klipperommet/"
     type: file
     path: src/data/kurs.json
     format: json

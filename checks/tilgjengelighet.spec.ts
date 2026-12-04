@@ -13,8 +13,9 @@ const scan = async (page: import('@playwright/test').Page) => {
   // The course page's parts are drawn only when a visitor scrolls near them (content-visibility in Section.astro, so their fonts wait).
   // The scan doesn't scroll, and on a part not drawn yet it reads black text on black: it would report every part below the screen
   // as weak contrast. So every part is drawn first, as a visitor sees it on reaching it, and the scan waits two frames for that.
-  // Also in a frame: Klipperommet shows the page in one.
+  // Also in a frame: Klipperommet shows the page in one. The catalogue page's folds are opened (Fold.astro), as an editor opens them.
   for (const frame of page.frames()) await frame.evaluate(() => {
+    for (const fold of document.querySelectorAll<HTMLDetailsElement>('details.fold')) fold.open = true;
     for (const part of document.querySelectorAll<HTMLElement>('.s')) part.style.contentVisibility = 'visible';
     return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
@@ -46,8 +47,8 @@ for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
 }
 
 // Klipperommet (README, "Klipperommet"): its own tool layer, the marks it puts on the page in its frame, and its panel, open on a part,
-// on the whole page, on the list of parts, the gallery and a template tried; and the warning about a draft from before the page was
-// last saved. On the test copy as on the Mac, "local" (playwright.config.ts). With "less motion", so nothing on the page waits
+// on the whole page, on the list of parts, the gallery and a template tried; the warning about a draft from before the page was
+// last saved; the page with its marks hidden, and the overview. On the test copy as on the Mac, "local" (playwright.config.ts). With "less motion", so nothing on the page waits
 // half-shown; the page itself is scanned above, as its hidden page.
 const course = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
 course.sections[1].show = 'Skjult';
@@ -82,5 +83,10 @@ for (const [name, size] of Object.entries(sizes)) {
     await page.locator('#panel [data-mal]').first().click();
     await settled();
     expect(await scan(page), 'a template tried').toEqual([]);
+    await page.locator('#merkene').click();
+    expect(await scan(page), 'the marks hidden').toEqual([]);
+    await page.locator('#oversikt').click();
+    await expect(page.locator('#ov iframe')).toHaveCount(1);
+    expect(await scan(page), 'the overview open').toEqual([]);
   });
 }

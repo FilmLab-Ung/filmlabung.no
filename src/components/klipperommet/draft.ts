@@ -9,6 +9,18 @@ export interface Kept { base: string; text: string }
 
 const key = (side: string) => `klipperommet:${side}`;
 
+// Does this browser keep anything? Not in a private window, or with storage blocked: there the draft lasts until the tab is closed,
+// and the line by Lagre says so (room.ts)
+export const keeps = (() => {
+  try {
+    localStorage.setItem(key('prøve'), '');
+    localStorage.removeItem(key('prøve'));
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
 // The draft this browser holds for a page, or null
 export function kept(side: string): Kept | null {
   try {
