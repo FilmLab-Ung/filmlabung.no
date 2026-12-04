@@ -4,12 +4,13 @@ Why the site is built the way it is, newest first: what was decided, why, and, w
 
 ## 2026-12-04: small fixes before Bilge uses Klipperommet
 
-Christopher's go, 2026-12-04 ("execute small fixes"), the list in the notes' "Next". Built by Claude on the branch `sma-fikser`.
+Christopher's go, 2026-12-04 ("execute small fixes"), the list in the notes' "Next". Built by Claude on the branches `sma-fikser` and, for the team's name, `access-navn`.
 
 | Decision | Why |
 |---|---|
 | A Spraytekst's words take a click in the room (`marks.css`), and stay click-through on the site | Found in E8b's sweep: on the site the words let a click through to the part under them, so a button under the paint still works. In the room that sent her click to the part under the words. The check that types in every kind of part sent its clicks straight to the words, so it never met the paint; a new check clicks where the pointer is |
 | The tab of the part under a Spraytekst placed below the paint as far as it reaches, measured by the room (`clearOfPaint`), instead of a fixed 60 px; a hidden part's band there grows to hold its tab | With the words taking clicks, a tab under the paint can't be clicked. K1's "lower" never applied (the spray's script lies between the two parts, so `.sp + .s` matched nothing), and 60 px doesn't clear large, tilted words on a PC. The check clicks every corner of that tab at a phone's width and a PC's, and of the band's |
+| Access's team renamed from `icy-resonance-0cf9` (Cloudflare's own pick) to `filmlabung`: `ACCESS_TEAM` in `wrangler.jsonc`, the team name in Cloudflare's Zero Trust settings (Christopher) | The team name is in the address of the login page Bilge sees. Both must change together: the code checks Access's keys and the token's issuer under the team's name, so while they differ, nobody gets in. Cloudflare frees the old name for anyone; the code then trusts only the new one, and the application's AUD tag, which the rename keeps, still has to match |
 
 ## 2026-12-04: a draft of its own in Klipperommet (module E10)
 

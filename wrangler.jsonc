@@ -34,7 +34,7 @@
   // Klipperommet's door and key (README, "The door and the key"). Not secret: our team at Cloudflare Access, the application's AUD
   // tag, and the GitHub App's Client ID. The secrets beside them (KLIPPEROMMET, REDAKTORER, GITHUB_NOKKEL) are set on Cloudflare.
   "vars": {
-    "ACCESS_TEAM": "icy-resonance-0cf9",
+    "ACCESS_TEAM": "filmlabung",
     "ACCESS_AUD": "799670e2d8d4057d3a06458e80f866ce2d5966ef670d23768959bb34ec7f47c4",
     "GITHUB_APP": "Iv23liKeVjbuSnMc7o5u"
   },
