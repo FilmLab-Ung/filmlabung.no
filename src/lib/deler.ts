@@ -23,6 +23,7 @@
 import om from '../data/om-oss.json' with { type: 'json' };
 import filmer from '../data/filmer.json' with { type: 'json' };
 import { DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, day } from './aktiviteter.ts';
+import type { Page } from './kurs.ts';
 
 // The switches the parts share ("Visning" in the form), with their Norwegian names as the form has them. The first choice is
 // the standard one. Each background has text colours of its own, so words stay readable on it (Section.astro).
@@ -117,7 +118,9 @@ const clean = (s?: string) => typeof s === 'string' ? s.replace(/[[\]]/g, '').tr
 const paragraphs = (s?: string) => clean(s).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
 const longest = (lines: string[]) => Math.max(0, ...lines.flatMap(l => l.split(/\s+/)).map(w => w.length));   // in letters
 const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const list = <T>(items: unknown) => (Array.isArray(items) ? items : []).filter((x): x is T => !!x && typeof x === 'object');
+// The items of a list as the form saved it, each with its place there (index); anything not an item (only a hand edit could) left out
+const list = <T>(items: unknown) => (Array.isArray(items) ? items : [])
+  .flatMap((x, index): (T & { index: number })[] => x && typeof x === 'object' ? [{ ...x as T, index }] : []);
 type Focus = { x: number; y: number };
 
 // As the editing tool stores them: the kind under "_block", "Vis på siden" as the word itself (so the form's folded list can
@@ -146,27 +149,29 @@ export interface StoredPart {
   roles?: StoredRole[]; gear?: StoredGear[];                                  // Hva du får prøve
 }
 
-export interface Photo { image: string; alt: string; focus?: Focus; name: string; subtitle: string; unfinished: boolean }
+// index, on each item of a list: its place in the form's list, from 0, which Klipperommet's room names its fields by (felt, below). A
+// list may leave out items with nothing written, so it can differ from the item's place on the page.
+export interface Photo { image: string; alt: string; focus?: Focus; name: string; subtitle: string; unfinished: boolean; index: number }
 // A day of Program. when: how the day is named, from its date, or "Dag 1" without one.
 export interface Day {
   date: string; when: { wd: string; n: string; month: string; long: string }; title: string; text: string; time: string;
-  plan: { time: string; what: string; mark: 'none' | 'pause' | 'high' }[];
-  scenes: { set: string; what: string; pages: string; roles: string }[]; jobs: { job: string; who: string }[];
-  image: string; unfinished: boolean;
+  plan: { time: string; what: string; mark: 'none' | 'pause' | 'high'; index: number }[];
+  scenes: { set: string; what: string; pages: string; roles: string; index: number }[]; jobs: { job: string; who: string; index: number }[];
+  image: string; unfinished: boolean; index: number;
 }
 // A line of Manus. scene: a scene's number, counted from 1 (only on a scene line). note and mark: Regissørens kopi's pencil.
-export interface Line { type: keyof typeof LINES; text: string; scene: number; note: string; mark: keyof typeof MARKS; unfinished: boolean }
+export interface Line { type: keyof typeof LINES; text: string; scene: number; note: string; mark: keyof typeof MARKS; unfinished: boolean; index: number }
 // A subtitle in Manus's look Undertekster: a line said, the scene's number and a made-up timecode as a film's subtitle file has
-// them, and the photo behind it (its place among the part's photos; -1 with none, black)
-export interface Subtitle { text: string; tc: string; photo: number }
+// them, and the photo behind it (its place among the part's photos; -1 with none, black); index: its line's place in the form's list
+export interface Subtitle { text: string; tc: string; photo: number; index: number }
 // Hva du får prøve: a job (learn: what you learn, one per line in the form) or a piece of gear (count: 0 when not typed)
-export interface Role { name: string; what: string; learn: string[]; unfinished: boolean }
-export interface Gear { name: string; count: number; note: string; unfinished: boolean }
+export interface Role { name: string; what: string; learn: string[]; unfinished: boolean; index: number }
+export interface Gear { name: string; count: number; note: string; unfinished: boolean; index: number }
 export type Film = (typeof filmer)[number];
 // Someone in Hvem leder kurset: from the team on Om oss (member: their portrait and face are used) or a guest with a photo of their own
 export interface Person {
   name: string; first: string; job: string; line: string; member: boolean;
-  image: string; focus?: Focus; face?: { x: number; y: number; d: number }; unfinished: boolean;
+  image: string; focus?: Focus; face?: { x: number; y: number; d: number }; unfinished: boolean; index: number;
 }
 interface Shared {
   n: number;   // its place in the form's list, from 1, as the form numbers it
@@ -188,7 +193,7 @@ export type Part = Shared & (
   | { kind: 'photos'; look: Look<'photos'>; photos: Photo[] }
   | { kind: 'people'; look: Look<'people'>; people: Person[]; text: string; credits: { small: string; big: string } }
   | { kind: 'quote'; look: Look<'quote'>; quote: string; by: string; stars: number }
-  | { kind: 'faq'; items: { question: string; answer: string[]; unfinished: boolean }[] }
+  | { kind: 'faq'; items: { question: string; answer: string[]; unfinished: boolean; index: number }[] }
   | { kind: 'cta'; look: Look<'cta'>; text: string; share: boolean; button: 'a' | 'b' }
   | { kind: 'spray'; look: Look<'spray'>; side: keyof typeof SPRAY.side.choices; tilt: keyof typeof SPRAY.tilt.choices; scale: keyof typeof SPRAY.scale.choices }
   | { kind: 'place'; look: Look<'place'>; paragraphs: string[]; door: { image: string; alt: string; focus?: Focus } }
@@ -255,12 +260,12 @@ export function subtitles(lines: Line[], photos: number): Subtitle[] {
   let scene = 1;   // the scene a line is in: the last scene line above it (1 before the first)
   return lines.flatMap(l => {
     if (l.type === 'scene') scene = l.scene;
-    return !l.unfinished && l.type === (said ? 'dialogue' : 'action') ? [{ text: said ? `– ${l.text}` : `(${l.text})`, scene }] : [];
-  }).map(({ text, scene }, j) => {
+    return !l.unfinished && l.type === (said ? 'dialogue' : 'action') ? [{ text: said ? `– ${l.text}` : `(${l.text})`, scene, index: l.index }] : [];
+  }).map(({ text, scene, index }, j) => {
     const s = 4 + (scene - 1) * 157 + j * 3.4, two = (n: number) => String(Math.floor(n)).padStart(2, '0');
     return {
       text, tc: `SC ${scene} · ${two(s / 3600)}:${two(s / 60 % 60)}:${two(s % 60)}:${two((j * 7 + 12) % 25)}`,
-      photo: photos ? (scenes > 1 ? scene - 1 : Math.floor(j / 2)) % photos : -1,
+      photo: photos ? (scenes > 1 ? scene - 1 : Math.floor(j / 2)) % photos : -1, index,
     };
   });
 }
@@ -297,13 +302,14 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
     } else if (kind === 'programme') {
       const days = list<StoredDay>(raw.days).map((d, j): Day => ({
         date: isDate(d.date) ? d.date! : '', when: when(d.date, j), title: clean(d.title), text: clean(d.text), time: clean(d.time),
-        plan: list<NonNullable<StoredDay['plan']>[number]>(d.plan).map(p => ({ time: clean(p.time), what: clean(p.what), mark: pick(p.mark, ['none', 'pause', 'high'] as const) }))
-          .filter(p => p.time || p.what),
+        plan: list<NonNullable<StoredDay['plan']>[number]>(d.plan)
+          .map(p => ({ time: clean(p.time), what: clean(p.what), mark: pick(p.mark, ['none', 'pause', 'high'] as const), index: p.index })).filter(p => p.time || p.what),
         scenes: list<NonNullable<NonNullable<StoredDay['call']>['scenes']>[number]>(d.call?.scenes)
-          .map(s => ({ set: clean(s.set), what: clean(s.what), pages: clean(s.pages), roles: clean(s.roles) })).filter(s => s.set || s.what),
-        jobs: list<NonNullable<NonNullable<StoredDay['call']>['jobs']>[number]>(d.call?.jobs).map(x => ({ job: clean(x.job), who: clean(x.who) })).filter(x => x.job || x.who),
+          .map(s => ({ set: clean(s.set), what: clean(s.what), pages: clean(s.pages), roles: clean(s.roles), index: s.index })).filter(s => s.set || s.what),
+        jobs: list<NonNullable<NonNullable<StoredDay['call']>['jobs']>[number]>(d.call?.jobs)
+          .map(x => ({ job: clean(x.job), who: clean(x.who), index: x.index })).filter(x => x.job || x.who),
         image: clean(d.timeline?.image),
-        unfinished: [d.title, d.text, d.time, ...(d.plan ?? []).flatMap(p => [p?.time, p?.what])].some(isPlaceholder),
+        unfinished: [d.title, d.text, d.time, ...(d.plan ?? []).flatMap(p => [p?.time, p?.what])].some(isPlaceholder), index: d.index,
       })).filter(d => d.title);
       if (!days.length) return empty('ingen dager');
       days.forEach(d => d.image && images.push(d.image));
@@ -311,7 +317,7 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
     } else if (kind === 'photos') {
       const photos = list<StoredPhoto>(raw.photos).map(p => ({
         image: clean(p.image), alt: clean(p.alt), ...(p.focus ? { focus: p.focus } : {}), name: clean(p.name), subtitle: clean(p.subtitle),
-        unfinished: [p.alt, p.name, p.subtitle].some(isPlaceholder),
+        unfinished: [p.alt, p.name, p.subtitle].some(isPlaceholder), index: p.index,
       }));
       if (!photos.length) return empty('ingen bilder');
       photos.forEach((p, j) => {
@@ -329,7 +335,7 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
         return {
           name: full, first: full.split(' ')[0], job: clean(p.job) || (found?.role.split(' · ').at(-1) ?? ''), line: clean(p.line), member: !!found,
           image: found ? found.photo : image, ...(found ? { face: found.face } : p.guest?.focus ? { focus: p.guest.focus } : {}),
-          unfinished: [p.name, p.job, p.line].some(isPlaceholder),
+          unfinished: [p.name, p.job, p.line].some(isPlaceholder), index: p.index,
         };
       }).filter(p => p.name);
       if (!people.length) return empty('ingen folk');
@@ -344,8 +350,8 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
       const title = { lines, longest: longest(`«${quote}»`.split('\n')) };
       part = { ...shared, title, kind, look: look(kind, raw.look), quote, by: clean(raw.by), stars: Number(pick(raw.review?.stars, ['5', '4', '3'])) };
     } else if (kind === 'faq') {
-      const items = (raw.items ?? []).map(q => ({ question: clean(q?.question), answer: paragraphs(q?.answer), unfinished: isPlaceholder(q?.question) || isPlaceholder(q?.answer) }))
-        .filter(q => q.question);
+      const items = (raw.items ?? []).map((q, index) => ({ question: clean(q?.question), answer: paragraphs(q?.answer),
+        unfinished: isPlaceholder(q?.question) || isPlaceholder(q?.answer), index })).filter(q => q.question);
       if (!items.length) return empty('ingen spørsmål');
       part = { ...shared, kind, items };
     } else if (kind === 'cta') {
@@ -383,7 +389,7 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
       const lines = list<StoredLine>(raw.lines).map((l): Line => {
         const type = pick(l.type, keys(LINES));
         return { type, text: clean(l.text), scene: type === 'scene' ? ++scene : 0, note: clean(l.note), mark: pick(l.mark, keys(MARKS)),
-          unfinished: isPlaceholder(l.text) || isPlaceholder(l.note) };
+          unfinished: isPlaceholder(l.text) || isPlaceholder(l.note), index: l.index };
       }).filter(l => l.text);
       if (!lines.length) return empty('ingen linjer');
       const photos = list<{ image?: string; focus?: Focus }>(raw.subtitles?.photos).map(p => ({ image: clean(p.image), ...(p.focus ? { focus: p.focus } : {}) }))
@@ -394,10 +400,11 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
     } else if (kind === 'crew') {
       const roles = list<StoredRole>(raw.roles).map(r => ({
         name: clean(r.name), what: clean(r.what), learn: clean(r.learn).split('\n').map(x => x.trim()).filter(Boolean),
-        unfinished: [r.name, r.what, r.learn].some(isPlaceholder),
+        unfinished: [r.name, r.what, r.learn].some(isPlaceholder), index: r.index,
       })).filter(r => r.name);
       const gear = list<StoredGear>(raw.gear).map(g => ({
         name: clean(g.name), count: Number.isInteger(g.count) && g.count! > 0 ? g.count! : 0, note: clean(g.note), unfinished: [g.name, g.note].some(isPlaceholder),
+        index: g.index,
       })).filter(g => g.name);
       part = { ...shared, kind, look: look(kind, raw.look), roles, gear, text: clean(raw.text) };
       if ((GEAR_LOOKS as readonly string[]).includes(part.look) ? !gear.length : !roles.length) return empty((GEAR_LOOKS as readonly string[]).includes(part.look) ? 'ingen ting på lista' : 'ingen jobber');
@@ -430,6 +437,36 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
   return { parts, notes, problems, images };
 }
 export type Parts = ReturnType<typeof readParts>;
+
+// Klipperommet, module E8a (README, "Klipperommet"): a click on a word in the room opens the panel at the field it comes from. For
+// that, in the room's drawing, each word on a course page that comes from a field says which, as data-felt: in a part, the field's
+// place in that part ("items.0.question"), to which the room adds the part's number from its mark; a field of the whole page, its
+// place from the top of the content file, after a slash ("/course.price", "/top.poster.presents"). The panel names its fields the
+// same way, from the top (their data-path there: "sections.3.items.0.question"). A part's words never hold its number, so a part
+// moved, or one added above it, is the very same drawing and stays on the page as it is (swap.ts).
+// The usual way for an editor on the page itself (TinaCMS's tinaField, Storyblok's editable attributes). Only in the room: its drawing
+// (src/pages/klipperommet/[side].astro) sets Astro.locals.felt, and on every page made when the site is built these give nothing, so
+// those pages stay byte for byte as they were. The tops get theirs from CoursePage.astro, so they import nothing more.
+// Words the page makes from a field say that field ("5 dager" the first day, "Meld deg på" the sign-up); words of the page's own
+// ("Dag 1", "Gjelder 1 plass") and from other files (a film's own text, the team on Om oss) say nothing, and a click on them opens the
+// part as before. checks/felt.spec.ts holds every kind in every look to it: no word typed in a field is missed, each says the very
+// field it was typed in, and every field said is the form's.
+type Place = (string | number)[];
+// Spread on the element that shows the words: <h2 {...f('title')}>
+export type Felt = (...place: Place) => { 'data-felt'?: string };
+const none: Felt = () => ({});
+// A part's fields, by their place in the part ("items", 0, "question")
+export const delen = (locals: App.Locals): Felt => locals.felt ? (...place) => ({ 'data-felt': place.join('.') }) : none;
+
+// The whole page's fields ("Hele siden"): the top as it is; the course's own under "course" on the course page; between courses at the
+// top of its file, and only those its form has (its place is the studio's, not a field)
+const BETWEEN = ['name', 'lead', 'age', 'price'];
+export const siden = (locals: App.Locals, page: Page): Felt => !locals.felt ? none : (...place) => {
+  const at = place[0] === 'top' ? place : page.kind === 'course' ? ['course', ...place] : BETWEEN.includes(String(place[0])) ? place : null;
+  return at ? { 'data-felt': `/${at.join('.')}` } : {};
+};
+// The field each of a page's facts comes from, in the same order: kurs.ts leaves out the empty ones by the same rule
+export const factFields = (page: Page) => (['price', 'age', 'seats'] as const).filter(k => page[k]);
 
 // What a page shows: on the hidden pages every part, the unfinished ones marked; on the page /kurs/ shows only the finished ones
 export const shownOn = (parts: Part[], preview: boolean) => preview ? parts : parts.filter(p => !p.unfinished);
@@ -464,19 +501,25 @@ export function lyingOn(parts: Part[], i: number) {
 }
 
 // Fakta: the facts the page already knows, in its three looks. Typed once, in the course form (src/lib/kurs.ts); the page
-// between courses knows fewer (no dates, time or seats).
+// between courses knows fewer (no dates, time or seats). Each fact with the field it comes from, for Klipperommet (felt, above): the
+// number of days from the first day, the short dates too.
 export interface PageFacts { name: string; short: string; time: string; place: { name: string }; age: string; price: string; seats: number; days: number }
 export function factsFor(p: PageFacts) {
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   // Store tall: a number and its word. "Gratis" is 0 kroner, as in the preview; a price or age without a number has no place here.
   const price = /^gratis$/i.test(p.price) ? ['0', 'kroner'] : p.price.match(/^(\d[\d .]*?)\s*([^\d\s].*)?$/)?.slice(1, 3).map((s, i) => s ?? ['', 'kroner'][i]);
   const age = p.age.match(/^(\d+(?:\s*[–-]\s*\d+)?)\s*(år)?$/i);
+  const tags: [string | number, Fact][] = [[p.price, 'price'], [p.days && count(p.days, 'dag', 'dager'), 'start'], [p.age, 'age'],
+    [p.seats && count(p.seats, 'plass', 'plasser'), 'seats'], [p.time && `Kl. ${p.time}`, 'time'], [p.place.name, 'place']];
+  const slate: [string, string, Fact][] = [['Kurs', p.name, 'name'], ['Dato', p.short, 'start'], ['Tid', p.time, 'time'], ['Sted', p.place.name, 'place'],
+    ['Alder', p.age, 'age'], ['Plasser', p.seats ? String(p.seats) : '', 'seats'], ['Pris', p.price, 'price']];
+  const numbers: (0 | null | undefined | [string, string, Fact])[] = [p.days && [String(p.days), p.days === 1 ? 'dag' : 'dager', 'start'],
+    p.seats && [String(p.seats), p.seats === 1 ? 'plass' : 'plasser', 'seats'], price && [price[0], price[1], 'price'], age && [age[1].replace(/\s/g, ''), 'år', 'age']];
   return {
-    tags: [p.price, p.days && count(p.days, 'dag', 'dager'), p.age, p.seats && count(p.seats, 'plass', 'plasser'), p.time && `Kl. ${p.time}`, p.place.name]
-      .filter((x): x is string => !!x),
-    slate: ([['Kurs', p.name], ['Dato', p.short], ['Tid', p.time], ['Sted', p.place.name], ['Alder', p.age], ['Plasser', p.seats ? String(p.seats) : ''],
-      ['Pris', p.price]] as const).filter(([, value]) => value),
-    numbers: [p.days && [String(p.days), p.days === 1 ? 'dag' : 'dager'], p.seats && [String(p.seats), p.seats === 1 ? 'plass' : 'plasser'], price,
-      age && [age[1].replace(/\s/g, ''), 'år']].filter((x): x is string[] => Array.isArray(x)) as [string, string][],
+    tags: tags.filter((x): x is [string, Fact] => !!x[0]),
+    slate: slate.filter(([, value]) => value),
+    numbers: numbers.filter((x): x is [string, string, Fact] => !!x),
   };
 }
+// The course form's fields a fact comes from (under "course" in src/data/kurs.json; at the top between courses)
+type Fact = 'name' | 'start' | 'time' | 'place' | 'age' | 'seats' | 'price';

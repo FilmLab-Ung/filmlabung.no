@@ -7,11 +7,11 @@
 import Head from './Head.astro';
 import Passes from './crew/Passes.astro';
 import GearList from './crew/GearList.astro';
-import type { Part } from '../../../lib/deler';
+import { delen, siden, type Part } from '../../../lib/deler';
 import type { Page } from '../../../lib/kurs';
 
 interface Props { part: Extract<Part, { kind: 'crew' }>; page: Page; preview: boolean }
-const { part, page, preview } = Astro.props;
+const { part, page, preview } = Astro.props, f = delen(Astro.locals), s = siden(Astro.locals, page);
 const roles = preview ? part.roles : part.roles.filter(r => !r.unfinished), gear = preview ? part.gear : part.gear.filter(g => !g.unfinished);
 const on = page.name || 'FilmLab Ung';
 // A job's longest word, in letters: it sets how far the name shrinks to fit across its card without breaking
@@ -21,21 +21,21 @@ const letters = (s: string) => Math.max(...s.split(/\s+/).map(w => w.length));  
 {part.look === 'roles' && (
   <ul class="crew">
     {roles.map(r => (
-      <li style={`--n: ${letters(r.name)}`}><span class="cb">Crew · FilmLab Ung</span><b>{r.name}</b>{r.what && <span>{r.what}</span>}{r.unfinished && <span class="wait">Vises ikke ennå</span>}</li>
+      <li style={`--n: ${letters(r.name)}`}><span class="cb">Crew · FilmLab Ung</span><b {...f('roles', r.index, 'name')}>{r.name}</b>{r.what && <span {...f('roles', r.index, 'what')}>{r.what}</span>}{r.unfinished && <span class="wait">Vises ikke ennå</span>}</li>
     ))}
   </ul>
 )}
-{part.look === 'passes' && <Passes {roles} {on} />}
-{part.look === 'list' && <GearList {gear} {on} text={part.text} />}
+{part.look === 'passes' && <Passes {roles} {on} name={s('name')} />}
+{part.look === 'list' && <GearList {gear} {on} text={part.text} name={s('name')} />}
 {part.look === 'tape' && (
   <div class="case">
     <p class="st" aria-hidden="true">FilmLab Ung · Kasse 03</p>
     <ul class="tapes">
       {gear.map(g => (
-        <li>{g.name}{g.count > 0 && <small><span aria-hidden="true">× </span><span class="sr">, </span>{g.count}</small>}{g.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</li>
+        <li {...f('gear', g.index, 'name')}>{g.name}{g.count > 0 && <small {...f('gear', g.index, 'count')}><span aria-hidden="true">× </span><span class="sr">, </span>{g.count}</small>}{g.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</li>
       ))}
     </ul>
-    {part.text && <p class="foot">{part.text}</p>}
+    {part.text && <p class="foot" {...f('text')}>{part.text}</p>}
   </div>
 )}
 

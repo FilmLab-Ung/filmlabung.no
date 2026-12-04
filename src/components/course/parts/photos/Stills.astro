@@ -2,14 +2,14 @@
 // Bilder, look "Stillbilder med tekst": wide stills from a film, each with its line across the bottom like a subtitle; read in
 // order they tell a short story. One across on phones, two on wide screens. From the course page preview (K1).
 import Zoom from './Zoom.astro';
-import type { Photo } from '../../../../lib/deler';
+import { delen, type Photo } from '../../../../lib/deler';
 
 interface Props { photos: Photo[]; bw: boolean }
-const { photos, bw } = Astro.props;
+const { photos, bw } = Astro.props, f = delen(Astro.locals);
 ---
 <ol class="stills">
   {photos.map(photo => (
-    <li><Zoom {photo} {bw} widths={[400, 640, 960, 1280]} sizes="(min-width: 1280px) 581px, (min-width: 900px) 46vw, calc(100vw - 40px)">{photo.subtitle && <span class="sub">{photo.subtitle}</span>}</Zoom></li>
+    <li><Zoom {photo} {bw} widths={[400, 640, 960, 1280]} sizes="(min-width: 1280px) 581px, (min-width: 900px) 46vw, calc(100vw - 40px)">{photo.subtitle && <span class="sub" {...f('photos', photo.index, 'subtitle')}>{photo.subtitle}</span>}</Zoom></li>
   ))}
 </ol>
 

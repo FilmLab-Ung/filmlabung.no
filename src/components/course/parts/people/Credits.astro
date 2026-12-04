@@ -3,16 +3,16 @@
 // editor's own ("Og i hovedrollen: Deg"). It rolls only while it is on the screen, can be stopped (it moves for longer than five
 // seconds: WCAG 2.2.2), and stands still, as a plain list, without scripts and for visitors who ask for less motion. Only
 // position moves (the motion rules). From the course page preview (K1).
-import type { Person } from '../../../../lib/deler';
+import { delen, type Person } from '../../../../lib/deler';
 
 interface Props { people: Person[]; credits: { small: string; big: string } }
-const { people, credits } = Astro.props;
+const { people, credits } = Astro.props, f = delen(Astro.locals);
 const lines = people.length + (credits.big ? 1 : 0);
 ---
 <part-credits class="roll" style={`--dur: ${8 + lines * 3}s`}>
   <div class="track">
-    {people.map(p => <p><small>{p.job}</small><b>{p.name}</b>{p.unfinished && <span class="wait">Vises ikke ennå</span>}</p>)}
-    {credits.big && <p class="end"><small>{credits.small}</small><b>{credits.big}</b></p>}
+    {people.map(p => <p><small {...f('people', p.index, 'job')}>{p.job}</small><b {...f('people', p.index, 'name')}>{p.name}</b>{p.unfinished && <span class="wait">Vises ikke ennå</span>}</p>)}
+    {credits.big && <p class="end"><small {...f('credits', 'small')}>{credits.small}</small><b {...f('credits', 'big')}>{credits.big}</b></p>}
   </div>
   <button class="ctl" type="button" data-roll-pause aria-label="Stopp rulleteksten" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>

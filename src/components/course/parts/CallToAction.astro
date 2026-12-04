@@ -5,12 +5,12 @@
 // a black edge (B). "Send til en venn": on a phone its own share menu, elsewhere it copies the address of the course page; without
 // scripts it isn't shown, since it couldn't work. From the course page preview (K1).
 import Head from './Head.astro';
-import type { Part } from '../../../lib/deler';
+import { delen, siden, type Part } from '../../../lib/deler';
 import type { Page } from '../../../lib/kurs';
 
 interface Props { part: Extract<Part, { kind: 'cta' }>; page: Page }
-const { part, page } = Astro.props, { state, text, href, status } = page.signup;
-const ticket = ([['Dato', page.short], ['Tid', page.time], ['Sted', page.place.name], ['Pris', page.price]] as const).filter(([, value]) => value);
+const { part, page } = Astro.props, { state, text, href, status } = page.signup, f = delen(Astro.locals), s = siden(Astro.locals, page);
+const ticket = ([['Dato', page.short, 'start'], ['Tid', page.time, 'time'], ['Sted', page.place.name, 'place'], ['Pris', page.price, 'price']] as const).filter(([, value]) => value);
 const longest = Math.max(...page.name.split(/\s+/).map(w => w.length));
 ---
 <part-call-to-action class="cta" data-look={part.look} data-button={part.button}>
@@ -20,20 +20,20 @@ const longest = Math.max(...page.name.split(/\s+/).map(w => w.length));
       <div class="tk">
         <div class="tk-main">
           <p class="tk-h">FilmLab Ung · Kurs</p>
-          <p class="tk-title" style={`--n: ${longest}`}>{page.name}</p>
-          {ticket.length > 0 && <dl>{ticket.map(([dt, dd]) => <div><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>}
+          <p class="tk-title" style={`--n: ${longest}`} {...s('name')}>{page.name}</p>
+          {ticket.length > 0 && <dl>{ticket.map(([dt, dd, from]) => <div><dt>{dt}</dt><dd {...s(from)}>{dd}</dd></div>)}</dl>}
           <p class="tk-one">Gjelder 1 plass</p>
         </div>
-        <div class="tk-stub" aria-hidden="true"><span>Nr. <b>{String(page.seats || 1).padStart(3, '0')}</b></span></div>
+        <div class="tk-stub" aria-hidden="true"><span>Nr. <b {...s('seats')}>{String(page.seats || 1).padStart(3, '0')}</b></span></div>
       </div>
     </div>
   )}
-  {part.text && <p class="small">{part.text}</p>}
-  <p class="status" data-state={state}>{status}</p>
+  {part.text && <p class="small" {...f('text')}>{part.text}</p>}
+  <p class="status" data-state={state} {...s('signup')}>{status}</p>
   <div class="acts">
-    <a class="btn" href={href}>{text} <span aria-hidden="true">→</span></a>
+    <a class="btn" href={href} {...s('signup')}>{text} <span aria-hidden="true">→</span></a>
     {part.share && (
-      <button class="share" type="button" data-share={page.name} hidden>
+      <button class="share" type="button" data-share={page.name} hidden {...f('share')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z" /></svg>
         Send til en venn
       </button>

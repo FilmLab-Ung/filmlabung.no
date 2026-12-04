@@ -2,16 +2,16 @@
 // The small label and the headline that open a part. The headline keeps the form's lines, the last one in the colour (--a, set by
 // the background in Section.astro). It is as big as the part's size step allows, and smaller when its longest word would not fit
 // across the screen: --n is that word's length in letters, --cw the heading style's letter width (CoursePage.astro).
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Part }
-const { part } = Astro.props, { lines, longest } = part.title;
+const { part } = Astro.props, { lines, longest } = part.title, f = delen(Astro.locals);
 ---
 {(part.label || lines.length > 0) && (
   <div class="head">
-    {part.label && <p class="lbl">{part.label}</p>}
+    {part.label && <p class="lbl" {...f('label')}>{part.label}</p>}
     {lines.length > 0 && (
-      <h2 class="hl" style={`--n: ${longest}`}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
+      <h2 class="hl" style={`--n: ${longest}`} {...f('title')}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
     )}
   </div>
 )}

@@ -8,10 +8,10 @@
 // readers, which read them all, in order. Without scripts the first photo, and every line under it, as a list.
 import { Image } from 'astro:assets';
 import { file, at } from '../../../../lib/bilder';
-import type { Part } from '../../../../lib/deler';
+import { delen, type Part } from '../../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'script' }> }
-const { part } = Astro.props, { subtitles, photos } = part, first = subtitles[0];
+const { part } = Astro.props, { subtitles, photos } = part, first = subtitles[0], f = delen(Astro.locals);
 ---
 <part-subtitles class="subs" data-count={subtitles.length}>
   <div class="screen">
@@ -22,7 +22,7 @@ const { part } = Astro.props, { subtitles, photos } = part, first = subtitles[0]
       ))}
       {first && <p class="tc" aria-hidden="true">{first.tc}</p>}
     </div>
-    <ol>{subtitles.map((s, i) => <li class:list={{ on: i === 0 }} data-tc={s.tc} data-photo={s.photo}>{s.text}</li>)}</ol>
+    <ol>{subtitles.map((s, i) => <li class:list={{ on: i === 0 }} data-tc={s.tc} data-photo={s.photo} {...f('lines', s.index, 'text')}>{s.text}</li>)}</ol>
   </div>
   {subtitles.length > 1 && (
     <div class="ctls" hidden>

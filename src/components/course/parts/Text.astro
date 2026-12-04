@@ -2,14 +2,14 @@
 // Tekst: a headline and plain text, paragraph by paragraph (a blank line in the form starts a new one, a single line break stays
 // one). "Stor ingress": the first paragraph big, as an intro. From the course page preview (K1).
 import Head from './Head.astro';
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'text' }> }
-const { part } = Astro.props;
+const { part } = Astro.props, f = delen(Astro.locals);
 ---
 <div class="txt" data-look={part.look}>
   <Head {part} />
-  {part.paragraphs.length > 0 && <div class="body">{part.paragraphs.map(p => <p>{p}</p>)}</div>}
+  {part.paragraphs.length > 0 && <div class="body" {...f('text')}>{part.paragraphs.map(p => <p>{p}</p>)}</div>}
 </div>
 
 <style>

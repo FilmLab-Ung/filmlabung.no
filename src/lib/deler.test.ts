@@ -29,7 +29,7 @@ test('the page takes the brackets off what an editor wrote inside them', () => {
   const p = as(only({ _block: 'title', label: '[Del 2]', title: '[Bling bling blaow]' }), 'title');
   assert.deepEqual([p.label, p.title.lines, p.unfinished], ['Del 2', ['Bling bling blaow'], false]);
   const q = as(only({ _block: 'faq', items: [{ question: '[Får vi mat?]', answer: '[Ja, lunsj hver dag.]' }] }), 'faq');
-  assert.deepEqual(q.items, [{ question: 'Får vi mat?', answer: ['Ja, lunsj hver dag.'], unfinished: false }]);
+  assert.deepEqual(q.items, [{ question: 'Får vi mat?', answer: ['Ja, lunsj hver dag.'], unfinished: false, index: 0 }]);
 });
 
 test('every starting text in the forms and the templates is known as one, so none can reach visitors as if written', async () => {
@@ -131,7 +131,7 @@ test('photos: each with its words; a photo with a placeholder waits; the picture
   ], view: { bg: 'photo', bgImage: '/src/assets/bak.jpg' } });
   const p = as(parts[0], 'photos');
   assert.equal(p.look, 'line');
-  assert.deepEqual(p.photos[0], { image: '/src/assets/kurs/1.jpg', alt: 'Bilde 1.', focus: { x: 20, y: 30 }, name: 'Idé', subtitle: '', unfinished: false });
+  assert.deepEqual(p.photos[0], { image: '/src/assets/kurs/1.jpg', alt: 'Bilde 1.', focus: { x: 20, y: 30 }, name: 'Idé', subtitle: '', unfinished: false, index: 0 });
   assert.equal(p.photos[1].unfinished, true);
   assert.deepEqual(notes, ['Del 1, Bilder «Slik ser en uke ut»: 1 av 2 bilder vises ikke før hjelpeteksten er byttet ut.']);
   assert.deepEqual(problems, []);
@@ -158,18 +158,20 @@ const team = [
 test('Fakta: the facts the page already knows, in all three looks', () => {
   const course = { name: 'Vinterkurs 2027', short: '22.–26. feb', time: '10–15', place: { name: 'Kulturkammeret' }, age: '13–20 år', price: 'Gratis', seats: 15, days: 5 };
   const f = factsFor(course);
-  assert.deepEqual(f.tags, ['Gratis', '5 dager', '13–20 år', '15 plasser', 'Kl. 10–15', 'Kulturkammeret']);
-  assert.deepEqual(f.slate, [['Kurs', 'Vinterkurs 2027'], ['Dato', '22.–26. feb'], ['Tid', '10–15'], ['Sted', 'Kulturkammeret'], ['Alder', '13–20 år'],
-    ['Plasser', '15'], ['Pris', 'Gratis']]);
-  assert.deepEqual(f.numbers, [['5', 'dager'], ['15', 'plasser'], ['0', 'kroner'], ['13–20', 'år']]);
+  // Each with the course form's field it comes from, for Klipperommet's room (felt): the days and the dates from the first day
+  assert.deepEqual(f.tags, [['Gratis', 'price'], ['5 dager', 'start'], ['13–20 år', 'age'], ['15 plasser', 'seats'], ['Kl. 10–15', 'time'], ['Kulturkammeret', 'place']]);
+  assert.deepEqual(f.slate, [['Kurs', 'Vinterkurs 2027', 'name'], ['Dato', '22.–26. feb', 'start'], ['Tid', '10–15', 'time'], ['Sted', 'Kulturkammeret', 'place'],
+    ['Alder', '13–20 år', 'age'], ['Plasser', '15', 'seats'], ['Pris', 'Gratis', 'price']]);
+  assert.deepEqual(f.numbers, [['5', 'dager', 'start'], ['15', 'plasser', 'seats'], ['0', 'kroner', 'price'], ['13–20', 'år', 'age']]);
   // The page between courses knows only the price, the age and the place; one of a thing is said so
   const between = factsFor({ ...course, name: 'Neste kurs', short: '', time: '', seats: 0, days: 0 });
-  assert.deepEqual(between.tags, ['Gratis', '13–20 år', 'Kulturkammeret']);
-  assert.deepEqual(between.numbers, [['0', 'kroner'], ['13–20', 'år']]);
-  assert.deepEqual(factsFor({ ...course, seats: 1, days: 1 }).tags.slice(1, 4), ['1 dag', '13–20 år', '1 plass']);
+  const words = (facts: string[][]) => facts.map(f => f.slice(0, -1));   // without the field
+  assert.deepEqual(words(between.tags), [['Gratis'], ['13–20 år'], ['Kulturkammeret']]);
+  assert.deepEqual(words(between.numbers), [['0', 'kroner'], ['13–20', 'år']]);
+  assert.deepEqual(words(factsFor({ ...course, seats: 1, days: 1 }).tags.slice(1, 4)), [['1 dag'], ['13–20 år'], ['1 plass']]);
   // A price with a number keeps its own word; words without a number have no big number
-  assert.deepEqual(factsFor({ ...course, price: '200 kr', age: 'Ungdom', days: 0, seats: 0 }).numbers, [['200', 'kr']]);
-  assert.deepEqual(factsFor({ ...course, price: '50', age: '', days: 0, seats: 0 }).numbers, [['50', 'kroner']]);
+  assert.deepEqual(words(factsFor({ ...course, price: '200 kr', age: 'Ungdom', days: 0, seats: 0 }).numbers), [['200', 'kr']]);
+  assert.deepEqual(words(factsFor({ ...course, price: '50', age: '', days: 0, seats: 0 }).numbers), [['50', 'kroner']]);
   // A Fakta part itself holds only its look and words
   assert.deepEqual(as(only({ _block: 'facts', label: 'Kort fortalt' }), 'facts').look, 'tags');
 });
@@ -188,8 +190,10 @@ test('Program: the days in the form\'s order, named by their dates or "Dag 1"; a
     [{ wd: 'man', n: '22', month: 'feb', long: 'mandag 22. februar' }, 'Idé', false],
     [{ wd: 'Dag', n: '2', month: '', long: '' }, 'Skriv hva som skjer', true],
     [{ wd: 'Dag', n: '4', month: '', long: '' }, 'Premiere', false]]);
-  assert.deepEqual(p.days[0].plan, [{ time: '10.00', what: 'Bli kjent', mark: 'none' }, { time: '12.00', what: 'Lunsj', mark: 'pause' }]);
-  assert.deepEqual([p.days[0].scenes.length, p.days[0].jobs, p.days[2].plan[0].mark, p.note], [1, [{ job: 'Regi', who: 'alle' }], 'none', 'Husk lydløs.']);
+  assert.deepEqual(p.days[0].plan, [{ time: '10.00', what: 'Bli kjent', mark: 'none', index: 0 }, { time: '12.00', what: 'Lunsj', mark: 'pause', index: 1 }]);
+  assert.deepEqual([p.days[0].scenes.length, p.days[0].jobs, p.days[2].plan[0].mark, p.note], [1, [{ job: 'Regi', who: 'alle', index: 0 }], 'none', 'Husk lydløs.']);
+  // Each day keeps its place in the form's list, the day left out counted, for Klipperommet's room (felt)
+  assert.deepEqual(p.days.map(d => d.index), [0, 1, 3]);
   assert.deepEqual(images, ['/src/assets/kurs/1.jpg']);
   assert.deepEqual(notes, ['Del 1, Program «Uka»: 1 av 3 dager vises ikke før hjelpeteksten er byttet ut.']);
   assert.deepEqual(one({ _block: 'programme', title: 'Uka', days: [{ title: '' }] }).notes, ['Del 1, Program «Uka»: ingen dager, vises ikke.']);
@@ -365,7 +369,7 @@ test('what you get to try: jobs for Rollekort and Crewpass, gear for Utstyrslist
   const roles = [{ name: 'Regi', what: 'Du bestemmer.', learn: 'Hvor kameraet står\n\n Å gi beskjed ' }, { name: '', what: 'Ingen jobb.' }];
   const gear = [{ name: 'Kamera', count: 3, note: 'Med minnekort' }, { name: 'Stativ' }, { name: 'Lys', count: -2 }, { name: 'Klapper', count: 1.5 }];
   const p = as(only({ _block: 'crew', title: 'Alle jobbene', roles, gear }), 'crew');
-  assert.deepEqual(p.roles, [{ name: 'Regi', what: 'Du bestemmer.', learn: ['Hvor kameraet står', 'Å gi beskjed'], unfinished: false }]);
+  assert.deepEqual(p.roles, [{ name: 'Regi', what: 'Du bestemmer.', learn: ['Hvor kameraet står', 'Å gi beskjed'], unfinished: false, index: 0 }]);
   assert.deepEqual(p.gear.map(g => [g.name, g.count, g.note]), [['Kamera', 3, 'Med minnekort'], ['Stativ', 0, ''], ['Lys', 0, ''], ['Klapper', 0, '']]);
   assert.equal(p.look, 'roles');
   // a list the look doesn't show neither empties the part nor holds it back

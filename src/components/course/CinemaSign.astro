@@ -6,23 +6,25 @@ import { Image } from 'astro:assets';
 import { file, at } from '../../lib/bilder';
 import SignUp from './SignUp.astro';
 import type { Page } from '../../lib/kurs';
+import type { Felt, factFields } from '../../lib/deler';
 
-interface Props { page: Page }
-const { page } = Astro.props, { top } = page;
+// felt and from: what the words say in Klipperommet's room (src/lib/deler.ts, siden), and the field each of page.facts comes from
+interface Props { page: Page; felt: Felt; from: ReturnType<typeof factFields> }
+const { page, felt: s } = Astro.props, { top } = page, from = [...Astro.props.from, 'place'] as const;
 ---
 <section class="sign" aria-labelledby="h-kurs">
   <Image class="bg" src={file(top.image)} width={640} alt="" style={at(top)} loading="eager" />
   <div class="wrap in">
     <div class="marquee">
-      <p class="head">{top.signHead}</p>
+      <p class="head" {...s('top', 'sign', 'head')}>{top.signHead}</p>
       <div class="panel">
-        <h1 class="name" id="h-kurs" style={`--n: ${page.title.longest}`}>{page.name}</h1>
-        {page.dates && <p class="when"><span>{page.dates}</span>{page.time && <>{'\u00A0· '}<span>kl. {page.time}</span></>}</p>}
-        <p class="facts">{[...page.facts, page.place.name].map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}</p>
+        <h1 class="name" id="h-kurs" style={`--n: ${page.title.longest}`} {...s('name')}>{page.name}</h1>
+        {page.dates && <p class="when"><span {...s('start')}>{page.dates}</span>{page.time && <>{'\u00A0· '}<span {...s('time')}>kl. {page.time}</span></>}</p>}
+        <p class="facts">{[...page.facts, page.place.name].map((fact, i) => <>{i > 0 && '\u00A0· '}<span {...s(from[i])}>{fact}</span></>)}</p>
       </div>
     </div>
-    {page.lead && <p class="lead">{page.lead}</p>}
-    <SignUp {page} />
+    {page.lead && <p class="lead" {...s('lead')}>{page.lead}</p>}
+    <SignUp {page} felt={s} />
   </div>
 </section>
 

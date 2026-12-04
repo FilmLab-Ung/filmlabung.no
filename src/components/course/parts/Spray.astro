@@ -8,17 +8,17 @@
 // A single line lies on both: between a dark part and a light one it gets a thin black outline, which reads on either.
 // It never makes the page wider than the screen: the letters shrink to fit the longest line (--n, in letters), and the sides are cut.
 import SprayDrips from './SprayDrips.astro';
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'spray' }>; over: 'light' | 'dark'; under: 'light' | 'dark'; preview: boolean }
-const { part, over, under, preview } = Astro.props, { lines } = part.title;
+const { part, over, under, preview } = Astro.props, { lines } = part.title, f = delen(Astro.locals);
 const longest = Math.max(...lines.map(l => l.length));
 const Paint = part.look === 'drips' ? SprayDrips : Fragment;   // the drips are drawn around the letters
 ---
 <div class="s sp" data-in={part.view.entrance} data-look={part.look} data-side={part.side} data-tilt={part.tilt} data-scale={part.scale}
   data-over={over} data-under={under} data-mixed={lines.length === 1 && over !== under ? '' : undefined}>
   <part-inngang class="pos wrap">
-    <Paint><p class="spray" style={`--n: ${longest}`}>{lines.map(line => <span>{line}</span>)}</p></Paint>
+    <Paint><p class="spray" style={`--n: ${longest}`} {...f('title')}>{lines.map(line => <span>{line}</span>)}</p></Paint>
     {preview && part.unfinished && <span class="wait">Vises ikke ennå: bytt ut hjelpeteksten</span>}
   </part-inngang>
 </div>

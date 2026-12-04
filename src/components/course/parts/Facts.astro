@@ -3,24 +3,24 @@
 // the age and the place). Three looks from the course page preview (K1): Merkelapper (labels in a row), Filmklapper (a clapperboard
 // with the course on it) and Store tall (big numbers; with no numbers to show, the labels instead).
 import Head from './Head.astro';
-import { factsFor, type Part } from '../../../lib/deler';
+import { factsFor, siden, type Part } from '../../../lib/deler';
 import type { Page } from '../../../lib/kurs';
 
 interface Props { part: Extract<Part, { kind: 'facts' }>; page: Page }
-const { part, page } = Astro.props, facts = factsFor(page);
+const { part, page } = Astro.props, facts = factsFor(page), s = siden(Astro.locals, page);
 const look = part.look === 'numbers' && !facts.numbers.length ? 'tags' : part.look;
 const letters = (s: string) => Math.max(...s.split(/\s+/).map(w => w.length));   // the longest word, which sets how far it shrinks
 ---
 <Head {part} />
-{look === 'tags' && <ul class="tags">{facts.tags.map(tag => <li>{tag}</li>)}</ul>}
+{look === 'tags' && <ul class="tags">{facts.tags.map(([tag, from]) => <li {...s(from)}>{tag}</li>)}</ul>}
 {look === 'slate' && (
   <div class="slate">
     <div class="clap" aria-hidden="true"><i></i></div>
     <div class="clap base" aria-hidden="true"><i></i></div>
-    <dl class="board">{facts.slate.map(([dt, dd]) => <div><dt>{dt}</dt><dd style={`--n: ${letters(dd)}`}>{dd}</dd></div>)}</dl>
+    <dl class="board">{facts.slate.map(([dt, dd, from]) => <div><dt>{dt}</dt><dd style={`--n: ${letters(dd)}`} {...s(from)}>{dd}</dd></div>)}</dl>
   </div>
 )}
-{look === 'numbers' && <ul class="nums">{facts.numbers.map(([big, word]) => <li><b style={`--n: ${big.length}`}>{big}</b> {word}</li>)}</ul>}
+{look === 'numbers' && <ul class="nums">{facts.numbers.map(([big, word, from]) => <li {...s(from)}><b style={`--n: ${big.length}`}>{big}</b> {word}</li>)}</ul>}
 
 <style>
   .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }

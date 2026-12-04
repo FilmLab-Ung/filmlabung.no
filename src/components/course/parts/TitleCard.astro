@@ -4,15 +4,15 @@
 // the page's heading style) and Sprayet (spray letters and the spray paint). "Foto bak" under Bakgrunn puts a photo behind the words
 // (Section.astro). The words are as big as the size step allows, and smaller when the longest word would not fit across the screen
 // (as Head.astro). From the course page preview (K1).
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'title' }> }
-const { part } = Astro.props, { lines, longest } = part.title;
+const { part } = Astro.props, { lines, longest } = part.title, f = delen(Astro.locals);
 ---
 <div class="tk" data-look={part.look}>
-  {part.label && <p class="small">{part.label}</p>}
+  {part.label && <p class="small" {...f('label')}>{part.label}</p>}
   {lines.length > 0 && (
-    <h2 class="hl big" style={`--n: ${longest}`}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
+    <h2 class="hl big" style={`--n: ${longest}`} {...f('title')}>{lines.map((line, i) => <>{i > 0 && ' '}<span class:list={{ o: i === lines.length - 1 }}>{line}</span></>)}</h2>
   )}
 </div>
 

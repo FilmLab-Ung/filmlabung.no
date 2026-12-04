@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readCourse, readBetween, check, joinable, toCourse, asEvent, type StoredCourse, type StoredBetween } from './kurs.ts';
+import { factFields } from './deler.ts';
 
 const home = { name: 'Kulturkammeret', map: 'https://kart.example/kk' };
 const top = { image: '/src/assets/kursside/jente_kamera.jpg', alt: 'Ei jente med kamera.' };
@@ -19,6 +20,10 @@ test('the facts, the dates and the place', () => {
   assert.equal(k({ course: { ...course, end: undefined } }).dates, '22. februar');   // one day
   assert.equal(k({ course: { ...course, end: '2027-03-02' } }).short, '22. feb–2. mar');
   assert.deepEqual(k({ course: { ...course, seats: 1, price: undefined } }).facts, ['13–20 år', '1 plass']);
+  // The field each fact comes from, for Klipperommet's room, in the same order, whichever are left out
+  assert.deepEqual(factFields(c), ['price', 'age', 'seats']);
+  assert.deepEqual(factFields(k({ course: { ...course, seats: 1, price: ' ' } })), ['age', 'seats']);
+  assert.deepEqual(factFields(k({ course: { ...course, seats: 0, age: undefined } })), ['price']);
   assert.match(k({ course: { ...course, place: 'Arendal bibliotek' } }).place.map, /query=Arendal%20bibliotek$/);
 });
 
@@ -44,6 +49,7 @@ test('the page between courses: no dates and no sign-up, a button to be told abo
   assert.deepEqual([p.signup.text, p.signup.href, p.signup.status], ['Gi meg beskjed om neste kurs', '/neste-kurs/', 'Ingen kurs med påmelding akkurat nå']);
   assert.equal(p.top.signHead, 'Kommer snart');   // the sign's standard words; the course's are "Vises nå"
   assert.deepEqual(b({ age: '', price: undefined }).facts, []);
+  assert.deepEqual(factFields(p), ['price', 'age']);
 });
 
 test('elsewhere on the site: a button to the course, and the course in Kalender, only while /kurs/ shows it', () => {

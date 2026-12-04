@@ -5,13 +5,14 @@
 import { akt } from '../../lib/innhold';
 import { DAYS_LONG, hours } from '../../lib/aktiviteter';
 import type { Page } from '../../lib/kurs';
+import type { Felt } from '../../lib/deler';
 
-interface Props { page: Page }
-const { page } = Astro.props, { state, text, href, status } = page.signup;
+interface Props { page: Page; felt: Felt }
+const { page, felt: s } = Astro.props, { state, text, href, status } = page.signup;
 ---
 <div class="signup" data-state={state}>
-  <p class="status">{status}</p>
-  <a class="btn" href={href}>{text} <span aria-hidden="true">→</span></a>
+  <p class="status" {...s('signup')}>{status}</p>
+  <a class="btn" href={href} {...s('signup')}>{text} <span aria-hidden="true">→</span></a>
   {page.kind === 'between' && (
     <a class="lk" href="/#studio">Kom på Åpent studio i mellomtiden: {akt.studio.days.map(d => DAYS_LONG[d]).join(' og ')} kl. {hours(akt)}</a>
   )}

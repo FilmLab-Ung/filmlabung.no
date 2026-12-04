@@ -6,18 +6,18 @@
 import { Image } from 'astro:assets';
 import Head from './Head.astro';
 import { file, at } from '../../../lib/bilder';
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'side' }> }
-const { part } = Astro.props;
+const { part } = Astro.props, f = delen(Astro.locals);
 ---
 <div class="sbs" data-side={part.side}>
   {part.image
     ? <div class="ph"><Image src={file(part.image)} widths={[560, 840, 1120]} sizes="(min-width: 900px) 560px, calc(100vw - 40px)" alt={part.alt} style={at(part)} /></div>
-    : <div class="ph none"><span>Bildet er ikke valgt ennå</span></div>}
+    : <div class="ph none"><span {...f('image')}>Bildet er ikke valgt ennå</span></div>}
   <div class="t">
     <Head {part} />
-    {part.paragraphs.length > 0 && <div class="words">{part.paragraphs.map(p => <p>{p}</p>)}</div>}
+    {part.paragraphs.length > 0 && <div class="words" {...f('text')}>{part.paragraphs.map(p => <p>{p}</p>)}</div>}
   </div>
 </div>
 

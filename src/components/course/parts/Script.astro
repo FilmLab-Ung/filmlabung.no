@@ -8,27 +8,27 @@
 // one change: the pencil notes sit in the page's flow, above their line, so a long one wraps instead of running off the page.
 import Typing from './script/Typing.astro';
 import Subtitles from './script/Subtitles.astro';
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'script' }>; preview: boolean }
-const { part, preview } = Astro.props;
+const { part, preview } = Astro.props, f = delen(Astro.locals);
 const lines = preview ? part.lines : part.lines.filter(l => !l.unfinished), copy = part.look === 'copy';
 // The pencil changes colour from note to note, red then blue, as a director with two pencils
 const blue = (i: number) => lines.slice(0, i).filter(l => l.note).length % 2 === 1;
 const Sheet = part.look === 'typing' ? Typing : Fragment;   // Skrives nå types the page
 ---
-{part.title.lines.length > 0 && <h2 class="lbl">{part.title.lines.join(' ')}</h2>}
+{part.title.lines.length > 0 && <h2 class="lbl" {...f('title')}>{part.title.lines.join(' ')}</h2>}
 {part.look === 'subtitles' ? <Subtitles {part} /> : (
   <Sheet><div class="sheet">
     <p class="pg" aria-hidden="true">1.</p>
-    {copy && part.note && <p class="nt top"><span class="sr">Notat: </span>{part.note}</p>}
+    {copy && part.note && <p class="nt top" {...f('copy', 'note')}><span class="sr">Notat: </span>{part.note}</p>}
     {lines.map((line, i) => (
       <>
-        {copy && line.note && <p class:list={['nt', { blue: blue(i) }]} data-for={line.type}><span class="sr">Notat: </span>{line.note}</p>}
+        {copy && line.note && <p class:list={['nt', { blue: blue(i) }]} data-for={line.type} {...f('lines', line.index, 'note')}><span class="sr">Notat: </span>{line.note}</p>}
         <p class={line.type} data-n={line.scene || undefined}>
-          {copy && line.mark === 'strike' ? <s class="tx">{line.text}</s>
-            : copy && line.mark === 'circle' ? <span class="tx circ">{line.text}</span>
-            : <span class="tx">{line.text}</span>}
+          {copy && line.mark === 'strike' ? <s class="tx" {...f('lines', line.index, 'text')}>{line.text}</s>
+            : copy && line.mark === 'circle' ? <span class="tx circ" {...f('lines', line.index, 'text')}>{line.text}</span>
+            : <span class="tx" {...f('lines', line.index, 'text')}>{line.text}</span>}
           {line.unfinished && <> <span class="wait">Vises ikke ennå</span></>}
         </p>
       </>

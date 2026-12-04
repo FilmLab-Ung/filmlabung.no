@@ -8,16 +8,16 @@ import Head from './Head.astro';
 import Casting from './people/Casting.astro';
 import Cards from './people/Cards.astro';
 import Credits from './people/Credits.astro';
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'people' }>; preview: boolean }
-const { part, preview } = Astro.props;
+const { part, preview } = Astro.props, f = delen(Astro.locals);
 const people = preview ? part.people : part.people.filter(p => !p.unfinished), bw = part.view.photo === 'bw';
 ---
 <Head {part} />
 {part.look === 'casting' ? <Casting {people} {bw} /> : part.look === 'cards' ? <Cards {people} {bw} level={part.title.lines.length ? 3 : 2} />
   : <Credits {people} credits={part.credits} />}
-{part.text && <p class="sum">{part.text}</p>}
+{part.text && <p class="sum" {...f('text')}>{part.text}</p>}
 <p class="omoss"><a class="more" href="/om-oss/#teamet">Mer om teamet på Om oss <span aria-hidden="true">→</span></a></p>
 
 <style>

@@ -3,15 +3,15 @@
 // phones, five on wide screens. From the course page preview (K1). A name shrinks to fit its longest word across the poster (--n,
 // in letters), so a word is never cut in two.
 import Zoom from './Zoom.astro';
-import type { Photo } from '../../../../lib/deler';
+import { delen, type Photo } from '../../../../lib/deler';
 
 interface Props { photos: Photo[]; bw: boolean }
-const { photos, bw } = Astro.props;
+const { photos, bw } = Astro.props, f = delen(Astro.locals);
 const longest = (name: string) => Math.max(...name.split(/\s+/).map(w => w.length));
 ---
 <ul class="wall">
   {photos.map(photo => (
-    <li><Zoom {photo} {bw} widths={[240, 400, 640]} sizes="(min-width: 1280px) 220px, (min-width: 900px) 17vw, 45vw">{photo.name && <span class="pt" style={`--n: ${longest(photo.name)}`}>{photo.name}</span>}</Zoom></li>
+    <li><Zoom {photo} {bw} widths={[240, 400, 640]} sizes="(min-width: 1280px) 220px, (min-width: 900px) 17vw, 45vw">{photo.name && <span class="pt" style={`--n: ${longest(photo.name)}`} {...f('photos', photo.index, 'name')}>{photo.name}</span>}</Zoom></li>
   ))}
 </ul>
 

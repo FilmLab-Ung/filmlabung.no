@@ -80,7 +80,7 @@ const names = (fold: typeof folds[number]) => kinds(fold).map(k => KINDS[k].name
             : part.kind === 'place' ? <Place {part} {page} />
             : part.kind === 'title' ? <TitleCard {part} />
             : part.kind === 'ticker' ? <Ticker {part} />
-            : part.kind === 'countdown' ? <Countdown {part} {preview} />
+            : part.kind === 'countdown' ? <Countdown {part} {page} {preview} />
             : part.kind === 'side' ? <SideBySide {part} />
             : part.kind === 'script' ? <Script {part} {preview} />
             : part.kind === 'crew' ? <Crew {part} {page} {preview} />

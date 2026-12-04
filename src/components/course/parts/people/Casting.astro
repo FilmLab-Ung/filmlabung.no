@@ -3,17 +3,17 @@
 // written in marker on the white edge (the handwriting font loads only where this look is used: deler.ts, fonts). Two across on
 // phones, four on wide screens. From the course page preview (K1, version 3).
 import Portrait from './Portrait.astro';
-import type { Person } from '../../../../lib/deler';
+import { delen, type Person } from '../../../../lib/deler';
 
 interface Props { people: Person[]; bw: boolean }
-const { people, bw } = Astro.props;
+const { people, bw } = Astro.props, f = delen(Astro.locals);
 ---
 <ul class="pola">
   {people.map(p => (
     <li>
       <figure class="pol">
         <Portrait person={p} shape={1} size={.34} y={.54} phone={40} wide={260} {bw} empty="Bilde kommer" />
-        <figcaption><b>{p.first}</b>{p.job && <span>{p.job}</span>}</figcaption>
+        <figcaption><b {...f('people', p.index, 'name')}>{p.first}</b>{p.job && <span {...f('people', p.index, 'job')}>{p.job}</span>}</figcaption>
         {p.unfinished && <span class="wait">Vises ikke ennå</span>}
       </figure>
     </li>

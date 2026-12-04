@@ -3,7 +3,8 @@
 // on it lets nobody in without Access's token (worker/index.ts). The usual test copy has it off, as on Cloudflare; a second copy of
 // the same built site has it as on the Mac ("local"), a third switched on, behind a door made up for the checks (playwright.config.ts).
 // The promises checked here: a draft drawn on request looks exactly as its hidden page under /kurs/forhandsvisning/ does once saved,
-// photos aside (the editor shows them as their original files; the built pages make them smaller); and the door and the switch
+// photos aside (the editor shows them as their original files; the built pages make them smaller), and the fields its words say
+// (checks/felt.spec.ts); and the door and the switch
 // refuse what they should. Who Access lets in, and what a save must pass: src/lib/tilgang.test.ts and lagring.test.ts.
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -26,8 +27,10 @@ const draw = (side: string, draft: string | Buffer) => fetch(`${ON}/klipperommet
 // on request ("/klipperommet/bilde?href=%2F_astro%2Fplakat_0521.V5pUf5d4.jpg&w=800&…")
 const ORIGINAL = /\/klipperommet\/bilde\?href=%2F_astro%2F([^"&\s,]+?\.[\w-]{8})\.\w+(?:&amp;[^"\s,]*)?/g;
 const photosAside = (html: string) => html.replace(ORIGINAL, 'foto:$1').replace(/\/_astro\/([^"/\s,]+?\.[\w-]{8})_[\w-]+\.\w+/g, 'foto:$1');
-// The page's own address, and how its styles are packed (the built pages share files; the page drawn on request has one of its own)
+// The page's own address, how its styles are packed (the built pages share files; the page drawn on request has one of its own), and
+// the field each word says it comes from, which only the room's drawing says (module E8a; src/lib/deler.ts, felt)
 const head = (html: string) => html
+  .replace(/ data-felt="[^"]*"/g, '')
   .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, '$1=""')
   .replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css">|<style>[^<]*<\/style>/g, '');
 
@@ -80,7 +83,7 @@ for (const { side, draft, hidden } of PAGES) test(`${side}: a draft drawn on req
   expect(drawn.status).toBe(200);
   const html = await drawn.text(), built = readFileSync(`${dist}${hidden}index.html`, 'utf8');
 
-  // The same page, word for word, with photos, its own address and the packing of its styles aside
+  // The same page, word for word, with photos, its own address, the packing of its styles and the words' fields aside
   expect(head(photosAside(html))).toBe(head(photosAside(built)));
 
   // The styles, checked in the browser instead: every element looks the same, at phone and PC width. Scripts, photos and films are

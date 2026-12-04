@@ -5,18 +5,20 @@
 // The numbers come from the visitor's own clock, so the page needs no new build as days pass: without scripts it shows only the
 // moment in words, and once the moment has passed it shows that too. The leader counts for four seconds, once, and not for
 // visitors who ask for less motion; its hand turns (rotation only, the motion rules) where the preview painted a growing wedge.
-import type { Part } from '../../../lib/deler';
+import { delen, siden, type Part } from '../../../lib/deler';
+import type { Page } from '../../../lib/kurs';
 
-interface Props { part: Extract<Part, { kind: 'countdown' }>; preview: boolean }
-const { part, preview } = Astro.props, { target } = part;
+interface Props { part: Extract<Part, { kind: 'countdown' }>; page: Page; preview: boolean }
+const { part, page, preview } = Astro.props, { target } = part, f = delen(Astro.locals);
+const date = siden(Astro.locals, page)(({ start: 'start', deadline: 'deadline', premiere: 'end' } as const)[part.to]);
 const label = part.title.lines.join(' ') || target?.label;
 ---
 <part-countdown class="ned" data-look={part.look} data-at={target?.at}>
-  {label && <h2 class="lbl">{label}</h2>}
+  {label && <h2 class="lbl" {...f(part.title.lines.length ? 'title' : 'to')}>{label}</h2>}
   {part.look === 'numbers'
-    ? <p class="cd" data-left hidden><span><b data-d></b><span data-du>dager</span></span><span><b data-h></b><span data-hu>timer</span></span><span><b data-m></b>min</span></p>
-    : <div class="leader" data-left hidden><i class="hand" aria-hidden="true"></i><b data-d></b><small data-du>dager igjen</small></div>}
-  {target ? <p class="date">{target.date}</p> : preview && <p class="date">Ingen dato ennå</p>}
+    ? <p class="cd" data-left hidden {...date}><span><b data-d></b><span data-du>dager</span></span><span><b data-h></b><span data-hu>timer</span></span><span><b data-m></b>min</span></p>
+    : <div class="leader" data-left hidden {...date}><i class="hand" aria-hidden="true"></i><b data-d></b><small data-du>dager igjen</small></div>}
+  {target ? <p class="date" {...date}>{target.date}</p> : preview && <p class="date" {...date}>Ingen dato ennå</p>}
 </part-countdown>
 
 <script>

@@ -6,19 +6,19 @@ import { Picture } from 'astro:assets';
 import Head from './Head.astro';
 import DoorVideo from './place/DoorVideo.astro';
 import { file, at } from '../../../lib/bilder';
-import type { Part } from '../../../lib/deler';
+import { delen, siden, type Part } from '../../../lib/deler';
 import type { Page } from '../../../lib/kurs';
 
 interface Props { part: Extract<Part, { kind: 'place' }>; page: Page }
-const { part, page } = Astro.props, { place } = page, { door } = part;
+const { part, page } = Astro.props, { place } = page, { door } = part, f = delen(Astro.locals), s = siden(Astro.locals, page);
 const beside = part.look === 'video' || (part.look === 'door' && !!door.image);
 ---
 <div class:list={['place', { two: beside }]}>
   <div class="t">
     <Head {part} />
-    <p class="adr"><b>{place.name}</b><br />
-      <a class="lk" href={place.map} target="_blank" rel="noopener" aria-label={`${place.address || place.name}. Åpne i kart`}>{place.address || 'Åpne i kart'}</a></p>
-    {part.paragraphs.length > 0 && <div class="words">{part.paragraphs.map(p => <p>{p}</p>)}</div>}
+    <p class="adr"><b {...s('place')}>{place.name}</b><br />
+      <a class="lk" href={place.map} target="_blank" rel="noopener" {...s('place')} aria-label={`${place.address || place.name}. Åpne i kart`}>{place.address || 'Åpne i kart'}</a></p>
+    {part.paragraphs.length > 0 && <div class="words" {...f('text')}>{part.paragraphs.map(p => <p>{p}</p>)}</div>}
   </div>
   {part.look === 'video' && <DoorVideo />}
   {part.look === 'door' && door.image && (

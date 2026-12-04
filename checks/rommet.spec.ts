@@ -1187,10 +1187,14 @@ test('a click on a part opens its fields, marks shown or hidden, the page stayin
   await question.click();
   await expect(inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) details`).first()).toHaveAttribute('open', '');
   await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
-  // A link in another part: nowhere to go in the room, so the part opens
+  // A link in another part, the sign-up button: nowhere to go in the room; its words come from the sign-up, so the whole page's
+  // fields open at «Påmelding» (module E8a)
   await inFrame.locator(`.course > .s:has(> .km-merke[data-n="${cta}"]) a[href]`).first().click();
-  await expect(page.locator('#panel-title')).toContainText(`${cta} ·`);
+  await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+  await expect(field(page, ['course', 'signup']).first()).toBeVisible();
   expect(await f.evaluate(() => location.href), 'the page in the frame is still the room\'s').toBe(page.url());
+  await inFrame.locator(`.course > .s:has(> .km-merke[data-n="${cta}"])`).click({ position: { x: 5, y: 5 } });
+  await expect(page.locator('#panel-title')).toContainText(`${cta} ·`);
   // The top: the whole page's fields, at "Toppen", lit
   await inFrame.locator('.course > :is(.poster, .sign, .top)').click({ position: { x: 30, y: 200 } });
   await expect(page.locator('#panel-title')).toHaveText('Hele siden');
@@ -1201,4 +1205,59 @@ test('a click on a part opens its fields, marks shown or hidden, the page stayin
   await headline.click();
   await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
   await expect(inFrame.locator('.km-valgt')).toBeVisible();
+});
+
+// Module E8a: each word on the page from a field says which in the room's drawing (src/lib/deler.ts, felt; checks/felt.spec.ts holds
+// every kind in every look to it), and a click on it opens the panel there
+test('a word clicked opens the panel at the field it comes from, its part\'s or the whole page\'s, the page where it was; on a computer the cursor goes into it', async ({ page }) => {
+  await open(page);
+  const f = await frame(page), inFrame = page.frameLocator('#siden'), at = () => f.evaluate(() => scrollY);
+  const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1, facts = parts(KURS).findIndex(p => p._block === 'facts') + 1;
+  // A word, as the drawing says its field: in a part, its place there; of the whole page, its place from the top after a slash
+  const word = (path: Path) => path[0] === 'sections'
+    ? inFrame.locator(`.course > .s:has(> .km-merke[data-n="${Number(path[1]) + 1}"]) [data-felt="${path.slice(2).join('.')}"]`)
+    : inFrame.locator(`[data-felt="/${path.join('.')}"]`);
+  // The field has the keyboard, the cursor at the end of what is in it, and is lit
+  const landed = async (path: Path) => {
+    await expect(field(page, path)).toBeFocused();
+    expect(await field(page, path).evaluate(el => (el as HTMLInputElement).selectionStart === (el as HTMLInputElement).value.length)).toBe(true);
+    await expect(page.locator(`#panel .fld:has([data-path="${path.join('.')}"])`)).toHaveClass(/km-blink/);
+  };
+  // A question: its part's fields, its item opened; on the page the question opens too, as it does, and the page stays where it is
+  const question = ['sections', faq - 1, 'items', 1, 'question'];
+  await word(question).scrollIntoViewIfNeeded();
+  const before = await at();
+  await word(question).click();
+  await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
+  await expect(page.locator('#panel details.item').nth(1)).toHaveAttribute('open', '');
+  await landed(question);
+  await expect(inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) details:has([data-felt="items.1.question"])`)).toHaveAttribute('open', '');
+  expect(await at()).toBe(before);
+  // What she types there is on the page after the pause, as from any field
+  await page.keyboard.type(' Ja?');
+  await expect(word(question)).toContainText('Ja?');
+  // The part's headline, while it is open: the panel stays, at the field
+  await word(['sections', faq - 1, 'title']).click();
+  await landed(['sections', faq - 1, 'title']);
+  // A fact on the top and in Fakta: typed in the course form, so the whole page's fields open
+  await inFrame.locator('.course > .poster [data-felt="/course.price"]').click();
+  await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+  await landed(['course', 'price']);
+  await inFrame.locator(`.course > .s:has(> .km-merke[data-n="${facts}"]) [data-felt="/course.age"]`).click();
+  await landed(['course', 'age']);
+  // The course's name, on the top
+  await word(['course', 'name']).first().click();
+  await landed(['course', 'name']);
+});
+
+test.describe(() => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test('on a phone, a word tapped shows its field, lit, and the keyboard stays down so the page can still be seen', async ({ page }) => {
+    await open(page);
+    const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1, question = ['sections', faq - 1, 'items', 0, 'question'];
+    await page.frameLocator('#siden').locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) [data-felt="items.0.question"]`).tap();
+    await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
+    await expect(page.locator(`#panel .fld:has([data-path="${question.join('.')}"])`)).toHaveClass(/km-blink/);
+    await expect(field(page, question)).not.toBeFocused();
+  });
 });

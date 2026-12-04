@@ -23,6 +23,8 @@ if (side !== 'kurset' && side !== 'mellom-kursene' && side !== 'alle-delene') re
 if (Astro.request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
 const draft = await Astro.request.json().catch(() => null);
 if (typeof draft !== 'object' || draft === null || Array.isArray(draft)) return new Response(null, { status: 400 });
+// Each word from a field says which, for the room (src/lib/deler.ts, felt): only in this drawing
+Astro.locals.felt = true;
 const page = side === 'kurset' ? readCourse(draft, show === 'course') : side === 'mellom-kursene' ? readBetween(draft, show === 'between') : null;
 
 // A part's fingerprint: everything Parts.astro draws it from (the part, with its number in the form's list, which two kinds use in

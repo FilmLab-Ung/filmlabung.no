@@ -4,25 +4,27 @@
 import Frame from './Frame.astro';
 import SignUp from './SignUp.astro';
 import type { Page } from '../../lib/kurs';
+import type { Felt, factFields } from '../../lib/deler';
 
-interface Props { page: Page }
-const { page } = Astro.props, { top, title } = page;
+// felt and from: what the words say in Klipperommet's room (src/lib/deler.ts, siden), and the field each of page.facts comes from
+interface Props { page: Page; felt: Felt; from: ReturnType<typeof factFields> }
+const { page, felt: s, from } = Astro.props, { top, title } = page;
 ---
 <Frame image={top.image} alt={top.alt} focus={top.focus} flyer={top.look === 'flyer'}>
-  {top.label && <p class="lbl">{top.label}</p>}
-  <h1 class="hl" id="h-kurs" style={`--n: ${title.longest}`}>{title.first && <span>{title.first}</span>} <span class="o">{title.last}</span></h1>
-  {page.lead && <p class="lead">{page.lead}</p>}
+  {top.label && <p class="lbl" {...s('top', 'frame', 'label')}>{top.label}</p>}
+  <h1 class="hl" id="h-kurs" style={`--n: ${title.longest}`} {...s('name')}>{title.first && <span>{title.first}</span>} <span class="o">{title.last}</span></h1>
+  {page.lead && <p class="lead" {...s('lead')}>{page.lead}</p>}
   <ul class="facts">
-    {page.facts.map((fact, i) => <li class:list={{ a: i === 0 }}>{fact}</li>)}
-    {page.short && <li>{page.short}{page.time && ` · ${page.time}`}</li>}
+    {page.facts.map((fact, i) => <li class:list={{ a: i === 0 }} {...s(from[i])}>{fact}</li>)}
+    {page.short && <li {...s('start')}>{page.short}{page.time && ` · ${page.time}`}</li>}
     <li class="place">
-      <a href={page.place.map} target="_blank" rel="noopener" aria-label={`${page.place.name}. Åpne i kart`}>
+      <a href={page.place.map} target="_blank" rel="noopener" {...s('place')} aria-label={`${page.place.name}. Åpne i kart`}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
         {page.place.name}
       </a>
     </li>
   </ul>
-  <SignUp {page} />
+  <SignUp {page} felt={s} />
 </Frame>
 
 <style>

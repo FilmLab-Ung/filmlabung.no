@@ -2,17 +2,17 @@
 // Bilder, look "Tørkesnor": the photos as prints pegged on a line in the darkroom's red light, each with its number and short name,
 // like Hjem's Kurs section (Prints.astro). Two across on phones, five on wide screens. From the course page preview (K1).
 import Zoom from './Zoom.astro';
-import type { Photo } from '../../../../lib/deler';
+import { delen, type Photo } from '../../../../lib/deler';
 
 interface Props { photos: Photo[]; bw: boolean }
-const { photos, bw } = Astro.props;
+const { photos, bw } = Astro.props, f = delen(Astro.locals);
 ---
 <ol class="prints">
   {photos.map((photo, i) => (
     <li>
       <div class="print">
         <Zoom {photo} {bw} widths={[240, 400, 640]} sizes="(min-width: 1280px) 220px, (min-width: 900px) 17vw, 45vw" />
-        <p><small>{String(i + 1).padStart(2, '0')}</small>{photo.name && ` ${photo.name}`}</p>
+        <p {...f('photos', photo.index, 'name')}><small>{String(i + 1).padStart(2, '0')}</small>{photo.name && ` ${photo.name}`}</p>
       </div>
     </li>
   ))}

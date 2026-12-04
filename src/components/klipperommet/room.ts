@@ -8,7 +8,8 @@
 // GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live.
 // Photos are picked from the site's own, or uploaded, and a photo's focus point set by tapping it (module E6, photos.ts).
 // Module E7a: the overview of the whole page, which is also the last look before Publiser; the marks hidden to see the page as visitors
-// will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind.
+// will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind. Module E8a: a click on a word on the page
+// opens the panel at the field it comes from (toField).
 import { breaks, choices, type Field, type Path } from '../../lib/regler';
 import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
@@ -186,10 +187,13 @@ function tab(part: HTMLElement, n: number | undefined) {
 // A click anywhere else on a part opens its fields too, marks shown or hidden, and a click on the top of the page the whole page's,
 // at "Toppen" (Christopher, 2026-12-04): the page where it is, nothing scrolled. A part's own buttons and fields do their own thing
 // (a question opened, a card turned, the ticker paused), as does a click that ends a selection of words. Not on a template tried.
+// A click on a word from a field opens the panel at that field (module E8a, toField below), and the part's own button or link, if the
+// word is on one, still does its own thing too.
 const OWN = 'button, summary, input, select, textarea, label, video, audio, [role="button"]';
 function clicked(e: MouseEvent) {
   const target = e.target as Element, tab = target.closest<HTMLElement>('.km-merke');
   if (tab) return open === Number(tab.dataset.n) ? close() : show(Number(tab.dataset.n));
+  const selected = !!frameDoc().getSelection()?.toString(), word = !showsTried && !selected && toField(target.closest<HTMLElement>('[data-felt]'));
   if (e.defaultPrevented) return;
   const link = target.closest('a[href]');
   if (link) {
@@ -197,7 +201,7 @@ function clicked(e: MouseEvent) {
     const href = link.getAttribute('href')!;
     if (href.startsWith('#')) return frameDoc().getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
   }
-  if (showsTried || target.closest(OWN) || frameDoc().getSelection()?.toString()) return;
+  if (word || showsTried || target.closest(OWN) || selected) return;
   const part = target.closest<HTMLElement>('.course > :is(.s, .km-skjult)');
   const n = Number(part?.querySelector<HTMLElement>(':scope > .km-merke')?.dataset.n);
   if (n) return open === n ? undefined : show(n, true, false);
@@ -205,6 +209,24 @@ function clicked(e: MouseEvent) {
     if (open !== 'page') show('page');
     reveal('top');
   }
+}
+// A word clicked on the page (module E8a): each word from a field says which in the room's drawing (data-felt; src/lib/deler.ts, felt).
+// In a part, its place there ("items.0.question"), after which comes the part's number from its mark; a field of the whole page, its
+// place from the top, after a slash ("/course.price"): as the panel names them, "sections.3.items.0.question" and "course.price". Its
+// panel opens, the page staying where it is, and the field is shown as Angre shows one (reveal): scrolled to, the item it is in
+// opened, lit. On a computer the cursor goes into it, at the end, ready to type; a phone keeps its keyboard down, as it would cover the
+// page she just tapped. False: no word from a field.
+function toField(word: HTMLElement | null) {
+  const felt = word?.dataset.felt, n = Number(word?.closest('.course > .s')?.querySelector<HTMLElement>(':scope > .km-merke')?.dataset.n);
+  if (!felt || !felt.startsWith('/') && !n) return false;
+  const view = felt.startsWith('/') ? 'page' : n, field = view === 'page' ? felt.slice(1) : `sections.${n - 1}.${felt}`;
+  if (open !== view) show(view, false, false);
+  reveal(field);
+  if (!matchMedia('(pointer: fine)').matches) return true;
+  const control = panel.querySelector<HTMLElement>(`[data-path="${field}"]:is(:checked, :not([type="radio"])), [data-velg="${field}"]`);
+  control?.focus({ preventScroll: true });
+  if (control instanceof HTMLTextAreaElement || control instanceof HTMLInputElement && control.type === 'text') control.setSelectionRange(control.value.length, control.value.length);
+  return true;
 }
 
 // The keys, in the room and in the frame: Esc closes the panel. Cmd+Z (Ctrl+Z) is Angre and Cmd+Shift+Z (Ctrl+Y) Gjør om, except in

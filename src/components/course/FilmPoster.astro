@@ -7,29 +7,31 @@ import { Picture } from 'astro:assets';
 import { file, at } from '../../lib/bilder';
 import SignUp from './SignUp.astro';
 import type { Page } from '../../lib/kurs';
+import type { Felt, factFields } from '../../lib/deler';
 
-interface Props { page: Page }
-const { page } = Astro.props, { top, title } = page;
+// felt and from: what the words say in Klipperommet's room (src/lib/deler.ts, siden), and the field each of page.facts comes from
+interface Props { page: Page; felt: Felt; from: ReturnType<typeof factFields> }
+const { page, felt: s, from } = Astro.props, { top, title } = page;
 ---
 <section class="poster" aria-labelledby="h-kurs">
   <Picture class="bg" src={file(top.image)} formats={['avif', 'webp']} widths={[480, 800, 1080, 1440, 1920]} sizes="100vw"
     loading="eager" fetchpriority="high" alt={top.alt} style={at(top)} />
   <div class="wrap in">
     <div>
-      {top.presents && <p class="pre">{top.presents}</p>}
-      {page.lead && <p class="tag">{page.lead}</p>}
+      {top.presents && <p class="pre" {...s('top', 'poster', 'presents')}>{top.presents}</p>}
+      {page.lead && <p class="tag" {...s('lead')}>{page.lead}</p>}
     </div>
     <div class="bottom">
-      <h1 class="hl title" id="h-kurs" style={`--n: ${title.longest}`}>{title.first && <span>{title.first}</span>} <span class="o">{title.last}</span></h1>
+      <h1 class="hl title" id="h-kurs" style={`--n: ${title.longest}`} {...s('name')}>{title.first && <span>{title.first}</span>} <span class="o">{title.last}</span></h1>
       {top.credits.length > 0 && (
-        <p class="credits">{top.credits.map(({ job, name }, i) => <>{i > 0 && ' · '}<small>{job}</small> <b>{name}</b></>)}</p>
+        <p class="credits">{top.credits.map(({ job, name }, i) => <>{i > 0 && ' · '}<small {...s('top', 'poster', 'credits', i, 'job')}>{job}</small> <b {...s('top', 'poster', 'credits', i, 'name')}>{name}</b></>)}</p>
       )}
-      {top.premiere && <p class="premiere">{top.premiere}</p>}
+      {top.premiere && <p class="premiere" {...s('top', 'poster', 'premiere')}>{top.premiere}</p>}
       <p class="facts">
-        {page.facts.length > 0 && <>{page.facts.map((fact, i) => <>{i > 0 && '\u00A0· '}<span>{fact}</span></>)}<br></>}
-        {page.dates && <><span>{page.dates}</span>{page.time && <>{'\u00A0· '}<span>kl. {page.time}</span></>}{'\u00A0· '}</>}<a href={page.place.map} target="_blank" rel="noopener">{page.place.name}</a>
+        {page.facts.length > 0 && <>{page.facts.map((fact, i) => <>{i > 0 && '\u00A0· '}<span {...s(from[i])}>{fact}</span></>)}<br></>}
+        {page.dates && <><span {...s('start')}>{page.dates}</span>{page.time && <>{'\u00A0· '}<span {...s('time')}>kl. {page.time}</span></>}{'\u00A0· '}</>}<a href={page.place.map} target="_blank" rel="noopener" {...s('place')}>{page.place.name}</a>
       </p>
-      <SignUp {page} />
+      <SignUp {page} felt={s} />
     </div>
   </div>
 </section>

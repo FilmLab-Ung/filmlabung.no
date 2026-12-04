@@ -1,19 +1,19 @@
 ---
 // Program, look "Liste": the days one under the other, each with its date (or "Dag 1"), its name, the hours and a line about it.
 // From the course page preview (K1). level: the days' heading level, one under the part's headline.
-import type { Day } from '../../../../lib/deler';
+import { delen, type Day } from '../../../../lib/deler';
 
 interface Props { days: Day[]; level: 2 | 3 }
-const { days, level } = Astro.props, H = `h${level}` as const;
+const { days, level } = Astro.props, f = delen(Astro.locals), H = `h${level}` as const;
 ---
 <ol class="days">
   {days.map(d => (
     <li>
-      <p class="when">{d.date ? <time datetime={d.date}>{d.when.wd}<b>{d.when.n}</b>{d.when.month}</time> : <span>{d.when.wd}<b>{d.when.n}</b></span>}</p>
+      <p class="when" {...f('days', d.index, 'date')}>{d.date ? <time datetime={d.date}>{d.when.wd}<b>{d.when.n}</b>{d.when.month}</time> : <span>{d.when.wd}<b>{d.when.n}</b></span>}</p>
       <div>
-        <H class="name">{d.title}</H>
-        {d.time && <p class="kl">Kl. {d.time}</p>}
-        {d.text && <p>{d.text}</p>}
+        <H class="name" {...f('days', d.index, 'title')}>{d.title}</H>
+        {d.time && <p class="kl" {...f('days', d.index, 'time')}>Kl. {d.time}</p>}
+        {d.text && <p {...f('days', d.index, 'text')}>{d.text}</p>}
         {d.unfinished && <span class="wait">Vises ikke ennå</span>}
       </div>
     </li>

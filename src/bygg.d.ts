@@ -5,3 +5,6 @@ interface ImportMetaEnv { readonly BYGG: string }
 declare module 'cloudflare:workers' {
   export const env: { KLIPPEROMMET?: string; ACCESS_TEAM?: string; ACCESS_AUD?: string; REDAKTORER?: string; GITHUB_APP?: string; GITHUB_NOKKEL?: string };
 }
+// What a page drawn on request tells the parts it draws: felt, that it is Klipperommet's drawing, whose words say their field
+// (src/lib/deler.ts, felt). Unset on every page made when the site is built.
+declare namespace App { interface Locals { felt?: boolean } }

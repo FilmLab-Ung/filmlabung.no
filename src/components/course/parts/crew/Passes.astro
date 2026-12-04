@@ -4,13 +4,15 @@
 // "pressed" when turned). Without scripts, or for visitors who ask for less motion, nothing turns: the back stands under the front,
 // so everything can be read. The turn is drawn with the back hidden while it faces away, and, since WebKit (Safari) ignores that
 // when it draws the pass in 3D, each face also turns invisible at the half-way point, where it is edge-on (seen 2026-12-02).
-import type { Role } from '../../../../lib/deler';
+import { delen, type Role, type Felt } from '../../../../lib/deler';
 
 // The job's longest word, in letters: it sets how far the job's name shrinks to fit across the pass without breaking
 const letters = (s: string) => Math.max(...s.split(/\s+/).map(w => w.length));
 
-interface Props { roles: Role[]; on: string }
-const { roles, on } = Astro.props;
+// name: the field the course's name on the passes says it comes from (Klipperommet; src/lib/deler.ts, felt). The button that turns a pass
+// lies over all of it, so a click on a pass in the room opens its job.
+interface Props { roles: Role[]; on: string; name: ReturnType<Felt> }
+const { roles, on, name } = Astro.props, f = delen(Astro.locals);
 ---
 <part-passes><ul class="passes">
   {roles.map(r => (
@@ -18,18 +20,18 @@ const { roles, on } = Astro.props;
       <div class="pass">
         <div class="in">
           <div class="f" aria-hidden="true">
-            <span class="top">FilmLab Ung · {on}</span><span class="crewband">Crew</span><b class="role">{r.name}</b>
+            <span class="top" {...name}>FilmLab Ung · {on}</span><span class="crewband">Crew</span><b class="role" {...f('roles', r.index, 'name')}>{r.name}</b>
             <span class="acc">Adgang: hele settet</span><span class="code"></span><span class="turn">Trykk for å snu ↻</span>
           </div>
           <div class="b">
-            <b class="role">{r.name}</b>
-            {r.what && <span>{r.what}</span>}
-            {r.learn.length > 0 && <><span class="pl">Du lærer</span><ul>{r.learn.map(x => <li>{x}</li>)}</ul></>}
+            <b class="role" {...f('roles', r.index, 'name')}>{r.name}</b>
+            {r.what && <span {...f('roles', r.index, 'what')}>{r.what}</span>}
+            {r.learn.length > 0 && <><span class="pl">Du lærer</span><ul {...f('roles', r.index, 'learn')}>{r.learn.map(x => <li>{x}</li>)}</ul></>}
             {r.unfinished && <span class="wait">Vises ikke ennå</span>}
             <span class="turn" aria-hidden="true">Trykk for å snu tilbake ↻</span>
           </div>
         </div>
-        <button class="flip" type="button" aria-pressed="false" hidden><span class="sr">Snu passet: {r.name}</span></button>
+        <button class="flip" type="button" aria-pressed="false" hidden {...f('roles', r.index, 'name')}><span class="sr">Snu passet: {r.name}</span></button>
       </div>
     </li>
   ))}

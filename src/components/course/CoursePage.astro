@@ -13,7 +13,7 @@ import FrameTop from './FrameTop.astro';
 import Parts from './parts/Parts.astro';
 import SprayFilter from './SprayFilter.astro';
 import { file } from '../../lib/bilder';
-import { fonts, shownOn, sprayed } from '../../lib/deler';
+import { fonts, shownOn, sprayed, siden, factFields } from '../../lib/deler';
 import type { Page } from '../../lib/kurs';
 
 // strip: the words on the strip at the hidden address; kept: the parts Klipperommet's room already has, left out (parts/Parts.astro)
@@ -37,6 +37,8 @@ const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${pa
 const heading = { block: undefined, spray: '--spray', type: '--type' }[page.headings];
 const parts = shownOn(page.sections.parts, !!strip);
 const extra = new Set([...(heading ? [heading] : []), ...fonts(parts)]);
+// What the top's words say in Klipperommet's room (deler.ts, siden), handed to it: an import in the tops would reorder the page's stylesheets
+const felt = siden(Astro.locals, page), from = factFields(page);
 ---
 <Base title={page.kind === 'course' ? page.name : 'Kurs'} {description} {share} noindex={!!strip}>
   <Fragment slot="head">
@@ -50,7 +52,7 @@ const extra = new Set([...(heading ? [heading] : []), ...fonts(parts)]);
         <ul>{page.sections.notes.map(note => <li>{note}</li>)}</ul>
       </section>
     )}
-    {top.look === 'poster' ? <FilmPoster {page} /> : top.look === 'sign' ? <CinemaSign {page} /> : <FrameTop {page} />}
+    {top.look === 'poster' ? <FilmPoster {page} {felt} {from} /> : top.look === 'sign' ? <CinemaSign {page} {felt} {from} /> : <FrameTop {page} {felt} {from} />}
     <Parts parts={page.sections.parts} {page} preview={!!strip} {kept} />
   </div>
   {(page.headings === 'spray' || sprayed(parts)) && <SprayFilter />}

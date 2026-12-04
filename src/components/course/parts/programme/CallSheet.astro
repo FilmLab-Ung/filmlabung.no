@@ -5,11 +5,11 @@
 // Without scripts every day is shown, one under the other, and the buttons are not. From the course page preview (K1, version 2).
 // id: unique on the page; level: the heading level of each day, one under the part's headline.
 import site from '../../../../data/site.json';
-import type { Day } from '../../../../lib/deler';
+import { delen, siden, type Day } from '../../../../lib/deler';
 import type { Page } from '../../../../lib/kurs';
 
 interface Props { days: Day[]; page: Page; note: string; id: string; level: 2 | 3 }
-const { days, page, note, id, level } = Astro.props, H = `h${level}` as const, H2 = `h${level + 1}` as 'h3' | 'h4';
+const { days, page, note, id, level } = Astro.props, f = delen(Astro.locals), s = siden(Astro.locals, page), H = `h${level}` as const, H2 = `h${level + 1}` as 'h3' | 'h4';
 const shoots = days.some(d => d.scenes.length > 0);
 let sc = 0;
 const scenes = days.map(d => d.scenes.map(s => ({ ...s, no: ++sc })));
@@ -17,12 +17,13 @@ const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
 ---
 <part-call-sheet class="call">
   {days.map((d, i) => {
-    const info = ([['Sted', place], ['Tid', d.time || page.time], ['Telefon', site.phone], ['E-post', site.email]] as const).filter(([, v]) => v);
+    const info = ([['Sted', place, s('place')], ['Tid', d.time || page.time, d.time ? f('days', d.index, 'time') : s('time')], ['Telefon', site.phone, {}],
+      ['E-post', site.email, {}]] as const).filter(([, v]) => v);
     return (
       <div class="cs-day" id={`${id}-${i + 1}`}>
         <div class="cs-top">
-          <p class="cs-title">Dagsplan <b>{page.name}</b>Produksjon: FilmLab Ung</p>
-          {d.plan[0]?.time && <p class="cs-call">Oppmøte<b>{d.plan[0].time}</b></p>}
+          <p class="cs-title">Dagsplan <b {...s('name')}>{page.name}</b>Produksjon: FilmLab Ung</p>
+          {d.plan[0]?.time && <p class="cs-call">Oppmøte<b {...f('days', d.index, 'plan', d.plan[0].index, 'time')}>{d.plan[0].time}</b></p>}
         </div>
         <div class="cs-days">
           {days.length > 1 && (
@@ -30,13 +31,13 @@ const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
               {days.map((x, j) => <button type="button" data-go={j} aria-pressed={String(i === j)} aria-label={`Dag ${j + 1}${x.when.long && `, ${x.when.long}`}`}>{j + 1}</button>)}
             </div>
           )}
-          <H class="of">Dag {i + 1} av {days.length}{d.when.long && ` · ${d.when.long}`}: {d.title}</H>
-          {d.text && <p class="cs-text">{d.text}</p>}
+          <H class="of" {...f('days', d.index, 'title')}>Dag {i + 1} av {days.length}{d.when.long && ` · ${d.when.long}`}: {d.title}</H>
+          {d.text && <p class="cs-text" {...f('days', d.index, 'text')}>{d.text}</p>}
         </div>
-        <dl class="cs-info">{info.map(([dt, dd]) => <div><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>
+        <dl class="cs-info">{info.map(([dt, dd, from]) => <div><dt>{dt}</dt><dd {...from}>{dd}</dd></div>)}</dl>
         {d.plan.length > 0 && (
           <div class="cs-sec"><H2>Dagen</H2>
-            <table class="cs-t"><tbody>{d.plan.map(p => <tr class={p.mark}><td class="tm">{p.time}</td><td>{p.what}</td></tr>)}</tbody></table>
+            <table class="cs-t"><tbody>{d.plan.map(p => <tr class={p.mark}><td class="tm" {...f('days', d.index, 'plan', p.index, 'time')}>{p.time}</td><td {...f('days', d.index, 'plan', p.index, 'what')}>{p.what}</td></tr>)}</tbody></table>
           </div>
         )}
         {shoots && (
@@ -45,14 +46,14 @@ const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
               <div class="cs-scroll" tabindex="0" aria-label={`Scener dag ${i + 1}`}>
                 <table class="cs-t">
                   <thead><tr><th scope="col">Sc.</th><th scope="col">Sett</th><th scope="col">Sider</th><th scope="col">Roller</th></tr></thead>
-                  <tbody>{scenes[i].map(s => <tr><td class="tm">{s.no}</td><td><b>{s.set}</b>{s.what && <small>{s.what}</small>}</td><td class="pg">{s.pages}</td><td>{s.roles}</td></tr>)}</tbody>
+                  <tbody>{scenes[i].map(c => { const at = ['days', d.index, 'call', 'scenes', c.index]; return <tr><td class="tm">{c.no}</td><td><b {...f(...at, 'set')}>{c.set}</b>{c.what && <small {...f(...at, 'what')}>{c.what}</small>}</td><td class="pg" {...f(...at, 'pages')}>{c.pages}</td><td {...f(...at, 'roles')}>{c.roles}</td></tr>; })}</tbody>
                 </table>
               </div>
             ) : <p>Ingen opptak i dag.</p>}
           </div>
         )}
-        {d.jobs.length > 0 && <div class="cs-sec"><H2>Hvem gjør hva</H2><dl class="cs-jobs">{d.jobs.map(j => <div><dt>{j.job}</dt><dd>{j.who}</dd></div>)}</dl></div>}
-        {note && <p class="cs-note">{note}</p>}
+        {d.jobs.length > 0 && <div class="cs-sec"><H2>Hvem gjør hva</H2><dl class="cs-jobs">{d.jobs.map(j => <div><dt {...f('days', d.index, 'call', 'jobs', j.index, 'job')}>{j.job}</dt><dd {...f('days', d.index, 'call', 'jobs', j.index, 'who')}>{j.who}</dd></div>)}</dl></div>}
+        {note && <p class="cs-note" {...f('call', 'note')}>{note}</p>}
         {d.unfinished && <span class="wait">Vises ikke ennå</span>}
       </div>
     );

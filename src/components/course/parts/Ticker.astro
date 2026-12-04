@@ -5,14 +5,14 @@
 // still, wrapped. It can be stopped (it moves for longer than five seconds: WCAG 2.2.2). Only position moves (the motion rules).
 // The script repeats the words until one round is wider than the screen, so the band never runs empty, and sets the time for a
 // round from its width, so every band moves at the same speed. The repeats are hidden from screen readers: they read the words once.
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'ticker' }> }
-const { part } = Astro.props;
+const { part } = Astro.props, f = delen(Astro.locals);
 ---
 <part-ticker class="tick" data-scale={part.scale}>
   <div class="window">
-    <div class="track"><ul>{part.words.map(word => <li>{word}</li>)}</ul></div>
+    <div class="track"><ul {...f('title')}>{part.words.map(word => <li>{word}</li>)}</ul></div>
   </div>
   <button class="ctl" type="button" data-tick-pause aria-label="Stopp båndet" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>

@@ -3,18 +3,18 @@
 // keyboard and with screen readers. A question still waiting for its answer (a placeholder, src/lib/deler.ts) is left out, question
 // and answer both; on the hidden pages it is shown, marked. From the course page preview (K1).
 import Head from './Head.astro';
-import type { Part } from '../../../lib/deler';
+import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'faq' }>; preview: boolean }
-const { part, preview } = Astro.props;
+const { part, preview } = Astro.props, f = delen(Astro.locals);
 const items = preview ? part.items : part.items.filter(q => !q.unfinished);
 ---
 <Head {part} />
 <div class="qa">
   {items.map(q => (
     <details>
-      <summary><span>{q.question}{q.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</span></summary>
-      <div class="ans">{q.answer.map(p => <p>{p}</p>)}</div>
+      <summary><span {...f('items', q.index, 'question')}>{q.question}{q.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</span></summary>
+      <div class="ans" {...f('items', q.index, 'answer')}>{q.answer.map(p => <p>{p}</p>)}</div>
     </details>
   ))}
 </div>

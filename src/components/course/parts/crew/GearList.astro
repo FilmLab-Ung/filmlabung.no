@@ -2,27 +2,28 @@
 // Hva du får prøve, look "Utstyrsliste": the gear as a checklist on a clipboard, typed, signed off in pen by the course leader.
 // When it is scrolled to, the boxes tick themselves one by one; only the script does this, and not for visitors who ask for less
 // motion: otherwise they are ticked from the start. A table, so screen readers read each thing with its number.
-import type { Gear } from '../../../../lib/deler';
+import { delen, type Gear, type Felt } from '../../../../lib/deler';
 
-interface Props { gear: Gear[]; on: string; text: string }
-const { gear, on, text } = Astro.props;
+// name: the field the course's name on the list says it comes from (Klipperommet; src/lib/deler.ts, felt)
+interface Props { gear: Gear[]; on: string; text: string; name: ReturnType<Felt> }
+const { gear, on, text, name } = Astro.props, f = delen(Astro.locals);
 ---
 <part-gear-list class="board">
   <div class="paper">
     <table>
-      <caption>Utstyrsliste · {on}</caption>
+      <caption {...name}>Utstyrsliste · {on}</caption>
       <thead><tr><th scope="col"><span class="sr">Sjekket</span></th><th scope="col">Utstyr</th><th scope="col" class="q">Antall</th></tr></thead>
       <tbody>
         {gear.map((g, i) => (
           <tr>
             <td class="ck"><span class="box" style={`--i: ${i}`}><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 15l6 7L25 3" /></svg></span></td>
-            <td>{g.name}{g.note && <small>{g.note}</small>}{g.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</td>
-            <td class="q">{g.count || ''}</td>
+            <td {...f('gear', g.index, 'name')}>{g.name}{g.note && <small {...f('gear', g.index, 'note')}>{g.note}</small>}{g.unfinished && <> <span class="wait">Vises ikke ennå</span></>}</td>
+            <td class="q" {...f('gear', g.index, 'count')}>{g.count || ''}</td>
           </tr>
         ))}
       </tbody>
     </table>
-    {text && <p class="gf">{text}</p>}
+    {text && <p class="gf" {...f('text')}>{text}</p>}
     <p class="sign">Sjekket av: <b>veileder</b></p>
   </div>
 </part-gear-list>

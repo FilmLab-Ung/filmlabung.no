@@ -6,11 +6,11 @@
 // (K1, version 2). level: the heading level of each day, one under the part's headline.
 import { Image } from 'astro:assets';
 import { file } from '../../../../lib/bilder';
-import type { Day } from '../../../../lib/deler';
+import { delen, siden, type Day } from '../../../../lib/deler';
 import type { Page } from '../../../../lib/kurs';
 
 interface Props { days: Day[]; page: Page; level: 2 | 3 }
-const { days, page, level } = Astro.props, H = `h${level}` as const;
+const { days, page, level } = Astro.props, f = delen(Astro.locals), s = siden(Astro.locals, page), H = `h${level}` as const;
 // The week number of the first day with a date, as Norwegian calendars count them (ISO 8601)
 const first = days.find(d => d.date)?.date;
 const week = first && (() => {
@@ -24,18 +24,18 @@ const wave = (seed: number) => {
   const r = () => (x = (x * 9301 + 49297) % 233280) / 233280;
   return Array.from({ length: 30 }, (_, i) => { const h = 2 + r() * 16; return `<rect x="${i * 2}" y="${(10 - h / 2).toFixed(1)}" width="1.2" height="${h.toFixed(1)}"/>`; }).join('');
 };
-const high = (d: Day) => d.plan.find(p => p.mark === 'high')?.what;
+const high = (d: Day) => d.plan.find(p => p.mark === 'high');
 ---
 <part-timeline class="tl" style={`--days: ${days.length}`}>
-  <div class="tl-bar"><span><b>{page.name}</b>{week && ` · uke ${week}`}</span><span class="tc" aria-hidden="true">01:00:00:00</span></div>
+  <div class="tl-bar"><span><b {...s('name')}>{page.name}</b>{week && ` · uke ${week}`}</span><span class="tc" aria-hidden="true">01:00:00:00</span></div>
   <div class="tl-rows">
-    <div class="tl-ruler" aria-hidden="true"><span></span>{days.map(d => <span>{d.when.wd} {d.when.n}{high(d) && <em>{high(d)}</em>}</span>)}</div>
+    <div class="tl-ruler" aria-hidden="true"><span></span>{days.map(d => { const h = high(d); return <span {...f('days', d.index, 'date')}>{d.when.wd} {d.when.n}{h && <em {...f('days', d.index, 'plan', h.index, 'what')}>{h.what}</em>}</span>; })}</div>
     <div class="tl-row">
       <span class="tl-lab" aria-hidden="true">V1</span>
       {days.map((d, i) => (
         <button class="tl-clip" type="button" data-go={i} aria-pressed={String(i === 0)}>
           {d.image && <Image src={file(d.image)} widths={[160, 320]} sizes="(min-width: 900px) 220px, 18vw" alt="" />}
-          <span>{d.title}</span>
+          <span {...f('days', d.index, 'title')}>{d.title}</span>
         </button>
       ))}
     </div>
@@ -46,10 +46,10 @@ const high = (d: Day) => d.plan.find(p => p.mark === 'high')?.what;
 <div class="tl-info" aria-live="polite">
   {days.map((d, i) => (
     <div class="tl-day">
-      <p class="lbl">{[d.when.long || `Dag ${i + 1}`, d.time && `kl. ${d.time}`].filter(Boolean).join(' · ')}</p>
-      <H class="name">{d.title}</H>
-      {d.text && <p>{d.text}</p>}
-      {d.plan.length > 0 && <ul>{d.plan.map(p => <li>{p.time && <b>{p.time}</b>} {p.what}</li>)}</ul>}
+      <p class="lbl" {...f('days', d.index, 'date')}>{[d.when.long || `Dag ${i + 1}`, d.time && `kl. ${d.time}`].filter(Boolean).join(' · ')}</p>
+      <H class="name" {...f('days', d.index, 'title')}>{d.title}</H>
+      {d.text && <p {...f('days', d.index, 'text')}>{d.text}</p>}
+      {d.plan.length > 0 && <ul>{d.plan.map(p => <li {...f('days', d.index, 'plan', p.index, 'what')}>{p.time && <b {...f('days', d.index, 'plan', p.index, 'time')}>{p.time}</b>} {p.what}</li>)}</ul>}
       {d.unfinished && <span class="wait">Vises ikke ennå</span>}
     </div>
   ))}
