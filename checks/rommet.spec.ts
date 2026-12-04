@@ -1209,7 +1209,7 @@ test('a click on a part opens its fields, marks shown or hidden, the page stayin
 
 // Module E8a: each word on the page from a field says which in the room's drawing (src/lib/deler.ts, felt; checks/felt.spec.ts holds
 // every kind in every look to it), and a click on it opens the panel there
-test('a word clicked opens the panel at the field it comes from, its part\'s or the whole page\'s, the page where it was; on a computer the cursor goes into it', async ({ page }) => {
+test('a word clicked opens the panel at the field it comes from, its part\'s or the whole page\'s, the page where it was; where the page shows it otherwise than typed, the cursor goes into the panel\'s field', async ({ page }) => {
   await open(page);
   const f = await frame(page), inFrame = page.frameLocator('#siden'), at = () => f.evaluate(() => scrollY);
   const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1, facts = parts(KURS).findIndex(p => p._block === 'facts') + 1;
@@ -1217,37 +1217,158 @@ test('a word clicked opens the panel at the field it comes from, its part\'s or 
   const word = (path: Path) => path[0] === 'sections'
     ? inFrame.locator(`.course > .s:has(> .km-merke[data-n="${Number(path[1]) + 1}"]) [data-felt="${path.slice(2).join('.')}"]`)
     : inFrame.locator(`[data-felt="/${path.join('.')}"]`);
-  // The field has the keyboard, the cursor at the end of what is in it, and is lit
-  const landed = async (path: Path) => {
-    await expect(field(page, path)).toBeFocused();
-    expect(await field(page, path).evaluate(el => (el as HTMLInputElement).selectionStart === (el as HTMLInputElement).value.length)).toBe(true);
-    await expect(page.locator(`#panel .fld:has([data-path="${path.join('.')}"])`)).toHaveClass(/km-blink/);
-  };
-  // A question: its part's fields, its item opened; on the page the question opens too, as it does, and the page stays where it is
+  const lit = (path: Path) => expect(page.locator(`#panel .fld:has([data-path="${path.join('.')}"])`)).toHaveClass(/km-blink/);
+  // A question: its part's fields, its item opened, the field lit; on the page the question opens too, as it does, and the page
+  // stays where it is. (Its words are then typed on the page: the next test.)
   const question = ['sections', faq - 1, 'items', 1, 'question'];
   await word(question).scrollIntoViewIfNeeded();
   const before = await at();
   await word(question).click();
   await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
   await expect(page.locator('#panel details.item').nth(1)).toHaveAttribute('open', '');
-  await landed(question);
+  await lit(question);
   await expect(inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) details:has([data-felt="items.1.question"])`)).toHaveAttribute('open', '');
   expect(await at()).toBe(before);
-  // What she types there is on the page after the pause, as from any field
-  await page.keyboard.type(' Ja?');
-  await expect(word(question)).toContainText('Ja?');
   // The part's headline, while it is open: the panel stays, at the field
   await word(['sections', faq - 1, 'title']).click();
-  await landed(['sections', faq - 1, 'title']);
+  await lit(['sections', faq - 1, 'title']);
   // A fact on the top and in Fakta: typed in the course form, so the whole page's fields open
   await inFrame.locator('.course > .poster [data-felt="/course.price"]').click();
   await expect(page.locator('#panel-title')).toHaveText('Hele siden');
-  await landed(['course', 'price']);
+  await lit(['course', 'price']);
   await inFrame.locator(`.course > .s:has(> .km-merke[data-n="${facts}"]) [data-felt="/course.age"]`).click();
-  await landed(['course', 'age']);
-  // The course's name, on the top
-  await word(['course', 'name']).first().click();
-  await landed(['course', 'name']);
+  await lit(['course', 'age']);
+  // Words the page makes from a field ("15 plasser", the days of the course): the cursor goes into the panel's field
+  await inFrame.locator('.course > .poster [data-felt="/course.seats"]').click();
+  await lit(['course', 'seats']);
+  await expect(field(page, ['course', 'seats'])).toBeFocused();
+  await inFrame.locator('.course > .poster [data-felt="/course.start"]').first().click();
+  await expect(field(page, ['course', 'start'])).toBeFocused();
+  await expect(inFrame.locator('[contenteditable]'), 'none of them typed on the page').toHaveCount(0);
+});
+
+// Module E8b: typing straight on the page, on a computer
+test('words typed in a field are typed straight on the page: the cursor where she clicked, the panel following; nothing drawn until she leaves them, then the page as the site shows it; Angre takes it back in one step', async ({ page }) => {
+  const sent = posted(page);
+  await open(page);
+  const inFrame = page.frameLocator('#siden'), faq = parts(KURS).findIndex(p => p._block === 'faq') + 1;
+  const part = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"])`), title = part.locator('[data-felt="title"]');
+  const path = ['sections', faq - 1, 'title'], was = parts(KURS)[faq - 1].title!;   // "Lurer du\npå noe?"
+  // At the end of its first line: the cursor there, the words hers to type in, the field lit in the panel, the tag naming it
+  const first = title.locator('span').first();
+  await first.scrollIntoViewIfNeeded();
+  const box = (await first.boundingBox())!;
+  await first.click({ position: { x: box.width - 2, y: box.height / 2 } });
+  await expect(title).toHaveAttribute('contenteditable', /^(plaintext-only|true)$/);
+  await expect(title).toBeFocused();
+  await expect(page.locator(`#panel .fld:has([data-path="${path.join('.')}"])`)).toHaveClass(/km-blink/);
+  await expect(field(page, path), 'the panel\'s field keeps the keyboard away').not.toBeFocused();
+  await expect(inFrame.locator('body > .km-navn')).toHaveText('Overskrift');
+  const drawn = sent.length;
+  await page.keyboard.type(', kanskje');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Spør');
+  await expect(field(page, path)).toHaveValue(was.replace('\n', ', kanskje\nSpør\n'));
+  await page.waitForTimeout(900);   // past the pause, twice
+  expect(sent.length, 'nothing drawn while she types on the page').toBe(drawn);
+  // Esc leaves the words, and the panel stays: the page drawn once, the headline in its lines as the site shows them
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#panel')).toBeVisible();
+  await settled(page);
+  expect(sent.length).toBe(drawn + 1);
+  expect(parts(sent.at(-1)!)[faq - 1].title).toBe(was.replace('\n', ', kanskje\nSpør\n'));
+  await expect(part.locator('[data-felt="title"] > span')).toHaveText(['Lurer du, kanskje', 'Spør', 'på noe?']);
+  await expect(inFrame.locator('[contenteditable]')).toHaveCount(0);
+  await expect(inFrame.locator('body > .km-navn')).toHaveCount(0);
+  // Angre: all of her typing there at once, and the field shown
+  await page.locator('#angre').click();
+  await expect(field(page, path)).toHaveValue(was);
+  await settled(page);
+  await expect(part.locator('[data-felt="title"] > span')).toHaveText(was.split('\n'));
+});
+
+test('typed on the page: a question stays open; a field of one line stays one line, Enter leaving it and pasted lines joined; in a text Enter starts a paragraph and Shift+Enter a line; starting words go at the first letter; what the form refuses is said in the tag', async ({ page }) => {
+  await open(page);
+  const inFrame = page.frameLocator('#siden'), faq = parts(KURS).findIndex(p => p._block === 'faq') + 1;
+  const part = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"])`), details = part.locator('details').first();
+  const item = JSON.parse(KURS).sections[faq - 1].items[0], at = ['sections', faq - 1, 'items', 0];
+  // A question: a click on its words opens it, as it does, with the cursor where she clicked; a click in them again, and a space
+  // typed (Chrome takes it for a click on the question), leave it open
+  const question = part.locator('[data-felt="items.0.question"]');
+  await question.scrollIntoViewIfNeeded();
+  await question.click({ position: { x: 1, y: 8 } });
+  await expect(details).toHaveAttribute('open', '');
+  await expect(question).toBeFocused();
+  await question.click({ position: { x: 1, y: 8 } });
+  await page.keyboard.type('Nå: ');
+  await expect(details).toHaveAttribute('open', '');
+  // One line: Enter leaves the words, and is no line break. Drawn anew, the question is still open, her words in it.
+  await page.keyboard.press('Enter');
+  await expect(question).not.toBeFocused();
+  await expect(field(page, [...at, 'question'])).toHaveValue(`Nå: ${item.question}`);
+  await settled(page);
+  await expect(details).toHaveAttribute('open', '');
+  await expect(question).toContainText(`Nå: ${item.question}`);
+  // The answer, still the starting words: chosen whole, so her first letter replaces them. Enter: a new paragraph, as on the page it
+  // is one (in the form, an empty line); Shift+Enter: a new line in it. Drawn so once she leaves the words (here by a click in the panel).
+  expect(item.answer).toMatch(/^\[.*\]$/);
+  const answer = part.locator('[data-felt="items.0.answer"]');
+  await answer.click();
+  await page.keyboard.type('Ja.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Ta med matpakke.');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('Og drikke.');
+  await expect(field(page, [...at, 'answer'])).toHaveValue('Ja.\n\nTa med matpakke.\nOg drikke.');
+  await page.locator('#panel-title').click();
+  await settled(page);
+  await expect(part.locator('[data-felt="items.0.answer"] p')).toHaveText(['Ja.', 'Ta med matpakke. Og drikke.']);
+  // The course's name, on the top: one line of at most 22 letters, required. The tag says so as she types, as the panel does.
+  const name = inFrame.locator('.course > .poster [data-felt="/course.name"]'), tag = inFrame.locator('body > .km-navn');
+  await inFrame.locator('body').evaluate(() => scrollTo(0, 0));
+  await name.click();
+  await expect(tag).toHaveText('Hele siden · Kursets navn');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+  await expect(tag).toContainText('Må fylles ut.');
+  await expect(page.locator('#panel [data-msg="course.name"]')).toHaveText('Må fylles ut.');
+  // Lines pasted are joined into one
+  await name.evaluate(el => {
+    const lines = new DataTransfer();
+    lines.setData('text/plain', 'Sommerkurs\n2027 for\r\nalle som vil');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: lines, bubbles: true, cancelable: true }));
+  });
+  await expect(field(page, ['course', 'name'])).toHaveValue('Sommerkurs 2027 for alle som vil');
+  await expect(tag).toContainText('Høyst 22 tegn (nå 32)');
+  await page.keyboard.press('Escape');
+  await expect(tag).toHaveCount(0);
+});
+
+test('a drawing back while she types on the page waits until she leaves the words: her letters and her cursor stay', async ({ page }) => {
+  await open(page);
+  // Every drawing answered a second and a half late
+  await page.route(u => u.href.startsWith(ROOM), async route => {
+    if (route.request().method() === 'POST') await new Promise(done => setTimeout(done, 1500));
+    await route.continue();
+  });
+  const inFrame = page.frameLocator('#siden'), faq = parts(KURS).findIndex(p => p._block === 'faq') + 1;
+  const title = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) [data-felt="title"]`);
+  // A change in the panel, and before it is drawn, typing on the page
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Første del');
+  await title.locator('span').first().click({ position: { x: 1, y: 8 } });
+  await page.keyboard.type('Hei! ');
+  await page.waitForTimeout(2500);   // the drawing of "Første del" is back meanwhile
+  await expect(title).toBeFocused();
+  await expect(page.locator('#siden'), 'the page waits for her').toHaveAttribute('aria-busy', 'true');
+  await page.keyboard.type('Lurer');
+  await expect(title.locator('span').first()).toHaveText('Hei! LurerLurer du');
+  await expect(inFrame.locator('.course > .s').first().locator('[data-felt="title"]')).not.toContainText('Første del');
+  // She leaves the words: then the page is drawn, with both
+  await page.keyboard.press('Escape');
+  await settled(page);
+  await expect(inFrame.locator('.course > .s').first().locator('[data-felt="title"]')).toContainText('Første del');
+  await expect(title.locator('span').first()).toHaveText('Hei! LurerLurer du');
 });
 
 test('on a computer, words pointed at show the field a click opens them at: a dashed line round them and a tag naming it; nothing on a template tried', async ({ page }) => {
@@ -1282,15 +1403,105 @@ test('on a computer, words pointed at show the field a click opens them at: a da
   await expect(tag).toHaveCount(0);
 });
 
+// A field's place written out ("sections.2.items.0.question") read back, and what a draft holds there
+const place = (written: string): Path => written.split('.').map(k => /^\d+$/.test(k) ? Number(k) : k);
+const get = (o: unknown, path: Path) => path.reduce<unknown>((v, k) => (v as Record<string | number, unknown> | undefined)?.[k], o);
+// The fields whose words go to the panel's field instead (README, "Typing on the page"), by kind and look on the catalogue page:
+// words the page makes from a field, words with the page's own in the same place, names looked up elsewhere, words on a button
+const TO_THE_PANEL = [
+  // The whole page's facts as parts show them: dates and days, "15 plasser", "0 kroner", "Kl. 10–15", the sign-up's words, the studio's
+  // place (not a field), the name with "FilmLab Ung ·" before it
+  'countdown/leader /course.deadline', 'countdown/leader /course.end', 'countdown/numbers /course.end', 'countdown/numbers /course.start',
+  'crew/list /course.name', 'crew/passes /course.name', 'cta/plain /course.signup', 'cta/ticket /course.place', 'cta/ticket /course.seats',
+  'cta/ticket /course.signup', 'cta/ticket /course.start', 'facts/numbers /course.price', 'facts/numbers /course.seats',
+  'facts/numbers /course.start', 'facts/slate /course.place', 'facts/slate /course.seats', 'facts/slate /course.start',
+  'facts/tags /course.place', 'facts/tags /course.seats', 'facts/tags /course.start', 'facts/tags /course.time',
+  'place/door /course.place', 'place/video /course.place', 'programme/call /course.place',
+  // A part's own fields
+  'countdown/leader to', 'countdown/numbers to',                                  // "Til kursstart": a choice
+  'crew/list gear.N.name', 'crew/list gear.N.count', 'crew/tape gear.N.name', 'crew/tape gear.N.count',   // the note inside the name; a number
+  'crew/passes roles.N.name',                                                     // on the button that turns the pass
+  'cta/plain share', 'cta/ticket share',                                          // a switch, on a button
+  'film/cinema title', 'film/vhs title',                                          // a film of the site's, by its name
+  'people/cards people.N.name', 'people/casting people.N.name', 'people/credits people.N.name',   // the team on Om oss, by name
+  'photos/line photos.N.name', 'photos/stills photos.N.subtitle', 'photos/wall photos.N.name',   // "01 Idé"; on the photo's button
+  'programme/call days.N.title', 'programme/list days.N.date', 'programme/list days.N.time',   // "Dag 1 av 5 · …: Idé"; dates, "Kl. 10–15"
+  'programme/timeline days.N.date', 'programme/timeline days.N.title',            // the ruler, hidden from screen readers
+  'programme/week days.N.date', 'programme/week days.N.title', 'programme/week days.N.plan.N.what',   // the day or the time beside them
+  'quote/plain title', 'quote/review review.stars', 'quote/review title',         // «the quote»; stars
+  'script/subtitles lines.N.text',                                                // a subtitle made from the line
+  'side image',                                                                   // "Bildet er ikke valgt ennå"
+  'ticker title',                                                                 // the band's copies, hidden from screen readers
+];
+test('on every kind of part, in every look, words typed in a field are typed on the page, read back as stored, without moving; the rest go to the panel\'s field', async ({ page }) => {
+  test.setTimeout(300_000);
+  // The catalogue page's parts, every kind in every look, as her draft of the course page, kept in the browser as a draft is
+  const draft = { ...JSON.parse(KURS), sections: JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[] };
+  await page.addInitScript(([key, kept]) => {
+    if (sessionStorage.getItem('sjekk')) return;
+    localStorage.setItem(key, kept);
+    sessionStorage.setItem('sjekk', '1');
+  }, ['klipperommet:kurset', JSON.stringify({ base: blob(KURS), text: `${JSON.stringify(draft, null, 2)}\n` })]);
+  await open(page);
+  const inFrame = page.frameLocator('#siden'), f = await frame(page), kinds = draft.sections.map(p => p.look ? `${p._block}/${p.look}` : p._block);
+  // A word of each field in each part, the first item of a list standing for the rest
+  const words = await inFrame.locator('.course > .s [data-felt]').evaluateAll(els => {
+    const seen = new Set<string>();
+    return els.flatMap(el => {
+      const part = el.closest('.course > .s')!, n = Number(part.querySelector<HTMLElement>(':scope > .km-merke')!.dataset.n), felt = (el as HTMLElement).dataset.felt!;
+      const field = felt.replace(/\.\d+(?=\.|$)/g, '.N');
+      if (seen.has(`${n} ${field}`)) return [];
+      seen.add(`${n} ${field}`);
+      return [{ n, felt, field, i: [...part.querySelectorAll(`[data-felt="${felt}"]`)].indexOf(el) }];
+    });
+  });
+  // As the page shows a field's words: brackets off, one space between words, none round lines, a text in paragraphs
+  const shown = (s: string) => s.replace(/[[\]]/g, '').replace(/[ \t]+/g, ' ').split('\n').map(l => l.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const panel: string[] = [], wrong: string[] = [];
+  for (const w of words) {
+    const el = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${w.n}"]) [data-felt="${w.felt}"]`).nth(w.i), name = `${kinds[w.n - 1]} ${w.field}`;
+    // A part's own field, or one of the whole page's shown in the part ("/course.price" in Fakta)
+    const path = place(w.felt.startsWith('/') ? w.felt.slice(1) : `sections.${w.n - 1}.${w.felt}`);
+    if (!await el.isVisible()) continue;   // folded away (a call sheet's scenes), or not on this width
+    // A click on the words themselves, where they begin: what may lie over them on the page (a pass's turning button, a mark, the
+    // Spraytekst over the edge of the part under it) is the page's matter, not this check's
+    const size = await el.evaluate(e => {
+      e.scrollIntoView({ block: 'center' });
+      const r = e.getBoundingClientRect();
+      e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 1, clientY: r.top + Math.min(8, r.height / 2) }));
+      return [r.width, r.height];
+    });
+    if (await el.getAttribute('contenteditable') !== 'true') {
+      panel.push(name);
+      await f.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));   // a photo opened by its button
+      continue;
+    }
+    const now = await el.evaluate(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]);
+    if (Math.abs(now[0] - size[0]) > .5 || Math.abs(now[1] - size[1]) > .5) wrong.push(`${name}: ${size.join('×')} became ${now.join('×')} as she began`);
+    // A letter typed and taken away: the field then holds the words read off the page, which must be the words stored
+    const stored = String(get(draft, path));
+    await page.keyboard.type('Q');
+    await page.keyboard.press('Backspace');
+    const back = await field(page, path).inputValue({ timeout: 5000 });
+    if (back !== shown(stored)) wrong.push(`${name}: ${JSON.stringify(stored)} read back as ${JSON.stringify(back)}`);
+    await page.keyboard.press('Escape');
+    await settled(page);
+  }
+  expect(wrong).toEqual([]);
+  expect([...new Set(panel)].sort()).toEqual([...TO_THE_PANEL].sort());
+  expect(words.length - panel.length, 'fields typed on the page').toBeGreaterThan(80);
+});
+
 test.describe(() => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  test('on a phone, a word tapped shows its field, lit, and the keyboard stays down so the page can still be seen; no tag', async ({ page }) => {
+  test('on a phone, a word tapped shows its field, lit, and the keyboard stays down so the page can still be seen; no tag, and nothing typed on the page', async ({ page }) => {
     await open(page);
     const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1, question = ['sections', faq - 1, 'items', 0, 'question'];
     await page.frameLocator('#siden').locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) [data-felt="items.0.question"]`).tap();
     await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
     await expect(page.locator(`#panel .fld:has([data-path="${question.join('.')}"])`)).toHaveClass(/km-blink/);
     await expect(field(page, question)).not.toBeFocused();
+    await expect(page.frameLocator('#siden').locator('[contenteditable]'), 'nothing typed on the page').toHaveCount(0);
     await expect(page.frameLocator('#siden').locator('body > .km-navn'), 'no tag: a finger has no pointing').toHaveCount(0);
   });
 });

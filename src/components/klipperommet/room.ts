@@ -9,7 +9,7 @@
 // Photos are picked from the site's own, or uploaded, and a photo's focus point set by tapping it (module E6, photos.ts).
 // Module E7a: the overview of the whole page, which is also the last look before Publiser; the marks hidden to see the page as visitors
 // will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind. Module E8a: a click on a word on the page
-// opens the panel at the field it comes from (toField).
+// opens the panel at the field it comes from (toField). Module E8b: on a computer she types straight on the page (write).
 import { breaks, choices, type Field, type Path } from '../../lib/regler';
 import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
@@ -70,16 +70,23 @@ let tried: Template | null = null, showsTried = false, goTo = 0;
 // inFrame: the drawing the frame shows, for the overview; bare: the marks hidden ("Skjul merkene")
 let inFrame = '', bare = false;
 const draw = drawer(drawn);
+// held: a drawing back while she types on the page, which waits until she leaves the words (module E8b, write)
+let held: Parameters<typeof drawn> | null = null;
+const behind = () => draw.waiting || !!held;
 // Whoever waits for the page in the frame to be the newest drawing (the overview) is told once it is
 const waiting: (() => void)[] = [];
-const drawnNow = () => new Promise<void>(done => draw.waiting ? waiting.push(done) : done());
+const drawnNow = () => new Promise<void>(done => behind() ? waiting.push(done) : done());
 function busy() {
-  frame.setAttribute('aria-busy', String(draw.waiting));
-  if (!draw.waiting) for (const done of waiting.splice(0)) done();
+  frame.setAttribute('aria-busy', String(behind()));
+  if (!behind()) for (const done of waiting.splice(0)) done();
 }
 
 function drawn(drawing: Drawing | null, side: string) {
   if (side !== page.side) return;   // another page was opened since
+  if (writing) {
+    held = [drawing, side];
+    return busy();
+  }
   if (!drawing) tell('Siden kunne ikke oppdateres. Endre noe for å prøve igjen.');
   else {
     const next = prepare(drawing.html);
@@ -94,6 +101,7 @@ function drawn(drawing: Drawing | null, side: string) {
       live.update(next);
       shown = drawing.parts;
       mark();
+      reopen();
       settle();
     }
   }
@@ -118,7 +126,7 @@ function load(next: Document, parts: number[]) {
     doc.documentElement.classList.toggle('km-uten', bare);
     doc.addEventListener('click', clicked);
     doc.addEventListener('pointerover', pointed);
-    doc.addEventListener('pointerout', e => { if (!e.relatedTarget) doc.querySelector('body > .km-navn')?.remove(); });   // out of the page
+    doc.addEventListener('pointerout', e => { if (!e.relatedTarget && !writing) doc.querySelector('body > .km-navn')?.remove(); });   // out of the page
     doc.addEventListener('submit', e => e.preventDefault());
     doc.addEventListener('keydown', keys);
     if (doc.querySelector('.course')) live = framed(doc, next);
@@ -192,12 +200,17 @@ function tab(part: HTMLElement, n: number | undefined) {
 // at "Toppen" (Christopher, 2026-12-04): the page where it is, nothing scrolled. A part's own buttons and fields do their own thing
 // (a question opened, a card turned, the ticker paused), as does a click that ends a selection of words. Not on a template tried.
 // A click on a word from a field opens the panel at that field (module E8a, toField below), and the part's own button or link, if the
-// word is on one, still does its own thing too.
+// word is on one, still does its own thing too. In the words she types in on the page (module E8b), a click only moves the cursor.
 const OWN = 'button, summary, input, select, textarea, label, video, audio, [role="button"]';
 function clicked(e: MouseEvent) {
   const target = e.target as Element, tab = target.closest<HTMLElement>('.km-merke');
   if (tab) return open === Number(tab.dataset.n) ? close() : show(Number(tab.dataset.n));
-  const selected = !!frameDoc().getSelection()?.toString(), word = !showsTried && !selected && toField(target.closest<HTMLElement>('[data-felt]'));
+  // A click in the words she types in on the page moves the cursor, and does nothing else (module E8b): a question she types in
+  // stays open, also when the browser takes a space typed in it for a click on the question (Chrome does). A click anywhere else has
+  // ended the typing before it comes here.
+  if (writing && (writing.el.contains(target) || target.contains(writing.el))) return e.preventDefault();
+  const selection = frameDoc().getSelection(), selected = !!selection?.toString();
+  const word = !showsTried && toField(target.closest<HTMLElement>('[data-felt]'), e, selected ? selection!.getRangeAt(0) : null);
   if (e.defaultPrevented) return;
   const link = target.closest('a[href]');
   if (link) {
@@ -224,15 +237,25 @@ function fieldOf(word: Element | null): { view: Exclude<View, null>; field: stri
   return felt.startsWith('/') ? { view: 'page', field: felt.slice(1) } : { view: n, field: `sections.${n - 1}.${felt}` };
 }
 // A word clicked: its panel opens, the page staying where it is, and the field is shown as Angre shows one (reveal): scrolled to, the
-// item it is in opened, lit. On a computer the cursor goes into it, at the end, ready to type; a phone keeps its keyboard down, as it
-// would cover the page she just tapped. False: no word from a field.
-function toField(word: HTMLElement | null) {
+// item it is in opened, lit. On a computer the cursor goes where she clicked, in the words on the page, ready to type (module E8b,
+// write); where the page shows the field otherwise than it is stored (a date, "15 plasser", «a quote»), or the words are on a button,
+// it goes into the field in the panel, at the end. A phone keeps its keyboard down, as it would cover the page she just tapped.
+// chosen: words she selected with this click, which she can type over in the same way; elsewhere a selection does nothing.
+// False: no word from a field, or nothing to do.
+function toField(word: HTMLElement | null, e: MouseEvent, chosen: Range | null) {
   const at = fieldOf(word);
   if (!at) return false;
-  const { view, field } = at;
+  const { view, field } = at, fine = matchMedia('(pointer: fine)').matches, here = fine ? typeable(word!, field) : null;
+  if (chosen && !(here && word!.contains(chosen.commonAncestorContainer))) return false;
+  const caret = here ? chosen ?? caretAt(e, word!) : null;   // before the panel opens, which can move the words
+  if (here && word!.closest('details[open] > summary')) e.preventDefault();   // a question opened stays open
   if (open !== view) show(view, false, false);
   reveal(field);
-  if (!matchMedia('(pointer: fine)').matches) return true;
+  if (!fine) return true;
+  if (here) {
+    write(word!, field, here, caret!);
+    return true;
+  }
   const control = panel.querySelector<HTMLElement>(`[data-path="${field}"]:is(:checked, :not([type="radio"])), [data-velg="${field}"]`);
   control?.focus({ preventScroll: true });
   if (control instanceof HTMLTextAreaElement || control instanceof HTMLInputElement && control.type === 'text') control.setSelectionRange(control.value.length, control.value.length);
@@ -241,22 +264,187 @@ function toField(word: HTMLElement | null) {
 // A word pointed at with a mouse or a pen (not a finger, which has no pointing): a tag over it names the field a click opens it at,
 // "Overskrift", or "Hele siden · Pris" when the whole page's fields open; with the dashed line round the words (marks.css), what can be
 // clicked can be seen before clicking (Christopher, 2026-12-04). Only the smallest words under the pointer, as the line; none on a
-// template tried. In the frame's page, out of the course page, so the room's comparing and drawing never meet it; hidden from screen readers.
+// template tried. Words she can type in straight on the page (module E8b) show the cursor for typing. While she types on the page, the
+// tag stays over those words, and pointing elsewhere shows only the dashed line.
 function pointed(e: PointerEvent) {
-  if (e.pointerType === 'touch') return;
+  if (e.pointerType === 'touch' || writing) return;
   const doc = frameDoc(), word = showsTried ? null : (e.target as Element).closest<HTMLElement>('[data-felt]'), at = fieldOf(word);
-  let tag = doc.querySelector<HTMLElement>('body > .km-navn');
-  if (!at) return tag?.remove();
+  if (!at) return doc.querySelector('body > .km-navn')?.remove();
+  const name = tagName(at.field);
+  if (!name) return doc.querySelector('body > .km-navn')?.remove();
+  word!.classList.toggle('km-skrivbar', !!typeable(word!, at.field));
+  tagOver(word!, name);
+}
+// A field's name in the tag: "Spørsmål", or "Hele siden · Pris" for the whole page's. Empty: a field the draft no longer has (a part
+// moved, not drawn yet).
+function tagName(field: string) {
   let label = '';
-  try { label = esc(fieldAt(place(at.field)).label); } catch { /* a field the draft no longer has (a part moved, not drawn yet) */ }
-  if (!label) return tag?.remove();
-  tag ??= doc.body.appendChild(Object.assign(doc.createElement('div'), { className: 'km-navn' }));
+  try { label = esc(fieldAt(place(field)).label); } catch { /* not there */ }
+  return label && (field.startsWith('sections.') ? label : `<b>Hele siden</b> · ${label}`);
+}
+// The tag over words on the page: in the frame's page, out of the course page, so the room's comparing and drawing never meet it; hidden
+// from screen readers. Above the words, or under them at the top of the screen; never past its edges.
+function tagOver(word: HTMLElement, html: string, typing = false) {
+  const doc = word.ownerDocument, win = doc.defaultView!;
+  const tag = doc.querySelector<HTMLElement>('body > .km-navn') ?? doc.body.appendChild(Object.assign(doc.createElement('div'), { className: 'km-navn' }));
   tag.setAttribute('aria-hidden', 'true');
-  tag.innerHTML = at.view === 'page' ? `<b>Hele siden</b> · ${label}` : label;
-  // Above the words, or under them at the top of the screen; never past its edges
-  const box = word!.getBoundingClientRect(), win = doc.defaultView!, above = box.top - tag.offsetHeight - 6;
+  tag.classList.toggle('skriv', typing);
+  tag.innerHTML = html;
+  const box = word.getBoundingClientRect(), above = box.top - tag.offsetHeight - 6;
   tag.style.top = `${(above < 0 ? box.bottom + 6 : above) + win.scrollY}px`;
   tag.style.left = `${Math.max(4, Math.min(box.left, doc.documentElement.clientWidth - tag.offsetWidth - 4)) + win.scrollX}px`;
+}
+
+// Module E8b, typing straight on the page (Christopher's go, 2026-12-04): on a computer, words she typed in a field are typed in
+// where they stand. The words become the browser's own place to type in (contenteditable), the cursor where she clicked, and stay
+// plain: what is pasted comes as plain words, bold and the like can't be typed, nothing can be dragged in. (Not the browser's own
+// "plaintext-only": Chrome then shows every space in the page's code, which adds a line to a headline as she starts.) The panel
+// shows the same field, lit, and follows letter by letter; the tag over the words names the field, and says what the form would
+// refuse there as she types. Her typing there is one step for Angre, as in a field of the panel, and Cmd+Z in the words is
+// theirs. Nothing is drawn until she leaves the words (a click elsewhere, Esc, or Enter in a field of one line): drawn while she
+// types, the part would be put in anew under her cursor, so a drawing that comes back meanwhile waits too (held). Then the page is
+// drawn with her words as the site will show them: a headline split into its lines, a text into its paragraphs.
+interface Writing { el: HTMLElement; field: string; label: string; single: boolean; before: string; stop: AbortController }
+let writing: Writing | null = null;
+// The part she typed in, drawn anew once she leaves it, keeps its questions open as they were, so her words stay in view
+let unfolded: { n: number; open: boolean[] } | null = null;
+function reopen() {
+  if (!unfolded) return;
+  const { n, open } = unfolded, folds = partOn(n)?.querySelectorAll('details');
+  if (folds?.length === open.length) folds.forEach((d, i) => { d.open = open[i]; });
+  unfolded = null;
+}
+// The page's own words inside a field's: "Vises ikke ennå" on an item not finished, words only screen readers get ("Notat:")
+const PAGES_OWN = '.wait, .sr';
+
+// The words in an element as a field stores them: its text as it is; a line break for each <br>, and between its lines (a headline's,
+// a list's); an empty line between its paragraphs. A line break that ends a block shows no line on the page, so it is none here.
+function words(el: Element) {
+  let out = '', gap = 0;
+  const put = (s: string) => {
+    if (gap && !s.trim()) return;   // the spaces between two lines or paragraphs in the page's own code
+    if (gap && out) out += '\n'.repeat(gap);
+    gap = 0;
+    out += s;
+  };
+  const edge = (lines: number) => { out = out.replace(/\n$/, ''); gap = Math.max(gap, lines); };
+  const walk = (node: Node) => node.childNodes.forEach(c => {
+    if (c.nodeType === Node.TEXT_NODE) return put((c as Text).data);
+    if (c.nodeName === 'BR') return put('\n');
+    if (c.nodeType !== Node.ELEMENT_NODE || (c as Element).matches(PAGES_OWN)) return;
+    const display = el.ownerDocument.defaultView!.getComputedStyle(c as Element).display;
+    if (display === 'none') return;
+    const block = display.startsWith('inline') || display === 'contents' ? 0 : c.nodeName === 'P' ? 2 : 1;
+    if (block) edge(block);
+    walk(c);
+    if (block) edge(block);
+  });
+  walk(el);
+  return out.replace(/\n$/, '').replace(/\u00a0/g, ' ');   // a space the browser keeps at the end of a line, as a plain one
+}
+// What a field stores of the words typed: one line, or the lines as typed; spaces as the page shows them, one between two words and
+// none round the words (a space typed beside one the page already has would otherwise be two)
+const stored = (typed: string, single: boolean) => (single ? typed.replace(/\s*\n\s*/g, ' ') : typed).replace(/[ \t]+/g, ' ').trim();
+
+// Words she can type straight on the page, and how: a field for words, of one line ("string") or several ("text"), shown as it is
+// stored, as the page tidies it (brackets off, spaces round it, a text in paragraphs, a headline in its lines). Not words on a button,
+// link or label, which do their own thing; not copies a screen reader skips (a ticker's); not where another field's words are inside.
+// starting: the starting words in brackets ("[Skriv overskriften her]"), which her first letter replaces. Null: the panel's field.
+function typeable(word: HTMLElement, field: string) {
+  let f: Field | undefined;
+  try { f = fieldAt(place(field)); } catch { return null; }
+  const value = get(page.draft, place(field)), single = f?.type === 'string';
+  if (!f || !single && f.type !== 'text' || typeof value !== 'string' || !('contentEditable' in word)) return null;
+  if (word.closest('button, a[href], label, [role="button"], [aria-hidden="true"]') || word.querySelector('[data-felt]')) return null;
+  const tidy = (s: string) => stored(s.replace(/[[\]]/g, '').replace(/\u00a0/g, ' ').split('\n').map(line => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n'), single);
+  return tidy(words(word)) === tidy(value) ? { label: f.label ?? '', single, starting: /^\s*\[[^\]]*\]\s*$/.test(value) } : null;
+}
+// Where a click lands among the words, as the browser reckons it: the place for the cursor. Otherwise (on the page's own words in
+// them, or beside them) the end of hers: after their last letter, not after the space before the page's own.
+function caretAt(e: MouseEvent, word: HTMLElement) {
+  const doc = word.ownerDocument, range = doc.createRange(), p = doc.caretPositionFromPoint?.(e.clientX, e.clientY);
+  const r = p ? null : doc.caretRangeFromPoint?.(e.clientX, e.clientY), node = p?.offsetNode ?? r?.startContainer;
+  if (node?.nodeType === Node.TEXT_NODE && word.contains(node) && !node.parentElement!.closest(PAGES_OWN)) {
+    range.setStart(node, p?.offset ?? r!.startOffset);
+    return range;
+  }
+  const texts = doc.createTreeWalker(word, NodeFilter.SHOW_TEXT);
+  let last: Text | null = null;
+  for (let t = texts.nextNode() as Text | null; t; t = texts.nextNode() as Text | null) if (t.data.trim() && !t.parentElement!.closest(PAGES_OWN)) last = t;
+  if (last) range.setStart(last, last.data.trimEnd().length);
+  else range.selectNodeContents(word);
+  range.collapse(true);
+  return range;
+}
+function write(word: HTMLElement, field: string, how: { label: string; single: boolean; starting: boolean }, caret: Range) {
+  const doc = word.ownerDocument, stop = new AbortController(), on = { signal: stop.signal };
+  writing = { el: word, field, label: how.label, single: how.single, before: JSON.stringify(page.draft), stop };
+  word.dataset.kmSkriv = '';
+  word.classList.remove('km-skrivbar');
+  word.contentEditable = 'true';
+  word.querySelectorAll(PAGES_OWN).forEach(el => el.setAttribute('contenteditable', 'false'));
+  word.addEventListener('input', typedHere, on);
+  word.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' && !(e.key === 'Enter' && how.single && !e.isComposing)) return;
+    e.preventDefault();
+    e.stopPropagation();   // Esc leaves the words; Esc once more closes the panel (keys)
+    word.blur();
+  }, on);
+  // Pasted: as plain words, on one line in a field of one line. The browser's own way to put words where the cursor is (execCommand),
+  // so Cmd+Z in the words takes them back.
+  word.addEventListener('paste', e => {
+    e.preventDefault();
+    const pasted = (e.clipboardData?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n');
+    doc.execCommand('insertText', false, how.single ? pasted.replace(/\s*\n\s*/g, ' ') : pasted);
+  }, on);
+  word.addEventListener('drop', e => e.preventDefault(), on);   // words dragged in from elsewhere
+  word.addEventListener('beforeinput', e => { if (e.inputType.startsWith('format')) e.preventDefault(); }, on);   // bold and the like
+  word.addEventListener('focusout', leave, on);
+  word.focus({ preventScroll: true });
+  if (how.starting) caret.selectNodeContents(word);
+  const selection = doc.getSelection()!;
+  selection.removeAllRanges();
+  selection.addRange(caret);
+  said();
+}
+// A letter typed on the page: into the draft, one step for Angre from her first letter until she leaves the words, and into the
+// panel's field. Not drawn yet.
+function typedHere() {
+  const w = writing!, value = stored(words(w.el), w.single);
+  if (typing !== w.field) step(`${where()}: «${w.label}»`, open ?? undefined, open ?? undefined, w.field);
+  typing = w.field;
+  set(page.draft, place(w.field), value);
+  const control = panel.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-path="${w.field}"]`);
+  if (control) {
+    control.value = value;
+    summed(control);
+  }
+  changed(true);
+  said();
+}
+// The tag over the words she types in: the field's name, and what the form would refuse there, as the panel says it
+function said() {
+  const w = writing!, no = breaks(page.draft, page.form).filter(b => at(b.path) === w.field).map(b => b.no).join(' ');
+  tagOver(w.el, `${tagName(w.field)}${no ? ` · <span class="nei">${esc(no)}</span>` : ''}`, true);
+}
+// She leaves the words: they are hers again to click, and the page is drawn with them; the drawing held back meanwhile is older, if
+// she typed, and goes
+function leave() {
+  const w = writing;
+  if (!w) return;
+  writing = null;
+  w.stop.abort();
+  w.el.removeAttribute('contenteditable');
+  delete w.el.dataset.kmSkriv;
+  w.el.querySelectorAll(PAGES_OWN).forEach(el => el.removeAttribute('contenteditable'));
+  w.el.ownerDocument.querySelector('body > .km-navn')?.remove();
+  if (typing === w.field) typing = null;
+  const h = held, part = w.el.closest('.course > .s'), n = Number(part?.querySelector<HTMLElement>(':scope > .km-merke')?.dataset.n);
+  held = null;
+  unfolded = n ? { n, open: [...part!.querySelectorAll('details')].map(d => d.open) } : null;
+  if (JSON.stringify(page.draft) !== w.before) draw.now(page.side, text());
+  else if (h) drawn(...h);
+  busy();
 }
 
 // The keys, in the room and in the frame: Esc closes the panel. Cmd+Z (Ctrl+Z) is Angre and Cmd+Shift+Z (Ctrl+Y) Gjør om, except in
@@ -333,12 +521,13 @@ function step(what: string, undo?: View, redo?: View, field?: string) {
   page.steps.did({ state: { draft: JSON.stringify(page.draft) }, what, undo, redo, field });
   typing = null;
 }
-function changed() {
+// later: typed on the page, which is drawn when she leaves the words (module E8b)
+function changed(later = false) {
   say(panel, page.draft, page.form);
   points(panel, page.draft);
   remember();
   buttons();
-  draw.soon(page.side, text());
+  if (!later) draw.soon(page.side, text());
   busy();
 }
 // Angre, Gjør om and Lagre say when there is nothing to undo, redo or save, and stay where they are for the keyboard
@@ -402,10 +591,14 @@ panel.addEventListener('input', e => {
   if (typed) typing = el.dataset.path;
   // As the tool stores it: a number as a number (anything else is left for the check to name), on or off as true or false
   set(page.draft, path, el.type === 'checkbox' ? el.checked : el.type === 'number' && el.value !== '' ? Number(el.value) : el.value);
-  const item = el.closest<HTMLElement>('details.item');
-  if (item) item.querySelector('summary > span')!.textContent = summary(item.dataset.summary || undefined, get(page.draft, place(item.dataset.at!)), Number(item.dataset.at!.split('.').at(-1)));
+  summed(el);
   changed();
 });
+// A list item's folded line, after a field in it changed
+function summed(el: Element) {
+  const item = el.closest<HTMLElement>('details.item');
+  if (item) item.querySelector('summary > span')!.textContent = summary(item.dataset.summary || undefined, get(page.draft, place(item.dataset.at!)), Number(item.dataset.at!.split('.').at(-1)));
+}
 panel.addEventListener('focusout', e => { if ((e.target as HTMLElement).dataset.path === typing) typing = null; });
 panel.addEventListener('click', e => {
   const button = (e.target as Element).closest<HTMLButtonElement>('button');
