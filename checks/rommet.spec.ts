@@ -824,11 +824,16 @@ test('a draft saved from another machine meanwhile: Lagre is refused, and she ke
   await page.locator('#lagre').click();
   await expect.poll(() => saves.length).toBe(2);
   expect(saves[1]).toEqual({ side: 'kurset', text: mine, base: blob(KURS), utkast: other.version, til: 'utkast' });
+  // Saved, so the browser forgets her change; the page loaded again starts without it, and she makes it again
+  await expect(status(page)).toContainText('Utkastet er lagret, og vises ikke');
   // Or she starts from the other one
   await page.unrouteAll({ behavior: 'wait' });
   await given(page, d => { d.saving = true; d.sides[0].shown = true; });
   await saving(page, { status: 409, json: { melding: 'Ikke lagret: siden er lagret et annet sted etter at du begynte.', text: KURS, version: blob(KURS), utkast: other } });
   await page.reload();
+  await settled(page);
+  await part(page, 1);
+  await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
   await settled(page);
   await page.locator('#lagre').click();
   await page.locator('#varsel [data-nytt]').click();
