@@ -2,6 +2,21 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-04: typing straight on the page in Klipperommet (module E8b)
+
+Christopher's go, 2026-12-04 ("execute 8b"), the same day as E8a, ahead of Bilge's try (the plan had E8b after it, and only if she wanted it). Built by Claude on the branch `klipperommet-e8b`; the calls below are Claude's. How it works: README, "Typing on the page".
+
+| Decision | Why |
+|---|---|
+| On a computer only; on a phone a tap does what E8a does | On a phone the keyboard would cover the page she tapped, and the panel's sheet the rest (E8a's reason). E8a's pointing is a computer's too |
+| Words become the browser's own place to type in (`contenteditable`), the cursor where she clicked; the panel opens at the same field and follows letter by letter; the tag names the field and says what the form would refuse there | The usual way on-page editors type (Squarespace, Wix, Storyblok). Kept plain (pasted as plain words, no bold, nothing dragged in), as the form's fields are plain. Not the browser's `plaintext-only`, which in Chrome shows every space in the page's code and so added a line to each headline as she started. The rules stay the form's, said in the same words as the panel |
+| Only words the page shows as they are stored (`typeable` compares the two, as the page tidies them); the rest keep E8a's way, the cursor in the panel's field | A date shown as "22.–26. februar", "15 plasser", «a quote» or "01 Idé" can't be typed back into the field without guessing. The parts' markup is left as it is, so visitors' pages stay byte for byte the same; wrapping the field's words in their own element in five parts would make the quote, a photo's name, a day's title and a plan's line typeable too, at the cost of changed pages: not now |
+| Drawn when she leaves the words (a click elsewhere, Esc, Enter in a field of one line), not at each pause; a drawing back meanwhile waits too | Drawn while she types, the part is put in anew under her cursor: the cursor and the letters typed since go (the plan's reason to wait with E8b). Her words are on the page already as she types; only the page's own way of showing them (a headline's last line in colour, its size) follows when she leaves |
+| A question she types in stays open, also when drawn anew; Chrome's click from a space typed in it is ignored | Otherwise the question folds shut as she types a space, and again once drawn, hiding what she wrote |
+| A field of one line stays one line: Enter leaves the words, lines pasted are joined. In a field of several, Enter does what it looks like on the page: a new line in a headline or a list, a new paragraph in a text, and Shift+Enter a new line within it | As the form's one-line fields work; and as a word processor works, since on the page she sees paragraphs, not the form's empty lines. The words are read back as she sees them (README) |
+| Starting words in brackets are chosen whole at the click, so her first letter replaces them | Otherwise she types beside "[Skriv overskriften her]" and has to delete it first |
+| Spaces as the page shows them: one between two words, none round them | The page's own space before "Vises ikke ennå" would otherwise make two where she typed one |
+
 ## 2026-12-04: a click on a word opens its field in Klipperommet (module E8a)
 
 Christopher's go, 2026-12-04 ("execute 8a"), on Claude's advice to split E8: E8a, a click on a word opens the panel at its field, now; then E7b (the gift); E8b, typing straight on the page, only if Bilge wants it (the page is drawn anew after each pause, which would lose her cursor, and every field's rules would have to work on the page). Built by Claude on the branch `klipperommet-e8a`; the calls below are Claude's unless named. How it works: README, "A word clicked".
