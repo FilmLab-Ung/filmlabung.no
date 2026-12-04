@@ -4,12 +4,14 @@
 // page: the page they are on, for what it already knows (its facts, its sign-up, its place, its name, its picture for "Foto bak").
 // preview: a hidden page, where unfinished parts are shown, marked; the page /kurs/ shows leaves them out.
 // captions: the catalogue page, where a line above each part names it, its look and its switches as the form does. A Spraytekst
-// and the parts either side of it share one block of lines above them, so it lies across the edge between parts there too.
+// and the parts either side of it share one block of lines above them, so it lies across the edge between parts there too. There the
+// parts are also folded kind by kind, each kind under its name (Fold.astro), a Spraytekst with the parts it lies across.
 // kept: Klipperommet's room, which already has these parts (by their number in the form's list): each is left out, and a
 // placeholder naming its fingerprint takes its place (README, "Klipperommet"). A part's fingerprint must hold everything it is
 // drawn from here (src/pages/klipperommet/[side].astro).
 // A new kind of part: its reader in deler.ts, its file here, one line below, and its block in .pages.yml (README, "The course page").
 import Section from './Section.astro';
+import Fold from './Fold.astro';
 import Text from './Text.astro';
 import Facts from './Facts.astro';
 import Programme from './Programme.astro';
@@ -51,8 +53,16 @@ const caption = (part: Part) => {
 // The parts in runs, each run under one block of captions: a part on its own, or a Spraytekst with the parts either side of it
 const runs: Part[][] = [];
 parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[i - 1].kind === 'spray') ? runs.at(-1)!.push(part) : runs.push([part]));
+// On the catalogue page, the runs folded by kind: a run's kind is that of its parts that aren't Spraytekst. Elsewhere one fold, not drawn.
+const folds: { kind: string; runs: Part[][] }[] = [];
+for (const run of runs) {
+  const kind = captions ? run.find(p => p.kind !== 'spray')?.kind ?? 'spray' : '';
+  if (folds.at(-1)?.kind === kind) folds.at(-1)!.runs.push(run); else folds.push({ kind, runs: [run] });
+}
+const kinds = (fold: typeof folds[number]) => [...new Set(fold.runs.flat().map(p => p.kind))];
+const names = (fold: typeof folds[number]) => kinds(fold).map(k => KINDS[k].name).join(' og ');
 ---
-{runs.map(run => (
+{folds.map(fold => <Fold on={captions} kind={fold.kind} also={kinds(fold).filter(k => k !== fold.kind)} name={names(fold)} count={fold.runs.flat().length}>{fold.runs.map(run => (
   <>
     {captions && <div class="cap wrap">{run.map(part => <p><b>{caption(part).title}</b> <span>{caption(part).switches}</span></p>)}</div>}
     {run.map(part => kept?.has(part.n) ? <template data-behold={kept.get(part.n)} /> : part.kind === 'spray'
@@ -78,7 +88,7 @@ parts.forEach((part, i) => captions && i > 0 && (part.kind === 'spray' || parts[
         </Section>
       ))}
   </>
-))}
+))}</Fold>)}
 
 <style>
   .cap { display: grid; gap: 12px; padding-block: 40px 14px; font: 600 .875rem/1.3 var(--body); color: var(--grey); }

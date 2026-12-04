@@ -13,7 +13,9 @@ class Inngang extends HTMLElement {
   connectedCallback() {
     const part = this.#part = this.parentElement!;
     part.classList.remove('pre', 'go');   // put back on the page, it starts from the beginning
-    if (still || !part.matches('[data-in]:not([data-in="none"])') || part.getBoundingClientRect().top <= innerHeight) return;
+    // A part not drawn at all has no size: folded away on the catalogue page (Fold.astro), it waits as a part below the screen does
+    const box = part.getBoundingClientRect();
+    if (still || !part.matches('[data-in]:not([data-in="none"])') || box.height > 0 && box.top <= innerHeight) return;
     part.classList.add('pre'); seen.observe(part);
   }
   disconnectedCallback() { seen.unobserve(this.#part!); }

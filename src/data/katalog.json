@@ -729,6 +729,15 @@
       "view": { "bg": "photo", "size": "small", "height": "normal", "entrance": "rise", "bgImage": "/src/assets/kurs/5_premiere_studio.jpg" }
     },
     {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Har du en idé?\nBli med.",
+      "share": true,
+      "button": "a",
+      "view": { "bg": "colour", "size": "normal", "height": "normal", "entrance": "rise" }
+    },
+    {
       "_block": "spray",
       "show": "Vises",
       "look": "spray",
@@ -742,10 +751,11 @@
       "_block": "cta",
       "show": "Vises",
       "look": "plain",
-      "title": "Har du en idé?\nBli med.",
-      "share": true,
-      "button": "a",
-      "view": { "bg": "colour", "size": "normal", "height": "normal", "entrance": "rise" }
+      "title": "Kom\nsom du er",
+      "text": "Du trenger ikke kunne noe fra før.",
+      "share": false,
+      "button": "b",
+      "view": { "bg": "colour", "size": "small", "height": "normal", "entrance": "fade" }
     },
     {
       "_block": "spray",
@@ -756,16 +766,6 @@
       "tilt": "much",
       "scale": "large",
       "view": { "entrance": "rise" }
-    },
-    {
-      "_block": "cta",
-      "show": "Vises",
-      "look": "plain",
-      "title": "Kom\nsom du er",
-      "text": "Du trenger ikke kunne noe fra før.",
-      "share": false,
-      "button": "b",
-      "view": { "bg": "colour", "size": "small", "height": "normal", "entrance": "fade" }
     },
     {
       "_block": "cta",
@@ -805,6 +805,7 @@
       "scale": "large",
       "view": { "entrance": "none" }
     },
+    { "_block": "cta", "show": "Vises", "look": "plain", "label": "Foto bak", "title": "Neste kurs\nstarter snart", "text": "Meld deg på før plassene er borte.", "share": false, "button": "a", "view": { "bg": "photo", "size": "large", "height": "normal", "entrance": "fade" } },
     {
       "_block": "place",
       "show": "Vises",

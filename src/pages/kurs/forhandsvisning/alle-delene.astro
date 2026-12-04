@@ -8,6 +8,8 @@
 // A new kind or look goes into katalog.json in the same commit (README, "The course page").
 // The parts that show what the page already knows (Fakta, Oppfordring, Sted og oppmøte) show the course from its form (src/data/kurs.json).
 // Klipperommet draws this page from a draft of katalog.json's parts on request (src/pages/klipperommet/[side].astro).
+// The parts are folded kind by kind (Fold.astro): Klipperommet's "Se eksempler ↗" links to a kind (#del-<kind>), and the script below
+// opens its fold; "Åpne alle" opens every one. Without scripts every fold opens with a tap on its name.
 import { Font } from 'astro:assets';
 import Base from '../../../layouts/Base.astro';
 import Parts from '../../../components/course/parts/Parts.astro';
@@ -29,11 +31,32 @@ if (problems.length || parts.length !== sections.length) throw new Error(`The ca
     <h1 class="hl"><span>Alle</span> <span class="o">delene</span></h1>
     <p>Alle delene kurssiden kan bygges av, i alle utseender og på alle bakgrunner, med eksempeltekst og bilder fra nettsiden. Over hver del står navnene slik de står i skjemaet, under «Delene på siden». Trykk på et bilde for å se det stort.</p>
     <p>Hjelpetekst som [Skriv teksten her] er ikke skrevet ennå. Den vises aldri for andre, og her er den merket «Vises ikke ennå».</p>
+    <p>Trykk på navnet til en del for å se eksemplene.</p>
+    <button class="btn" type="button" data-alle hidden>Åpne alle</button>
     <a class="more" href="/kurs/forhandsvisning/">Til forhåndsvisningen →</a>
   </section>
   <Parts {parts} page={kurs} preview captions />
   {sprayed(parts) && <SprayFilter />}
 </Base>
+
+<script>
+  // The fold a link points to opened (#del-<kind>, from Klipperommet), now and whenever the address's # changes; and "Åpne alle"
+  const folds = [...document.querySelectorAll<HTMLDetailsElement>('details.fold')];
+  const all = document.querySelector<HTMLButtonElement>('[data-alle]')!;
+  const said = () => { all.textContent = folds.every(f => f.open) ? 'Lukk alle' : 'Åpne alle'; };
+  function opened() {
+    const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const fold = target && target.closest('details');
+    if (!fold) return;
+    fold.open = true;
+    fold.scrollIntoView();
+  }
+  all.hidden = false;
+  all.addEventListener('click', () => { const open = !folds.every(f => f.open); for (const f of folds) f.open = open; said(); });
+  for (const f of folds) f.addEventListener('toggle', said);
+  addEventListener('hashchange', opened);
+  opened();
+</script>
 
 <style>
   .intro { display: grid; gap: 18px; justify-items: start; max-width: 44rem; padding-block: 48px 24px; }

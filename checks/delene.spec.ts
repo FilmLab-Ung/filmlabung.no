@@ -6,6 +6,12 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 const CATALOGUE = '/kurs/forhandsvisning/alle-delene/';
+// The catalogue page, every kind's fold opened by its "Åpne alle" (Fold.astro), at its top
+async function catalogue(page: Page) {
+  await page.goto(CATALOGUE);
+  await page.getByRole('button', { name: 'Åpne alle' }).click();
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
 
 // A phone the size of a Samsung Galaxy S23
 test.use({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
@@ -84,7 +90,7 @@ const SCRIPTS: Script[] = [
 test('every part starts by itself', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = mistakes(page);
-  await page.goto(CATALOGUE);
+  await catalogue(page);
   // Parts with an entrance wait, hidden, below the first screen, and only those (near its edge either is right: the fonts can move
   // a part a little after the scripts start)
   expect(await page.locator('.s').evaluateAll(parts => parts.filter(p => {
@@ -107,7 +113,7 @@ for (const { tag, part = `.s:has(${tag})`, started, tried } of SCRIPTS) {
   test(`${tag}: taken out, nothing of it runs; put back, it starts again`, async ({ page }) => {
     const errors = mistakes(page);
     await page.addInitScript(meter);
-    await page.goto(CATALOGUE);
+    await catalogue(page);
     // The part, as a fresh copy from the page's HTML; then every part taken out, and a screen's height of room left where they were,
     // so a part put back there is below the first screen, as most parts are. The copy leaves out its kind's script, which Astro puts
     // in the first part of each kind and which has run already.

@@ -1,0 +1,29 @@
+---
+// The catalogue page's examples of one kind, folded under the kind's name in the browser's own <details> (Parts.astro, captions):
+// Klipperommet's "Se eksempler ↗" opens the page at a kind (#del-<kind>), and the page's script opens that fold
+// (src/pages/kurs/forhandsvisning/alle-delene.astro). A Spraytekst lies across the parts either side of it, so it is folded with
+// them: its own address (#del-spray) is a mark at the start of their fold. On every other page the parts are not folded at all:
+// only what is inside is drawn.
+interface Props { on: boolean; kind?: string; also?: string[]; name?: string; count?: number }
+const { on, kind, also = [], name, count } = Astro.props;
+---
+{on ? (
+  <details class="fold" id={`del-${kind}`}>
+    <summary><span class="name">{name}</span> <span class="count">{count} {count === 1 ? 'eksempel' : 'eksempler'}</span></summary>
+    {also.map(k => <span class="also" id={`del-${k}`}></span>)}
+    <slot />
+  </details>
+) : <slot />}
+
+<style>
+  .fold { border-top: 1px solid var(--line); }
+  .fold:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { display: flex; align-items: baseline; gap: 12px; max-width: 1280px; margin-inline: auto; padding: 22px var(--gr) 22px var(--gl);
+    cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; flex: none; color: var(--orange); transition: rotate .15s; }
+  .fold[open] > summary::before { rotate: 90deg; }
+  .name { font: 900 1.75rem/1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+  .count { color: var(--grey); font-size: .9375rem; }
+  summary:hover .name { color: var(--orange); }
+</style>
