@@ -20,6 +20,10 @@
 /* Spraytekst lies across the edge between two parts: its mark on the right, and the mark of the part under it lower, clear of the paint */
 .sp > .km-merke { top: 14px; left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
 .sp + .s > .km-merke { top: 60px; }
-/* "Skjul merkene": the page without the room's marks, the bands for parts not on it, or the line round the open part */
+/* "Skjul merkene": the page without the room's marks or the bands for parts not on it. The open part keeps its line, so it can be seen
+   which one the panel shows (a click on a part opens it) */
 .km-uten .km-merke, .km-uten .km-skjult { display: none; }
-.km-uten .km-valgt { outline: 0; box-shadow: none; }
+/* A click on a part opens it (room.ts): where there is a pointer, a part pointed at says so with a thinner line of the same kind */
+@media (hover: hover) {
+  .course > :is(.s, .poster, .sign, .top):not(.km-valgt):hover { outline: 2px solid #F4F4F0; outline-offset: -2px; box-shadow: inset 0 0 0 4px rgb(11 11 11 / .6); cursor: pointer; }
+}

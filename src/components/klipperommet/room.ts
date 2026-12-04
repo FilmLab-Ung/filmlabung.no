@@ -183,14 +183,28 @@ function tab(part: HTMLElement, n: number | undefined) {
 
 // In the frame: a mark opens its part's fields (or closes them); a link doesn't lead the frame away from the page, as the room
 // shows only this page. A link within the page still scrolls to its place; whatever a part does with its own links goes first.
+// A click anywhere else on a part opens its fields too, marks shown or hidden, and a click on the top of the page the whole page's,
+// at "Toppen" (Christopher, 2026-12-04): the page where it is, nothing scrolled. A part's own buttons and fields do their own thing
+// (a question opened, a card turned, the ticker paused), as does a click that ends a selection of words. Not on a template tried.
+const OWN = 'button, summary, input, select, textarea, label, video, audio, [role="button"]';
 function clicked(e: MouseEvent) {
   const target = e.target as Element, tab = target.closest<HTMLElement>('.km-merke');
   if (tab) return open === Number(tab.dataset.n) ? close() : show(Number(tab.dataset.n));
+  if (e.defaultPrevented) return;
   const link = target.closest('a[href]');
-  if (!link || e.defaultPrevented) return;
-  e.preventDefault();
-  const href = link.getAttribute('href')!;
-  if (href.startsWith('#')) frameDoc().getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
+  if (link) {
+    e.preventDefault();
+    const href = link.getAttribute('href')!;
+    if (href.startsWith('#')) return frameDoc().getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
+  }
+  if (showsTried || target.closest(OWN) || frameDoc().getSelection()?.toString()) return;
+  const part = target.closest<HTMLElement>('.course > :is(.s, .km-skjult)');
+  const n = Number(part?.querySelector<HTMLElement>(':scope > .km-merke')?.dataset.n);
+  if (n) return open === n ? undefined : show(n, true, false);
+  if (target.closest('.course > :is(.poster, .sign, .top)')) {
+    if (open !== 'page') show('page');
+    reveal('top');
+  }
 }
 
 // The keys, in the room and in the frame: Esc closes the panel. Cmd+Z (Ctrl+Z) is Angre and Cmd+Shift+Z (Ctrl+Y) Gjør om, except in
@@ -207,8 +221,8 @@ function keys(e: KeyboardEvent) {
 }
 
 // The panel: a sheet from below on phones, a column on the right on wide screens (K1). focus: false when Angre opens it, so the
-// keyboard stays on Angre.
-function show(what: Exclude<View, null>, focus = true) {
+// keyboard stays on Angre. scroll: false when the part was clicked on the page, which then stays where it is.
+function show(what: Exclude<View, null>, focus = true, scroll = true) {
   if (typeof what === 'number' && !sections()[what - 1]) return;
   if (tried && what !== 'maler') untry();
   open = what;
@@ -217,7 +231,7 @@ function show(what: Exclude<View, null>, focus = true) {
   expanded();
   mark();
   if (focus) $('#panel-title').focus({ preventScroll: true });
-  if (typeof what === 'number') partOn(what)?.scrollIntoView({ block: 'start' });
+  if (typeof what === 'number' && scroll) partOn(what)?.scrollIntoView({ block: 'start' });
 }
 const expanded = () => {
   whole.setAttribute('aria-expanded', String(open === 'page'));

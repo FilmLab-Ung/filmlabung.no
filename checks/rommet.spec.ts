@@ -1168,3 +1168,37 @@ test('"Se eksempler ↗" leads to each kind\'s examples on the catalogue page, i
   await page.getByRole('button', { name: 'Lukk alle' }).click();
   await expect(folds.and(page.locator('[open]'))).toHaveCount(0);
 });
+
+test('a click on a part opens its fields, marks shown or hidden, the page staying where it is; on the top, the whole page\'s at "Toppen"; a part\'s own buttons do their own thing', async ({ page }) => {
+  await open(page);
+  const f = await frame(page), inFrame = page.frameLocator('#siden');
+  const at = () => f.evaluate(() => scrollY);
+  const faq = parts(KURS).findIndex(p => p._block === 'faq') + 1, cta = parts(KURS).findIndex(p => p._block === 'cta') + 1;
+  // A part's headline, clicked: its fields, as its mark would open them, and the page not moved
+  const headline = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) h2`);
+  await headline.scrollIntoViewIfNeeded();
+  const before = await at();
+  await headline.click();
+  await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
+  await expect(inFrame.locator(`.course > .s.km-valgt:has(> .km-merke[data-n="${faq}"])`)).toHaveCount(1);
+  expect(await at()).toBe(before);
+  // A question in it, clicked: it opens on the page, and the panel stays as it was
+  const question = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) summary`).first();
+  await question.click();
+  await expect(inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"]) details`).first()).toHaveAttribute('open', '');
+  await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
+  // A link in another part: nowhere to go in the room, so the part opens
+  await inFrame.locator(`.course > .s:has(> .km-merke[data-n="${cta}"]) a[href]`).first().click();
+  await expect(page.locator('#panel-title')).toContainText(`${cta} ·`);
+  expect(await f.evaluate(() => location.href), 'the page in the frame is still the room\'s').toBe(page.url());
+  // The top: the whole page's fields, at "Toppen", lit
+  await inFrame.locator('.course > :is(.poster, .sign, .top)').click({ position: { x: 30, y: 200 } });
+  await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+  await expect(page.locator('#panel .grp[data-at="top"]')).toHaveClass(/km-blink/);
+  await expect(page.locator('#panel .grp[data-at="top"]')).toBeInViewport();
+  // With the marks hidden all the same, the open part still marked
+  await page.locator('#merkene').click();
+  await headline.click();
+  await expect(page.locator('#panel-title')).toContainText(`${faq} ·`);
+  await expect(inFrame.locator('.km-valgt')).toBeVisible();
+});
