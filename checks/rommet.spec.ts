@@ -1079,13 +1079,16 @@ test('the overview: the whole page as a phone shows it, as visitors will see it,
   await expect(page.locator('#ov-tittel')).toHaveText('Oversikt');
   const view = overviewPage(page);
   await expect(view.locator('.course')).toHaveCount(1);
-  const heights = await view.locator('.course').evaluate(course => ({
+  // Measured until the page has settled: written into its frame, it then loads as any page does, and measured at once, on a busy
+  // machine, Fakta was now and then far taller than the screen for a moment (2026-12-04). It must come to a phone's screen.
+  const heights = () => view.locator('.course').evaluate(course => ({
     screen: getComputedStyle(document.documentElement).getPropertyValue('--skjerm'),
     bar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar')),
     facts: course.querySelector<HTMLElement>('.s[data-kind="facts"]')!.offsetHeight,
   }));
-  expect(heights.screen).toBe('700px');
-  expect(Math.abs(heights.facts - (700 - heights.bar)), 'a part as tall as the screen is a phone\'s screen').toBeLessThan(2);
+  await expect.poll(async () => { const h = await heights(); return Math.abs(h.facts - (700 - h.bar)); },
+    { message: 'a part as tall as the screen is a phone\'s screen', timeout: 10_000 }).toBeLessThan(2);
+  expect((await heights()).screen).toBe('700px');
   // Not the hidden page's strip or list, no marks, and only the parts visitors will see: Tekst and Spørsmål og svar have placeholders
   await expect(view.locator('.strip, .notes, .km-merke, .km-skjult, .s .mark')).toHaveCount(0);
   await expect(view.locator('.course > .s')).toHaveCount(2);
