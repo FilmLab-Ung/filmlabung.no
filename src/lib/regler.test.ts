@@ -27,14 +27,19 @@ test('a whole form is one group of fields, as its content file is one object', (
   assert.throws(() => form(config, 'finnes-ikke'), /No form called finnes-ikke/);
 });
 
-test('the content files the course pages are drawn from keep to their forms', () => {
-  for (const [name, file] of [['kurs', 'src/data/kurs.json'], ['mellom-kursene', 'src/data/mellom-kursene.json']])
+// The practice pages the checks change, count and move parts on (checks/pages.ts, PRACTICE): the live content files change with every
+// real edit, and only this first check reads them
+const PRACTICE = 'checks/ovingssider/kurs.json';
+
+test('the content files the course pages are drawn from keep to their forms, and so do the practice pages', () => {
+  for (const [name, file] of [['kurs', 'src/data/kurs.json'], ['mellom-kursene', 'src/data/mellom-kursene.json'],
+    ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json']])
     assert.deepEqual(why(JSON.parse(readFileSync(file, 'utf8')), form(config, name)), [], file);
 });
 
 test('what the tool would refuse is found, where it is, in English and Norwegian', () => {
   const kurs = form(config, 'kurs');
-  const draft = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
+  const draft = JSON.parse(readFileSync(PRACTICE, 'utf8'));
   draft.course.name = 'Et navn som er altfor langt for en telefon';
   draft.course.lead = '';
   draft.course.seats = 0;
@@ -54,5 +59,5 @@ test('what the tool would refuse is found, where it is, in English and Norwegian
     'sections.4: no kind iris / En del skjemaet ikke har.',
   ]);
   // Left out or stored empty, an optional field is fine: the tool does both
-  assert.deepEqual(why({ ...JSON.parse(readFileSync('src/data/kurs.json', 'utf8')), top: { look: 'sign', image: '/a.jpg', alt: 'A', sign: { head: null } } }, kurs), []);
+  assert.deepEqual(why({ ...JSON.parse(readFileSync(PRACTICE, 'utf8')), top: { look: 'sign', image: '/a.jpg', alt: 'A', sign: { head: null } } }, kurs), []);
 });

@@ -1,0 +1,124 @@
+{
+  "course": {
+    "name": "Vinterkurs 2027",
+    "lead": "Fem dager. Én kortfilm. Premiere på fredag.",
+    "start": "2027-02-22",
+    "end": "2027-02-26",
+    "time": "10–15",
+    "age": "13–20 år",
+    "price": "Gratis",
+    "seats": 15,
+    "deadline": "2027-02-12",
+    "signup": "open",
+    "replacesStudio": false
+  },
+  "top": {
+    "look": "poster",
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "alt": "Ei jente i profil holder et kamera.",
+    "focus": {
+      "x": 52,
+      "y": 35
+    },
+    "poster": {
+      "presents": "FilmLab Ung presenterer",
+      "credits": [
+        {
+          "job": "Regi",
+          "name": "Deg"
+        },
+        {
+          "job": "Manus",
+          "name": "Deg"
+        },
+        {
+          "job": "Foto",
+          "name": "Deg"
+        },
+        {
+          "job": "Lyd",
+          "name": "Deg"
+        },
+        {
+          "job": "Klipp",
+          "name": "Deg"
+        }
+      ],
+      "premiere": "Premiere 26. februar"
+    },
+    "sign": {
+      "head": "filmlab ung presenterer"
+    },
+    "frame": {
+      "label": "Kurs · Vinterferien 2027"
+    }
+  },
+  "look": {
+    "colour": "ice",
+    "headings": "block"
+  },
+  "sections": [
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "plain",
+      "label": "Om kurset",
+      "title": "[Skriv overskriften her]",
+      "text": "[Skriv teksten her]",
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "tags",
+      "label": "Kort fortalt",
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "compact",
+        "entrance": "develop"
+      }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "label": "Spørsmål og svar",
+      "title": "Lurer du\npå noe?",
+      "items": [
+        {
+          "question": "Må jeg kunne noe om film fra før?",
+          "answer": "[Skriv svaret her]"
+        },
+        {
+          "question": "Trenger jeg eget utstyr?",
+          "answer": "[Skriv svaret her]"
+        }
+      ],
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Har du en idé?\nBli med.",
+      "share": true,
+      "button": "a",
+      "view": {
+        "bg": "colour",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    }
+  ]
+}

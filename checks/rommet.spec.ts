@@ -20,15 +20,17 @@
 //   src/lib/opplasting.test.ts and github.test.ts.
 import { test, expect, type Page, type Request } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { parse } from 'yaml';
 import { form, choices, type Config, type Field, type Path } from '../src/lib/regler';
 import sharp from 'sharp';
-import { dist } from './pages';
+import { dist, PRACTICE, blob, practised } from './pages';
 
 const ROOM = 'http://localhost:4398/klipperommet/';
-const FILES = { kurset: 'src/data/kurs.json', 'mellom-kursene': 'src/data/mellom-kursene.json' };
+// The two pages the room is handed here: practice pages of their own, never the live content files, which change with every real edit
+// (checks/pages.ts, PRACTICE). Every page these checks open gets them; given() below changes them further.
+const FILES = PRACTICE;
+test.beforeEach(({ context }) => context.route(ROOM, route => practised(route)));
 const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -54,18 +56,10 @@ const field = (page: Page, path: Path) => page.locator(`#panel [data-path="${pat
 // that the course page's file was saved another way (its text, and its version: git's id for it)
 type Draft = { text: string; version: string; base: string; by: string; saved: string };
 type Data = { saving: boolean; sides: { text: string; version: string; shown: boolean; utkast: Draft | null }[] };
-const given = (page: Page, change: (d: Data) => void) => page.route(ROOM, async route => {
-  const html = await (await route.fetch()).text();
-  await route.fulfill({ contentType: 'text/html', body: html.replace(/(<script type="application\/json" id="sidene">)(.*?)(<\/script>)/s, (_, a, data, b) => {
-    const d = JSON.parse(data);
-    change(d);
-    return a + JSON.stringify(d).replaceAll('<', '\\u003c') + b;
-  }) });
-});
+const given = (page: Page, change: (d: Data) => void) => page.route(ROOM, route => practised<Data>(route, change));
 const saved = (page: Page, text: string) => given(page, d => Object.assign(d.sides[0], { text, version: blob(text) }));
 // A drawing asked for: a POST to /klipperommet/<page>/ (Lagre's address has no slash at the end)
 const drawing = (r: Request) => r.method() === 'POST' && r.url().startsWith(ROOM) && r.url().endsWith('/');
-const blob = (text: string) => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex');
 
 test('a page loaded and handed back unchanged is its content file, byte for byte; a change changes only its own line', async ({ page }) => {
   const sent: Buffer[] = [];
@@ -499,9 +493,10 @@ test('the draft is kept in the browser: a reload brings it back; changed back, n
 });
 
 test('a draft from before the page was saved elsewhere is said so; she keeps it, or starts from the page as saved', async ({ page }) => {
-  // The version the room gives a page is git's own id for its file, the one GitHub gives for it too
+  // The version the room gives a page is git's own id for its file, the one GitHub gives for it too: the live file here, as the server
+  // hands it over (a request of the check's own, which the practice pages don't reach)
   const data = await page.request.get(ROOM).then(r => r.text());
-  expect(JSON.parse(data.match(/id="sidene">(.*?)<\/script>/s)![1]).sides[0].version).toBe(execFileSync('git', ['hash-object', FILES.kurset], { encoding: 'utf8' }).trim());
+  expect(JSON.parse(data.match(/id="sidene">(.*?)<\/script>/s)![1]).sides[0].version).toBe(execFileSync('git', ['hash-object', 'src/data/kurs.json'], { encoding: 'utf8' }).trim());
   const sent = posted(page);
   await open(page);
   await part(page, 1);

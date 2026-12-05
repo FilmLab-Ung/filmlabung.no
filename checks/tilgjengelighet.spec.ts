@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
-import { pages } from './pages';
+import { pages, PRACTICE, practised } from './pages';
 
 const sizes = { phone: { width: 360, height: 780 }, desktop: { width: 1280, height: 800 } };
 const scan = async (page: import('@playwright/test').Page) => {
@@ -49,8 +49,9 @@ for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
 // Klipperommet (README, "Klipperommet"): its own tool layer, the marks it puts on the page in its frame, and its panel, open on a part,
 // on the whole page, on the list of parts, the gallery and a template tried; the warning about a draft from before the page was
 // last saved; the page with its marks hidden, and the overview. On the test copy as on the Mac, "local" (playwright.config.ts). With "less motion", so nothing on the page waits
-// half-shown; the page itself is scanned above, as its hidden page.
-const course = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
+// half-shown; the page itself is scanned above, as its hidden page. The room is handed the practice pages (checks/pages.ts), as in
+// checks/rommet.spec.ts, so a real edit to the course page never changes what is scanned here.
+const course = JSON.parse(readFileSync(PRACTICE.kurset, 'utf8'));
 course.sections[1].show = 'Skjult';
 for (const [name, size] of Object.entries(sizes)) {
   test(`Klipperommet on a ${name}`, async ({ page }) => {
@@ -58,6 +59,7 @@ for (const [name, size] of Object.entries(sizes)) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // A draft kept in the browser from an older version of the page, with a part hidden: the warning, and the hidden part's band
     await page.addInitScript(text => localStorage.setItem('klipperommet:kurset', JSON.stringify({ base: 'eldre', text })), JSON.stringify(course, null, 2) + '\n');
+    await page.route('http://localhost:4398/klipperommet/', route => practised(route));
     await page.goto('http://localhost:4398/klipperommet/');
     const settled = () => expect(page.locator('#siden')).toHaveAttribute('aria-busy', 'false');
     await settled();

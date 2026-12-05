@@ -1,0 +1,127 @@
+{
+  "name": "Neste kurs",
+  "lead": "Lag film sammen med andre unge, med utstyr og folk som hjelper deg i gang.",
+  "age": "13–20 år",
+  "price": "Gratis",
+  "top": {
+    "look": "sign",
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "alt": "Ei jente i profil holder et kamera.",
+    "focus": {
+      "x": 52,
+      "y": 35
+    },
+    "sign": {
+      "head": "Kommer snart"
+    }
+  },
+  "look": {
+    "colour": "orange",
+    "headings": "block"
+  },
+  "sections": [
+    {
+      "_block": "text",
+      "show": "Vises",
+      "look": "intro",
+      "label": "Kurs",
+      "title": "Lær å lage film\nfra start til slutt",
+      "text": "På kurset lager dere en film sammen, fra idé og manus til opptak, klipp og premiere.\n\nDu er i en fast gruppe, med en egen veileder.",
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "facts",
+      "show": "Vises",
+      "look": "tags",
+      "label": "Kort fortalt",
+      "view": {
+        "bg": "darkroom",
+        "size": "normal",
+        "height": "compact",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "quote",
+      "show": "Vises",
+      "look": "review",
+      "title": "[Skriv hva noen som har vært på kurs, sa]",
+      "by": "[Navn og alder, for eksempel Ida, 15]",
+      "review": {
+        "stars": "5"
+      },
+      "view": {
+        "bg": "white",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "faq",
+      "show": "Vises",
+      "label": "Spørsmål og svar",
+      "title": "Lurer du\npå noe?",
+      "items": [
+        {
+          "question": "Må jeg kunne noe om film fra før?",
+          "answer": "[Skriv svaret her]"
+        },
+        {
+          "question": "Trenger jeg eget utstyr?",
+          "answer": "[Skriv svaret her]"
+        },
+        {
+          "question": "Når pleier kursene å gå?",
+          "answer": "[Skriv svaret her]"
+        }
+      ],
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "place",
+      "show": "Vises",
+      "look": "video",
+      "label": "Sted og oppmøte",
+      "title": "Her møtes\nvi",
+      "text": "Filmen viser veien fra gata, gjennom døra og opp til studioet.\n\nFinner du ikke fram? Ring oss på 465 88 809.",
+      "door": {
+        "focus": {
+          "x": 50,
+          "y": 50
+        }
+      },
+      "view": {
+        "bg": "black",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    },
+    {
+      "_block": "cta",
+      "show": "Vises",
+      "look": "plain",
+      "title": "Vil du være med\nneste gang?",
+      "text": "Skriv navnet og e-postadressen din, så sier vi fra når neste kurs åpner.",
+      "share": true,
+      "button": "a",
+      "view": {
+        "bg": "colour",
+        "size": "normal",
+        "height": "normal",
+        "entrance": "fade"
+      }
+    }
+  ]
+}

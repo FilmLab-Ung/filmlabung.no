@@ -10,7 +10,8 @@ import type { Change } from './github.ts';
 import type { Config } from './regler.ts';
 
 const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
-const KURS = readFileSync('src/data/kurs.json', 'utf8'), BASE = 'b'.repeat(40), DRAFT = 'f'.repeat(40);
+// The practice pages, not the live content files a real edit changes (checks/pages.ts, PRACTICE)
+const KURS = readFileSync('checks/ovingssider/kurs.json', 'utf8'), BASE = 'b'.repeat(40), DRAFT = 'f'.repeat(40);
 const WHO = { name: 'Bilge', at: '2027-01-09T13:03:00.000Z' };
 
 // GitHub, played: what was saved, and the page and its draft as saved elsewhere if it says so
@@ -36,7 +37,7 @@ test('a good draft is saved to the page, laid out as the editing tool lays out i
     { file: 'src/data/utkast/kurs.json', version: '', text: null },   // and there must be no draft, or it is said
   ] }]);
   const between = github();
-  await lagre({ side: 'mellom-kursene', text: readFileSync('src/data/mellom-kursene.json', 'utf8'), base: BASE }, config, 'none', between.saver, WHO);
+  await lagre({ side: 'mellom-kursene', text: readFileSync('checks/ovingssider/mellom-kursene.json', 'utf8'), base: BASE }, config, 'none', between.saver, WHO);
   assert.deepEqual(between.saved[0].changes.map(c => c.file), ['src/data/mellom-kursene.json', 'src/data/utkast/mellom-kursene.json']);
 });
 

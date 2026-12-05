@@ -10,18 +10,18 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { form, type Config, type Field, type Path } from '../src/lib/regler';
-import { dist } from './pages';
+import { dist, PRACTICE } from './pages';
 
 const ON = 'http://localhost:4398';
 const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
-const KURS = read('src/data/kurs.json');
+const KURS = read(PRACTICE.kurset);   // the practice page, not the live file a real edit changes (checks/pages.ts)
 // Each page as the room draws it: its side, the draft sent, the form its fields are in, and the page as a whole (the catalogue's parts
 // are drawn on the course page's facts and top)
 const PAGES = [
   { name: 'the catalogue page', side: 'alle-delene', form: 'kurs', whole: { ...KURS, sections: read('src/data/katalog.json').sections } },
   ...['poster', 'sign', 'frame', 'flyer'].map(look => ({ name: `the course page, top ${look}`, side: 'kurset', form: 'kurs', whole: { ...KURS, top: { ...KURS.top, look } } })),
-  { name: 'the page between courses', side: 'mellom-kursene', form: 'mellom-kursene', whole: read('src/data/mellom-kursene.json') },
+  { name: 'the page between courses', side: 'mellom-kursene', form: 'mellom-kursene', whole: read(PRACTICE['mellom-kursene']) },
 ];
 const WORDS = ['string', 'text'];   // the fields for words; the others (dates, numbers, choices, photos) give words the page makes
 
