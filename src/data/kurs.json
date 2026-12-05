@@ -119,29 +119,6 @@
         "height": "normal",
         "entrance": "fade"
       }
-    },
-    {
-      "_block": "photos",
-      "show": "Vises",
-      "look": "wall",
-      "title": "[Skriv overskriften her]",
-      "view": {
-        "bg": "black",
-        "size": "normal",
-        "height": "normal",
-        "entrance": "fade",
-        "photo": "bw"
-      },
-      "photos": [
-        {
-          "focus": {
-            "x": 57,
-            "y": 42
-          },
-          "alt": "Jhff",
-          "image": "/src/assets/kurs/2_manus_0536.jpg"
-        }
-      ]
     }
   ]
 }
