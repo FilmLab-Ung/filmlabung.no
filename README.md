@@ -97,6 +97,8 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 
 `npm run check` builds the site and tests the built pages in Chrome (the one installed on the machine), served the way Cloudflare serves them. `npm run deploy` runs it first, and GitHub runs it at every push. A new page is checked without being added anywhere.
 
+**Practice pages.** The checks that change, count, move or name the course pages' parts (mostly Klipperommet's) work on practice pages of their own, `checks/ovingssider/kurs.json` and `mellom-kursene.json`, and the room is handed those in the checks, with no draft and /kurs/ showing neither page (`checks/pages.ts`, `practised`). The live files in `src/data/` change with every real edit, as do the switch for /kurs/ and a saved draft, so no real edit stops a save. The live pages are still checked as they are: they keep to their forms, and the pages built from them pass the links, accessibility and weight checks. A new check of the room's parts uses `PRACTICE`, never `src/data/kurs.json`. When a form changes, change the practice pages with it (`src/lib/regler.test.ts` fails until they keep to it).
+
 | Check | File | Fails when |
 |---|---|---|
 | The pages build | (the build itself) | A page, a picture or a data file has an error |

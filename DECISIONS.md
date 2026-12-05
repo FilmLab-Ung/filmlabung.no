@@ -2,6 +2,17 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-05: the checks get practice pages of their own
+
+Christopher's go, 2026-12-05 ("fix checks"), after his save from the room (2609ca7) was stopped by our own checks. Built by Claude on the branch `ovingsside`; the calls below are Claude's.
+
+| Decision | Why |
+|---|---|
+| The checks that change, count, move or name the course pages' parts work on two practice pages, `checks/ovingssider/kurs.json` and `mellom-kursene.json` (copies of the two pages as at 312dc2a), instead of the live files in `src/data/` | They used the live files as practice material ("sections.4", "part 2", "2 deler er ikke med"), so a real edit stopped every save until it was undone. Tried in a copy before the fix, the full checks with one real edit at a time: a part added (his save) failed 8, a part removed and one moved 19, /kurs/ switched to the course 3, switched to the page between courses 44, the course shown with a draft saved 21; only a change to the page between courses passed. After: all pass in each (README, "The automatic checks") |
+| The room, in the checks, is handed the practice pages, with no draft, /kurs/ showing neither page and the course page first (`practised` in `checks/pages.ts`), whatever the live files, the switch (`kurssiden.json`) and `src/data/utkast/` say; a check that needs the room told otherwise says so on top, as before | The room starts from what the server hands it, and the live switch and a draft changed which page it opened, whether Lagre saves or keeps a draft, and what it warns about. The switch is the step that makes the course page public, so without this every save would have been stopped from that day |
+| The live files are still checked for what they are: that they keep to their forms (`src/lib/regler.test.ts`, which now holds the practice pages to the form too, so they can't go stale when a form changes), the pages built from them (links, accessibility, weight), each drawing matching its hidden page (`checks/klipperommet.spec.ts`), and the version the server hands the room (git's id for the live file) | These are real checks of the real pages, and none depends on which parts the page has. A real edit that breaks one of them should still stop a save |
+| Nothing visitors get changes: only files under `checks/` and two `src/lib/*.test.ts` | A change to the checks alone |
+
 ## 2026-12-04: small fixes before Bilge uses Klipperommet
 
 Christopher's go, 2026-12-04 ("execute small fixes"), the list in the notes' "Next". Built by Claude on the branches `sma-fikser` and, for the team's name, `access-navn`.
