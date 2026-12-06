@@ -25,6 +25,7 @@ import { parse } from 'yaml';
 import { form, choices, type Config, type Field, type Path } from '../src/lib/regler';
 import sharp from 'sharp';
 import { dist, PRACTICE, blob, practised } from './pages';
+import { unquote } from '../src/lib/sitat';
 
 const ROOM = 'http://localhost:4398/klipperommet/';
 // The two pages the room is handed here: practice pages of their own, never the live content files, which change with every real edit
@@ -1592,11 +1593,11 @@ const TO_THE_PANEL = [
   'cta/plain share', 'cta/ticket share',                                          // a switch, on a button
   'film/cinema title', 'film/vhs title',                                          // a film of the site's, by its name
   'people/cards people.N.name', 'people/casting people.N.name', 'people/credits people.N.name',   // the team on Om oss, by name
-  'photos/line photos.N.name', 'photos/stills photos.N.subtitle', 'photos/wall photos.N.name',   // "01 Idé"; on the photo's button
-  'programme/call days.N.title', 'programme/list days.N.date', 'programme/list days.N.time',   // "Dag 1 av 5 · …: Idé"; dates, "Kl. 10–15"
-  'programme/timeline days.N.date', 'programme/timeline days.N.title',            // the ruler, hidden from screen readers
-  'programme/week days.N.date', 'programme/week days.N.title', 'programme/week days.N.plan.N.what',   // the day or the time beside them
-  'quote/plain title', 'quote/review review.stars', 'quote/review title',         // «the quote»; stars
+  'photos/stills photos.N.subtitle', 'photos/wall photos.N.name',                 // on the photo's button
+  'programme/list days.N.date', 'programme/list days.N.time',                     // dates, "Kl. 10–15"
+  'programme/timeline days.N.date', 'programme/timeline days.N.title',            // the ruler, hidden from screen readers; on the clip's button
+  'programme/week days.N.date',                                                   // a date
+  'quote/review review.stars',                                                    // stars
   'script/subtitles lines.N.text',                                                // a subtitle made from the line
   'side image',                                                                   // "Bildet er ikke valgt ennå"
   'ticker title',                                                                 // the band's copies, hidden from screen readers
@@ -1612,10 +1613,12 @@ test('on every kind of part, in every look, words typed in a field are typed on 
   }, ['klipperommet:kurset', JSON.stringify({ base: blob(KURS), text: `${JSON.stringify(draft, null, 2)}\n` })]);
   await open(page);
   const inFrame = page.frameLocator('#siden'), f = await frame(page), kinds = draft.sections.map(p => p.look ? `${p._block}/${p.look}` : p._block);
-  // A word of each field in each part, the first item of a list standing for the rest
+  // A word of each field in each part, the first item of a list standing for the rest: one on the screen at this width, and her words
+  // themselves, not the line round them that holds the page's own too («», "01", "Dag 1 av 5 · mandag:"), whose click opens the panel
   const words = await inFrame.locator('.course > .s [data-felt]').evaluateAll(els => {
     const seen = new Set<string>();
     return els.flatMap(el => {
+      if (!el.getClientRects().length || el.querySelector(`[data-felt="${(el as HTMLElement).dataset.felt}"]`)) return [];
       const part = el.closest('.course > .s')!, n = Number(part.querySelector<HTMLElement>(':scope > .km-merke')!.dataset.n), felt = (el as HTMLElement).dataset.felt!;
       const field = felt.replace(/\.\d+(?=\.|$)/g, '.N');
       if (seen.has(`${n} ${field}`)) return [];
@@ -1647,7 +1650,8 @@ test('on every kind of part, in every look, words typed in a field are typed on 
     const now = await el.evaluate(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]);
     if (Math.abs(now[0] - size[0]) > .5 || Math.abs(now[1] - size[1]) > .5) wrong.push(`${name}: ${size.join('×')} became ${now.join('×')} as she began`);
     // A letter typed and taken away: the field then holds the words read off the page, which must be the words stored
-    const stored = String(get(draft, path));
+    // A quote's own marks are the page's: her first letter stores the quote without them, as the form asks
+    const stored = w.felt === 'title' && draft.sections[w.n - 1]._block === 'quote' ? unquote(String(get(draft, path))) : String(get(draft, path));
     await page.keyboard.type('Q');
     await page.keyboard.press('Backspace');
     const back = await field(page, path).inputValue({ timeout: 5000 });
@@ -1658,6 +1662,41 @@ test('on every kind of part, in every look, words typed in a field are typed on 
   expect(wrong).toEqual([]);
   expect([...new Set(panel)].sort()).toEqual([...TO_THE_PANEL].sort());
   expect(words.length - panel.length, 'fields typed on the page').toBeGreaterThan(80);
+});
+
+test('a click on the page\'s own words round hers (a quote\'s «», "01" before a photo\'s name) types in hers, at the nearer end', async ({ page }) => {
+  // The catalogue page's parts as her draft of the course page, as above
+  const draft = { ...JSON.parse(KURS), sections: JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[] };
+  await page.addInitScript(([key, kept]) => {
+    if (sessionStorage.getItem('sjekk')) return;
+    localStorage.setItem(key, kept);
+    sessionStorage.setItem('sjekk', '1');
+  }, ['klipperommet:kurset', JSON.stringify({ base: blob(KURS), text: `${JSON.stringify(draft, null, 2)}\n` })]);
+  await open(page);
+  const inFrame = page.frameLocator('#siden'), f = await frame(page);
+  const at = (block: string, look: string) => draft.sections.findIndex(p => p._block === block && p.look === look) + 1;
+  for (const [n, felt, where, mark] of [[at('quote', 'review'), 'title', 'after', '»'], [at('quote', 'plain'), 'title', 'before', '«'],
+    [at('photos', 'line'), 'photos.0.name', 'before', '01']] as const) {
+    const words = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${n}"]) [data-felt="${felt}"]:not(:has([data-felt]))`).first();
+    // A click just beside her words, on the page's own: it lands on the line round them, not on hers
+    const hit = await words.evaluate((e, where) => {
+      e.scrollIntoView({ block: 'center' });
+      const r = e.ownerDocument.createRange();
+      r.selectNodeContents(e);
+      const rects = [...r.getClientRects()], q = where === 'before' ? rects[0] : rects.at(-1)!;
+      const x = where === 'before' ? q.left - 6 : q.right + 6, y = q.top + q.height / 2, there = e.ownerDocument.elementFromPoint(x, y)!;
+      there.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+      return { line: there === e.parentElement || there === e.parentElement?.querySelector('small'), text: there.textContent };
+    }, where);
+    expect(hit.line, `${mark}: the click lands on the page's own words`).toBe(true);
+    expect(hit.text).toContain(mark);
+    await expect(words, `${mark}: her words typed in`).toHaveAttribute('contenteditable', 'true');
+    const stored = String(get(draft, place(`sections.${n - 1}.${felt}`)));
+    expect(await f.evaluate(() => [getSelection()!.focusNode!.textContent, getSelection()!.focusOffset]), `${mark}: the cursor at the nearer end`)
+      .toEqual([stored, where === 'before' ? 0 : stored.length]);
+    await page.keyboard.press('Escape');
+    await settled(page);
+  }
 });
 
 test.describe(() => {

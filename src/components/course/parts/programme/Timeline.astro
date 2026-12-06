@@ -3,7 +3,8 @@
 // (with the day's photo, if it has one), a sound track under it, and a red playhead. Tap a clip and the playhead moves there and the
 // day's plan shows under the timeline. When the part is first scrolled to, the playhead runs across the week once (4 s; only its
 // position moves, the motion rules; still for "less motion"). Without scripts every day's plan is shown. From the course page preview
-// (K1, version 2). level: the heading level of each day, one under the part's headline.
+// (K1, version 2). level: the heading level of each day, one under the part's headline. A line of a day's plan has an element of its
+// own beside its time, so Klipperommet's room can let her type in it on the page (README, "Typing on the page").
 import { Image } from 'astro:assets';
 import { file } from '../../../../lib/bilder';
 import { delen, siden, type Day } from '../../../../lib/deler';
@@ -49,7 +50,7 @@ const high = (d: Day) => d.plan.find(p => p.mark === 'high');
       <p class="lbl" {...f('days', d.index, 'date')}>{[d.when.long || `Dag ${i + 1}`, d.time && `kl. ${d.time}`].filter(Boolean).join(' · ')}</p>
       <H class="name" {...f('days', d.index, 'title')}>{d.title}</H>
       {d.text && <p {...f('days', d.index, 'text')}>{d.text}</p>}
-      {d.plan.length > 0 && <ul>{d.plan.map(p => <li {...f('days', d.index, 'plan', p.index, 'what')}>{p.time && <b {...f('days', d.index, 'plan', p.index, 'time')}>{p.time}</b>} {p.what}</li>)}</ul>}
+      {d.plan.length > 0 && <ul>{d.plan.map(p => <li {...f('days', d.index, 'plan', p.index, 'what')}>{p.time && <b {...f('days', d.index, 'plan', p.index, 'time')}>{p.time}</b>} <span {...f('days', d.index, 'plan', p.index, 'what')}>{p.what}</span></li>)}</ul>}
       {d.unfinished && <span class="wait">Vises ikke ennå</span>}
     </div>
   ))}

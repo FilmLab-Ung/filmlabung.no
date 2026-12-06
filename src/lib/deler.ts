@@ -24,6 +24,7 @@ import om from '../data/om-oss.json' with { type: 'json' };
 import filmer from '../data/filmer.json' with { type: 'json' };
 import { DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, day } from './aktiviteter.ts';
 import type { Page } from './kurs.ts';
+import { unquote } from './sitat.ts';
 
 // The switches the parts share ("Visning" in the form), with their Norwegian names as the form has them. The first choice is
 // the standard one. Each background has text colours of its own, so words stay readable on it (Section.astro).
@@ -344,7 +345,7 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
         credits: { small: clean(raw.credits?.small), big: clean(raw.credits?.big) } };
     } else if (kind === 'quote') {
       // The quote marks are the page's: any the editor typed around it are taken off, so they are never doubled
-      const quote = lines.join('\n').replace(/^[«"“”']+|[»"“”']+$/g, '').trim();
+      const quote = unquote(lines.join('\n'));
       if (!quote) return empty();
       // Its longest word as shown, with the marks, sets how far it shrinks in the big look
       const title = { lines, longest: longest(`«${quote}»`.split('\n')) };

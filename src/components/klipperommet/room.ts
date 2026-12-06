@@ -13,6 +13,7 @@
 // will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind. Module E8a: a click on a word on the page
 // opens the panel at the field it comes from (toField). Module E8b: on a computer she types straight on the page (write).
 import { breaks, choices, type Field, type Path } from '../../lib/regler';
+import { unquote } from '../../lib/sitat';
 import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
 import { group, say, summary, fresh, at, place, get, set, esc } from './panel';
@@ -280,22 +281,22 @@ function fieldOf(word: Element | null): { view: Exclude<View, null>; field: stri
 }
 // A word clicked: its panel opens, the page staying where it is, and the field is shown as Angre shows one (reveal): scrolled to, the
 // item it is in opened, lit. On a computer the cursor goes where she clicked, in the words on the page, ready to type (module E8b,
-// write); where the page shows the field otherwise than it is stored (a date, "15 plasser", «a quote»), or the words are on a button,
+// write); where the page shows the field otherwise than it is stored (a date, "15 plasser"), or the words are on a button,
 // it goes into the field in the panel, at the end. A phone keeps its keyboard down, as it would cover the page she just tapped.
 // chosen: words she selected with this click, which she can type over in the same way; elsewhere a selection does nothing.
 // False: no word from a field, or nothing to do.
 function toField(word: HTMLElement | null, e: MouseEvent, chosen: Range | null) {
   const at = fieldOf(word);
   if (!at) return false;
-  const { view, field } = at, fine = matchMedia('(pointer: fine)').matches, here = fine ? typeable(word!, field) : null;
-  if (chosen && !(here && word!.contains(chosen.commonAncestorContainer))) return false;
-  const caret = here ? chosen ?? caretAt(e, word!) : null;   // before the panel opens, which can move the words
-  if (here && word!.closest('details[open] > summary')) e.preventDefault();   // a question opened stays open
+  const { view, field } = at, fine = matchMedia('(pointer: fine)').matches, here = fine ? hers(word!, field) : null;
+  if (chosen && !(here && here.el.contains(chosen.commonAncestorContainer))) return false;
+  const caret = here ? chosen ?? caretAt(e, here.el) : null;   // before the panel opens, which can move the words
+  if (here && here.el.closest('details[open] > summary')) e.preventDefault();   // a question opened stays open
   if (open !== view) show(view, false, false);
   reveal(field);
   if (!fine) return true;
   if (here) {
-    write(word!, field, here, caret!);
+    write(here.el, field, here.how, caret!);
     return true;
   }
   const control = panel.querySelector<HTMLElement>(`[data-path="${field}"]:is(:checked, :not([type="radio"])), [data-velg="${field}"]`);
@@ -314,7 +315,7 @@ function pointed(e: PointerEvent) {
   if (!at) return doc.querySelector('body > .km-navn')?.remove();
   const name = tagName(at.field);
   if (!name) return doc.querySelector('body > .km-navn')?.remove();
-  word!.classList.toggle('km-skrivbar', !!typeable(word!, at.field));
+  word!.classList.toggle('km-skrivbar', !!hers(word!, at.field));
   tagOver(word!, name);
 }
 // A field's name in the tag: "Spørsmål", or "Hele siden · Pris" for the whole page's. Empty: a field the draft no longer has (a part
@@ -389,32 +390,47 @@ function words(el: Element) {
 const stored = (typed: string, single: boolean) => (single ? typed.replace(/\s*\n\s*/g, ' ') : typed).replace(/[ \t]+/g, ' ').trim();
 
 // Words she can type straight on the page, and how: a field for words, of one line ("string") or several ("text"), shown as it is
-// stored, as the page tidies it (brackets off, spaces round it, a text in paragraphs, a headline in its lines). Not words on a button,
+// stored, as the page tidies it (brackets off, spaces round it, a text in paragraphs, a headline in its lines, a quote's own marks off:
+// the page's «» stand round the words, and her first letter stores them without hers, as the form asks). Not words on a button,
 // link or label, which do their own thing; not copies a screen reader skips (a ticker's); not where another field's words are inside.
 // starting: the starting words in brackets ("[Skriv overskriften her]"), which her first letter replaces. Null: the panel's field.
 function typeable(word: HTMLElement, field: string) {
   let f: Field | undefined;
   try { f = fieldAt(place(field)); } catch { return null; }
-  const value = get(page.draft, place(field)), single = f?.type === 'string';
+  const path = place(field), value = get(page.draft, path), single = f?.type === 'string';
   if (!f || !single && f.type !== 'text' || typeof value !== 'string' || !('contentEditable' in word)) return null;
   if (word.closest('button, a[href], label, [role="button"], [aria-hidden="true"]') || word.querySelector('[data-felt]')) return null;
   const tidy = (s: string) => stored(s.replace(/[[\]]/g, '').replace(/\u00a0/g, ' ').split('\n').map(line => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n'), single);
-  return tidy(words(word)) === tidy(value) ? { label: f.label ?? '', single, starting: /^\s*\[[^\]]*\]\s*$/.test(value) } : null;
+  const quote = path.length === 3 && path[2] === 'title' && (get(page.draft, path.slice(0, 2)) as { _block?: string } | undefined)?._block === 'quote';
+  return tidy(words(word)) === tidy(quote ? unquote(value) : value) ? { label: f.label ?? '', single, starting: /^\s*\[[^\]]*\]\s*$/.test(value) } : null;
+}
+// The words she types in when a word from a field is clicked: the word itself; or, on the line round her words that holds the page's
+// own too (a quote's «», "01" before a photo's name, "Dag 1 av 5 · mandag:"), her words in it, which stand in an element of their own
+// with the same field (2026-12-06). So a click on the page's own words beside hers, or on the edge where they meet (Chrome gives a
+// big quote's last pixels to its »), types in hers. Null: the panel's field.
+function hers(word: HTMLElement, field: string) {
+  const inner = word.querySelectorAll<HTMLElement>(`[data-felt="${word.dataset.felt}"]`), el = inner.length === 1 ? inner[0] : word;
+  const how = typeable(el, field);
+  return how && { el, how };
 }
 // Where a click lands among the words, as the browser reckons it: the place for the cursor. Otherwise (on the page's own words in
-// them, or beside them) the end of hers: after their last letter, not after the space before the page's own.
+// them, or beside them) the nearer end of hers: their start for a click before them (a quote's «, "01"), else their end, after their
+// last letter, not after the space before the page's own.
 function caretAt(e: MouseEvent, word: HTMLElement) {
   const doc = word.ownerDocument, range = doc.createRange(), p = doc.caretPositionFromPoint?.(e.clientX, e.clientY);
   const r = p ? null : doc.caretRangeFromPoint?.(e.clientX, e.clientY), node = p?.offsetNode ?? r?.startContainer;
+  const offset = p?.offset ?? r?.startOffset ?? 0;
   if (node?.nodeType === Node.TEXT_NODE && word.contains(node) && !node.parentElement!.closest(PAGES_OWN)) {
-    range.setStart(node, p?.offset ?? r!.startOffset);
+    range.setStart(node, offset);
     return range;
   }
+  range.selectNodeContents(word);
+  const before = !!node && range.comparePoint(node, offset) < 0;
   const texts = doc.createTreeWalker(word, NodeFilter.SHOW_TEXT);
-  let last: Text | null = null;
-  for (let t = texts.nextNode() as Text | null; t; t = texts.nextNode() as Text | null) if (t.data.trim() && !t.parentElement!.closest(PAGES_OWN)) last = t;
-  if (last) range.setStart(last, last.data.trimEnd().length);
-  else range.selectNodeContents(word);
+  let first: Text | null = null, last: Text | null = null;
+  for (let t = texts.nextNode() as Text | null; t; t = texts.nextNode() as Text | null) if (t.data.trim() && !t.parentElement!.closest(PAGES_OWN)) { first ??= t; last = t; }
+  if (before && first) range.setStart(first, first.data.length - first.data.trimStart().length);
+  else if (last) range.setStart(last, last.data.trimEnd().length);
   range.collapse(true);
   return range;
 }

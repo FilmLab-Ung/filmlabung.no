@@ -3,6 +3,8 @@
 // "Anmeldelse med stjerner": as on a film poster, the stars above and the words in big letters in the page's heading style, as big
 // as the size step allows and smaller when the longest word would not fit across the screen (--n, as the headlines).
 // The quote marks are the page's (src/lib/deler.ts takes off any the editor typed). From the course page preview (K1).
+// Her words have an element of their own inside the marks, so Klipperommet's room can let her type in them on the page (README,
+// "Typing on the page"); a click on the marks opens the field in the panel.
 import { delen, type Part } from '../../../lib/deler';
 
 interface Props { part: Extract<Part, { kind: 'quote' }> }
@@ -12,7 +14,7 @@ const { part } = Astro.props, f = delen(Astro.locals);
   {part.look === 'review' && (
     <p class="stars" role="img" {...f('review', 'stars')} aria-label={`${part.stars} av 5 stjerner`}>{'★'.repeat(part.stars) + '☆'.repeat(5 - part.stars)}</p>
   )}
-  <blockquote><p class:list={{ hl: part.look === 'review' }} style={`--n: ${part.title.longest}`} {...f('title')}>«{part.quote}»</p></blockquote>
+  <blockquote><p class:list={{ hl: part.look === 'review' }} style={`--n: ${part.title.longest}`} {...f('title')}>«<span {...f('title')}>{part.quote}</span>»</p></blockquote>
   {part.by && <figcaption {...f('by')}>{part.by}</figcaption>}
 </figure>
 
@@ -24,6 +26,7 @@ const { part } = Astro.props, f = delen(Astro.locals);
   /* The big look: the headline's letters in the page's heading style, shrunk to fit the longest word, as in Head.astro */
   .quote .hl { --avail: calc(min(100vw, 1280px) - var(--gl) - var(--gr));
     font-size: min(calc(var(--k, 1) * var(--ks, 1) * (11vw + .5rem)), calc(var(--avail) / (var(--n) * var(--cw, .55)))); }
+  .quote .hl span { display: inline; }   /* her words stay in line with the marks: the heading style puts each span on its own line (global.css) */
   .stars { font-size: 1.75rem; line-height: 1; letter-spacing: .14em; color: var(--a); }
   figcaption { font: 800 1rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .2em; color: var(--mut); }
   @media (min-width: 900px) {

@@ -1,6 +1,7 @@
 ---
 // Bilder, look "Tørkesnor": the photos as prints pegged on a line in the darkroom's red light, each with its number and short name,
-// like Hjem's Kurs section (Prints.astro). Two across on phones, five on wide screens. From the course page preview (K1).
+// like Hjem's Kurs section (Prints.astro). Two across on phones, five on wide screens. From the course page preview (K1). The name has
+// an element of its own after the number, so Klipperommet's room can let her type in it on the page (README, "Typing on the page").
 import Zoom from './Zoom.astro';
 import { delen, type Photo } from '../../../../lib/deler';
 
@@ -12,7 +13,7 @@ const { photos, bw } = Astro.props, f = delen(Astro.locals);
     <li>
       <div class="print">
         <Zoom {photo} {bw} widths={[240, 400, 640]} sizes="(min-width: 1280px) 220px, (min-width: 900px) 17vw, 45vw" />
-        <p {...f('photos', photo.index, 'name')}><small>{String(i + 1).padStart(2, '0')}</small>{photo.name && ` ${photo.name}`}</p>
+        <p {...f('photos', photo.index, 'name')}><small>{String(i + 1).padStart(2, '0')}</small>{photo.name && [' ', <span {...f('photos', photo.index, 'name')}>{photo.name}</span>]}</p>
       </div>
     </li>
   ))}

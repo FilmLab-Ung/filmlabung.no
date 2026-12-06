@@ -1,7 +1,9 @@
 ---
 // Program, look "Ukeplan": the days side by side, each with its plan hour by hour (or its line, without a plan). On phones the
 // days slide sideways, one and a bit on the screen (so it shows there is more), and the row can be scrolled with the keyboard.
-// From the course page preview (K1). level: the days' heading level, one under the part's headline.
+// From the course page preview (K1). level: the days' heading level, one under the part's headline. A day's title and a line of
+// its plan have an element of their own beside the date and the time, so Klipperommet's room can let her type in them on the page
+// (README, "Typing on the page").
 import { delen, type Day } from '../../../../lib/deler';
 
 interface Props { days: Day[]; level: 2 | 3 }
@@ -10,8 +12,8 @@ const { days, level } = Astro.props, f = delen(Astro.locals), H = `h${level}` as
 <ol class="uke" style={`--days: ${days.length}`} tabindex="0" aria-label="Uka, dag for dag">
   {days.map(d => (
     <li>
-      <H class="name" {...f('days', d.index, 'title')}><small {...f('days', d.index, 'date')}>{[d.when.wd, d.date ? `${d.when.n}. ${d.when.month}` : d.when.n].join(' ')}</small>{d.title}</H>
-      {d.plan.length > 0 ? d.plan.map(p => <p class:list={['b', p.mark]} {...f('days', d.index, 'plan', p.index, 'what')}>{p.time && <span class="t" {...f('days', d.index, 'plan', p.index, 'time')}>{p.time}</span>}{p.what}</p>) : d.text && <p class="b" {...f('days', d.index, 'text')}>{d.text}</p>}
+      <H class="name" {...f('days', d.index, 'title')}><small {...f('days', d.index, 'date')}>{[d.when.wd, d.date ? `${d.when.n}. ${d.when.month}` : d.when.n].join(' ')}</small><span {...f('days', d.index, 'title')}>{d.title}</span></H>
+      {d.plan.length > 0 ? d.plan.map(p => <p class:list={['b', p.mark]} {...f('days', d.index, 'plan', p.index, 'what')}>{p.time && <span class="t" {...f('days', d.index, 'plan', p.index, 'time')}>{p.time}</span>}<span {...f('days', d.index, 'plan', p.index, 'what')}>{p.what}</span></p>) : d.text && <p class="b" {...f('days', d.index, 'text')}>{d.text}</p>}
       {d.unfinished && <span class="wait">Vises ikke ennå</span>}
     </li>
   ))}

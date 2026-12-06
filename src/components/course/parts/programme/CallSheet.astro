@@ -3,7 +3,9 @@
 // which: meeting time, the place, the day hour by hour, the scenes shot that day (numbered through the week, their length in
 // eighths of a page, as on a real call sheet), who does what, and the part's own note. Contact from the site (src/data/site.json).
 // Without scripts every day is shown, one under the other, and the buttons are not. From the course page preview (K1, version 2).
-// id: unique on the page; level: the heading level of each day, one under the part's headline.
+// id: unique on the page; level: the heading level of each day, one under the part's headline. Words typed in a field that stand
+// beside the page's own (a day's title after "Dag 1 av 5") have an element of their own, so Klipperommet's room can let her type in
+// them on the page (README, "Typing on the page").
 import site from '../../../../data/site.json';
 import { delen, siden, type Day } from '../../../../lib/deler';
 import type { Page } from '../../../../lib/kurs';
@@ -31,7 +33,7 @@ const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
               {days.map((x, j) => <button type="button" data-go={j} aria-pressed={String(i === j)} aria-label={`Dag ${j + 1}${x.when.long && `, ${x.when.long}`}`}>{j + 1}</button>)}
             </div>
           )}
-          <H class="of" {...f('days', d.index, 'title')}>Dag {i + 1} av {days.length}{d.when.long && ` · ${d.when.long}`}: {d.title}</H>
+          <H class="of" {...f('days', d.index, 'title')}>Dag {i + 1} av {days.length}{d.when.long && ` · ${d.when.long}`}: <span {...f('days', d.index, 'title')}>{d.title}</span></H>
           {d.text && <p class="cs-text" {...f('days', d.index, 'text')}>{d.text}</p>}
         </div>
         <dl class="cs-info">{info.map(([dt, dd, from]) => <div><dt>{dt}</dt><dd {...from}>{dd}</dd></div>)}</dl>
