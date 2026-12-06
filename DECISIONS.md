@@ -2,6 +2,26 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: Klipperommet E7b, the gift: the welcome, the guide, and the keyboard check
+
+Christopher's go ("execute 7b"), the last module of the editor (KLIPPEROMMET_PLAN). Built by Claude on the branch `gave`; the calls below are Claude's unless said. How it works: README, "The welcome and the guide". The welcome's words are a draft for Christopher to make his own (the plan: "in Christopher's words").
+
+| Decision | Why |
+|---|---|
+| The welcome and the guide each written as a Markdown file beside the room's script (`velkommen.md`, `veiledning.md`), put into the room's page when it is drawn | Words, not code: Christopher can change them on GitHub in the browser, and the guide reads as a page of its own there, ready for the handbook. One source for both |
+| The guide in the panel, behind "?" beside the room's name, not in a dialog | A dialog would hide the page; in the panel she reads a step and does it with the page in view. It opens and closes as the other panels do, and Esc goes back to "?" |
+| "?" beside the name, not with the tools; the name's column 12.625rem below 1400 px (was 10.5) | The bar had no room: measured, a button among the tools would take it to two lines at 1280 px. Beside the name it costs 34 px there and nothing from 1400 px; without Publiser the bar stays one line at every width (20 px to spare at 1280) |
+| The welcome opens by itself once per browser, marked as seen in localStorage beside the drafts; not by itself where the browser keeps nothing; "Les velkomsten igjen" at the guide's foot | The plan's "the first time Bilge opens it". In a private window it could never be marked, and would open at every visit. A note meant as a gift should not be lost to one quick click |
+| Shown to whoever opens the room, not only to Bilge | The room knows only the editor's name from the list in Cloudflare; keying the note to one name would hide it from Christopher on the Mac and on the live site before she sees it. Whoever takes over after him can change or empty `velkommen.md` |
+| The welcome's value emptied each time it opens (`returnValue`) | Found by trying: Safari keeps the last button's value through Esc (Chrome empties it), so Esc on the welcome opened from the guide would open the guide again. The checks run in Chrome, so they can't hold this; tried in Safari's engine by script |
+| Words in bold in the guide must be words the room shows (`veiledning.test.ts`, proven to fail on a wrong name) | So a button renamed later can't leave the guide pointing at something that isn't there |
+| The checks start with the welcome seen (`storageState`, `playwright.config.ts`); four checks that nothing is left in the browser now count only drafts | Otherwise the welcome would lie over the room in every check, as it does only on her first day. Its own checks start from a browser that has seen nothing |
+| Found in the keyboard check, fixed: the panel made again by something arriving after it opened kept the keyboard nowhere; now it stays on the same element, in a field at the same letter (`refresh`, `room.ts`) | Seen with "Tidligere versjoner" opened from the keyboard (its list arrives after the panel opens: the keyboard fell to the page). The same would happen when the photos' small copies arrive while she types in Hele siden. A check for both, proven to fail without the fix |
+
+The keyboard check (by script, in Chrome, at phone and PC width): every control in the bar, the panels and the page's marks reached with Tab, in order, with the orange ring; each panel and dialog opens on its heading; Esc closes it and goes back to the button that opened it; the dialogs keep the keyboard inside. What a screen reader is told was read from the browser's accessibility tree (every button named, the panel named by its heading, the status lines announced). A real screen reader (VoiceOver) and a phone in the hand are left to Christopher, with Bilge (the plan's "done when").
+
+Found, not changed (not in what was approved): with Publiser shown, which happens once `/kurs/` shows a page, the bar already takes two lines at 1280, 1500 and 1600 px since E11's clock button; the one-line check measures it without Publiser. "?" adds to it at 1280 px, still two lines.
+
 ## 2026-12-06: A check that fails on timing alone no longer stops a save
 
 Christopher's go ("execute fluke fix"), after GitHub's checks stopped his push of the panels' new look (4f5580f): one check failed, typing on the page (`checks/rommet.spec.ts`), which passes on the Mac. Claude's proposal and build.
