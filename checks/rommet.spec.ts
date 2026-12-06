@@ -14,6 +14,8 @@
 // - a draft of its own (module E10): while /kurs/ shows the page, Lagre keeps her work in the page's draft on GitHub and Publiser puts
 //   it live, the draft going with it; the draft is where her work starts on any machine; one begun before the page was saved in the
 //   form is said so.
+// - the earlier versions (module E11): every save listed, with what changed; one looked at on the page without changing anything, and
+//   made her draft again with Angre to take it back; older ones fetched; the draft's saves among them while /kurs/ shows the page.
 // - photos (module E6): picked from the site's own, in small copies, and drawn; the focus point tapped on the photo, the numbers, the
 //   crops and the page following; an upload made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), waiting
 //   until the site has it, and said when it is ready or stopped. GitHub's side is played here too; the server's is in
@@ -760,7 +762,7 @@ test("the page's draft on GitHub is where her work starts, on any machine, said 
   const sent = posted(page);
   await open(page);
   expect(sent.at(-1), 'the draft is drawn').toBe(draft.text);
-  await expect(page.locator('#melding')).toHaveText(/^Utkastet som Bilge lagret lørdag 9\. januar kl\. \d\d\.03, er hentet fram\. Det er ikke publisert ennå\.$/);
+  await expect(page.locator('#melding')).toHaveText(new RegExp(`^Utkastet som Bilge lagret lørdag 9\\. januar ${new Date().getFullYear() === 2027 ? '' : '2027 '}kl\\. \\d\\d\\.03, er hentet fram\\. Det er ikke publisert ennå\\.$`));
   await expect(page.locator('#varsel')).toBeHidden();
   await expect(page.locator('#utkast')).toHaveText('Utkastet er lagret, ikke publisert');
   await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
@@ -836,6 +838,140 @@ test('a draft saved from another machine meanwhile: Lagre is refused, and she ke
   await settled(page);
   expect(sent.at(-1)).toBe(other.text);
   await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+});
+
+// Module E11, the earlier versions ("Tidligere versjoner"). This copy reads nothing from GitHub, so the server's answer is played here:
+// the list as src/lib/versjoner.ts makes it (its tests: versjoner.test.ts; GitHub's side: github.test.ts).
+type Version = { commit: string; tid: string; av: string; sa: string; hvor: string; utkast: boolean; tekst: string | null };
+const version = (n: number, tid: string, tekst: string | null, more: Partial<Version> = {}): Version =>
+  ({ commit: String(n).repeat(40), tid, av: 'Bilge', sa: 'Lagret', hvor: 'Klipperommet', utkast: false, tekst, ...more });
+// The practice page with its first part's headline, and its parts, as they were
+const was = (title: string, keep = 4) => {
+  const d = JSON.parse(KURS);
+  d.sections[0].title = title;
+  d.sections = d.sections.slice(0, keep);
+  return `${JSON.stringify(d, null, 2)}\n`;
+};
+// The lists the room asks for in turn, answered by these; what it asked, kept
+async function versioned(page: Page, ...answers: object[]) {
+  const asked: URLSearchParams[] = [];
+  await page.route(url => url.pathname === '/klipperommet/versjoner', route => {
+    asked.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: answers.shift() });
+  });
+  return asked;
+}
+const rows = (page: Page) => page.locator('#panel .ver').evaluateAll(rs => rs.map(r => (r as HTMLElement).innerText.replace(/\n+/g, ' | ')));
+
+// Times as she reads them in Norway (GitHub's checks run on UTC), on a day in 2026 (a year not this one is said)
+test.describe(() => {
+  test.use({ timezoneId: 'Europe/Oslo' });
+  test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z')));
+
+  test('Tidligere versjoner: every save, newest first, with when, who, where and what changed; one looked at is on the page, and nothing changes until «Gå tilbake til denne», which Angre takes back', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const older = was('Gammel overskrift'), first = was('Gammel overskrift', 3);
+    const asked = await versioned(page,
+      { versjoner: [version(1, '2026-12-05T17:16:00Z', KURS), version(2, '2026-12-04T10:37:00Z', older, { av: 'christopherdepauw', hvor: 'skjemaet' })], forrige: first, eldre: 'c2' },
+      { versjoner: [version(3, '2026-12-02T19:41:00Z', first, { sa: 'Endret', av: 'Christopher DePauw', hvor: '' })], forrige: null, eldre: null });
+    const sent = posted(page);
+    await open(page);
+    await page.locator('#versjoner').click();
+    await expect(page.locator('#panel-title')).toHaveText('Tidligere versjoner');
+    await expect(page.locator('#versjoner')).toHaveAttribute('aria-expanded', 'true');
+    expect(asked.map(String)).toEqual(['side=kurset']);
+    await expect.poll(() => rows(page)).toEqual([
+      'lørdag 5. desember kl. 18.16 | Lagret nå | Lagret av Bilge i Klipperommet | Endret 1 · Tekst.',
+      'fredag 4. desember kl. 11.37 | Lagret av christopherdepauw i skjemaet | La til 4 · Oppfordring.',
+    ]);
+    // Looked at: the page in the frame is that version, with no marks; her draft is as it was, and Lagre says why it saves nothing
+    await page.locator('#panel .ver').nth(1).click();
+    await settled(page);
+    await expect(page.locator('#panel-title')).toHaveText('Tidligere versjon');
+    await expect(page.locator('#panel .panel-h p')).toHaveText('fredag 4. desember kl. 11.37');
+    await expect(page.frameLocator('#siden').locator('.course > .s').first()).toContainText('Gammel overskrift');
+    expect(await marks(page)).toEqual([]);
+    expect(sent.at(-1)).toBe(older);
+    await page.locator('#lagre').click({ force: true });
+    await expect(page.locator('#melding')).toHaveText('Du ser på en tidligere versjon. Trykk «Gå tilbake til denne» for å fortsette fra den, eller «Tilbake».');
+    // Back to the list: her page again, with its marks
+    await press(page, '#panel [data-view="versjoner"]');
+    await expect(page.locator('#panel-title')).toHaveText('Tidligere versjoner');
+    expect(sent.at(-1)).toBe(KURS);
+    expect(await marks(page)).toEqual(['1', '2', '3', '4']);
+    // The newest is the page as she has it: nothing to go back to
+    await page.locator('#panel .ver').first().click();
+    await settled(page);
+    await expect(page.locator('#panel .acts')).toHaveText('Dette er siden slik du har den nå.');
+    await press(page, '#panel [data-view="versjoner"]');
+    // Older ones, from where the list ended: added below, the keyboard on the first of them
+    await page.locator('#panel [data-eldre]').click();
+    await expect.poll(() => rows(page)).toHaveLength(3);
+    expect(asked.map(String)).toEqual(['side=kurset', 'side=kurset&etter=c2']);
+    expect((await rows(page))[2]).toBe('onsdag 2. desember kl. 20.41 | Endret av Christopher DePauw | Første versjon.');
+    await expect(page.locator('#panel .ver').nth(2)).toBeFocused();
+    await expect(page.locator('#panel [data-eldre]'), 'none older').toHaveCount(0);
+    // «Gå tilbake til denne»: it is her draft, one step for Angre, kept in the browser, for Lagre to save
+    await page.locator('#panel .ver').nth(1).click();
+    await settled(page);
+    await press(page, '#panel [data-tilbake]');
+    await expect(page.locator('#panel')).toBeHidden();
+    await expect(page.locator('#melding')).toHaveText('Siden er nå slik den var fredag 4. desember kl. 11.37. Trykk Lagre for å lagre den slik. Angre henter det du hadde, tilbake.');
+    await expect(page.locator('#angre')).toBeFocused();
+    await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'false');
+    expect(JSON.parse(sent.at(-1)!)).toEqual(JSON.parse(older));
+    expect(await marks(page)).toEqual(['1', '2', '3', '4']);
+    expect(JSON.parse(await page.evaluate(() => JSON.parse(localStorage.getItem('klipperommet:kurset')!).text))).toEqual(JSON.parse(older));
+    await press(page, '#angre');
+    await expect(page.locator('#melding')).toHaveText('Angret: Gikk tilbake til versjonen fra fredag 4. desember kl. 11.37.');
+    expect(sent.at(-1)).toBe(KURS);
+    await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+    // Opened again from the bar, the list is fetched anew
+    await page.locator('#versjoner').click();
+    await expect.poll(() => asked.length).toBe(3);
+    expect(errors).toEqual([]);
+  });
+
+  test('Tidligere versjoner while /kurs/ shows the page: its draft\'s saves among them; going back to the page as published, Lagre keeps that as the draft', async ({ page }) => {
+    const draft = onGitHub();
+    await given(page, d => { d.saving = true; d.sides[0].shown = true; d.sides[0].utkast = draft; });
+    await versioned(page, { versjoner: [version(5, '2027-01-09T13:03:00Z', draft.text, { sa: 'Lagret som utkast', utkast: true }), version(1, '2026-12-05T17:16:00Z', KURS, { sa: 'Publisert' })], forrige: null, eldre: null });
+    const saves = await saving(page, { json: DRAFTED });
+    await checks(page, 'venter');
+    await open(page);
+    await page.locator('#versjoner').click();
+    await expect.poll(() => rows(page)).toEqual([
+      'lørdag 9. januar 2027 kl. 14.03 | Utkast | Lagret som utkast av Bilge i Klipperommet | Endret Hele siden («Kurset»).',
+      'lørdag 5. desember kl. 18.16 | Vises nå | Publisert av Bilge i Klipperommet | Første versjon.',
+    ]);
+    await page.locator('#panel .ver').nth(1).click();
+    await settled(page);
+    await press(page, '#panel [data-tilbake]');
+    await expect(page.locator('#melding')).toHaveText('Siden er nå slik den var lørdag 5. desember kl. 18.16. Lagre den som utkast, eller publiser den. Angre henter det du hadde, tilbake.');
+    await page.locator('#lagre').click();
+    await expect.poll(() => saves.length).toBe(1);
+    expect(saves[0]).toMatchObject({ side: 'kurset', til: 'utkast', utkast: draft.version });
+    expect(JSON.parse(saves[0].text)).toEqual(JSON.parse(KURS));
+  });
+
+  test('Tidligere versjoner in the copy on the Mac: it says it reads none here', async ({ page }) => {
+    await open(page);
+    await page.locator('#versjoner').click();
+    await expect(page.locator('#panel .msg')).toHaveText('Dette er en prøve på denne maskinen: tidligere versjoner hentes bare på filmlabung.no.');
+  });
+});
+
+// The bar on one line on a PC from 1280 px (module E10), its buttons' words shown where there is room (from 1500 px; the earlier
+// versions' from 1600 px): every group of it side by side, at the widths where a word comes or the name narrows
+test('on a PC the bar is one line, from 1280 px up, with every word shown where there is room for it', async ({ page }) => {
+  await open(page);
+  for (const width of [1280, 1399, 1400, 1499, 1500, 1519, 1599, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const middles = await page.locator('.bar > :is(.navn, .vis, .verk, .ut)').evaluateAll(groups => groups.map(g => { const r = g.getBoundingClientRect(); return r.top + r.height / 2; }));
+    expect(Math.max(...middles) - Math.min(...middles), `${width} px`).toBeLessThan(20);
+  }
+  await expect(page.locator('#versjoner .ord')).toBeVisible();
 });
 
 // One part at a time (draw.ts): the room says which parts it has, by their fingerprints; the server leaves those out, and the room

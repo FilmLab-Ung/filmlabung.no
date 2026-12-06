@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import { createHash } from 'node:crypto';
-import { read, commit, versionOf, names, upload, checked, type App, type Fetch } from './github.ts';
+import { read, commit, versionOf, names, upload, checked, history, type App, type Fetch } from './github.ts';
 
 // The private key in the file GitHub gives (RSA's own format, PKCS #1), as it is pasted into Cloudflare
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
@@ -194,4 +194,53 @@ test('what the checks said about a save', async () => {
     const { app, fetcher } = github({ [`GET ${REPO}/commits/${'d'.repeat(40)}/check-runs?check_name=sjekk`]: () => Response.json({ check_runs: run ? [run] : [] }) });
     assert.equal(await checked(app, 'd'.repeat(40), fetcher, NOW), said, JSON.stringify(run));
   }
+});
+
+// A page's saves (module E11), from GitHub's GraphQL API: one question for the page's and its draft's, each save with its file
+const GRAPHQL = 'POST https://api.github.com/graphql';
+const node = (oid: string, time: string, message: string, file: object | null) => ({ oid: oid.repeat(40), committedDate: time, message, author: { name: 'Bilge' }, file });
+test("a page's saves, newest first, each with the file as it was saved there, and its draft's, in one question", async () => {
+  const page = '{\n  "name": "Sommerkurs – æøå 🎬"\n}\n';
+  const answer = { data: { repository: { object: {
+    page: { edges: [
+      { cursor: 'c1', node: node('a', '2026-12-05T16:16:00Z', 'Update src/data/kurs.json (via Klipperommet)\n\nLagret av Bilge i Klipperommet.', { object: { text: page, isTruncated: false } }) },
+      { cursor: 'c2', node: { ...node('b', '2026-12-02T09:10:00Z', 'Update src/data/kurs.json (via Pages CMS)', { object: { text: '{', isTruncated: true } }), author: null } },
+    ] },
+    draft: { nodes: [node('c', '2026-12-06T10:00:00Z', 'Create src/data/utkast/kurs.json (via Klipperommet)', { object: { text: '{}', isTruncated: false } }),
+      node('d', '2026-12-04T10:00:00Z', 'Update src/data/kurs.json (via Klipperommet)', null)] },
+  } } } };
+  const { app, asked, fetcher } = github({ [GRAPHQL]: () => Response.json(answer) });
+  const headers: Record<string, string>[] = [];
+  const found = await history(app, { file: 'src/data/kurs.json', draft: 'src/data/utkast/kurs.json', first: 21 }, (url, init) => {
+    if (url.endsWith('/graphql')) headers.push(init!.headers as Record<string, string>);
+    return fetcher(url, init);
+  }, NOW);
+  assert.deepEqual(found, {
+    page: [
+      { commit: 'a'.repeat(40), time: '2026-12-05T16:16:00Z', name: 'Bilge', message: 'Update src/data/kurs.json (via Klipperommet)\n\nLagret av Bilge i Klipperommet.', text: page, cursor: 'c1' },
+      { commit: 'b'.repeat(40), time: '2026-12-02T09:10:00Z', name: '', message: 'Update src/data/kurs.json (via Pages CMS)', text: null, cursor: 'c2' },
+    ],
+    draft: [
+      { commit: 'c'.repeat(40), time: '2026-12-06T10:00:00Z', name: 'Bilge', message: 'Create src/data/utkast/kurs.json (via Klipperommet)', text: '{}' },
+      { commit: 'd'.repeat(40), time: '2026-12-04T10:00:00Z', name: 'Bilge', message: 'Update src/data/kurs.json (via Klipperommet)', text: null },
+    ],
+  });
+  const [sent] = asked.filter(a => a.what === GRAPHQL);
+  assert.equal(sent.auth, 'Bearer ghs_nokkel', "with the app's key to the repository");
+  assert.equal(headers[0]['X-GitHub-Api-Version'], undefined, "the REST API's version is not sent");
+  assert.deepEqual(sent.body.variables, { owner: 'FilmLab-Ung', name: 'filmlabung.no', file: 'src/data/kurs.json', draft: 'src/data/utkast/kurs.json', first: 21, after: null, drafts: true });
+  assert.match(String(sent.body.query), /page: history\(path: \$file, first: \$first, after: \$after\)/);
+});
+
+test("an older list of a page's saves: from where the one before ended, without the draft's", async () => {
+  const { app, asked, fetcher } = github({ [GRAPHQL]: () => Response.json({ data: { repository: { object: { page: { edges: [] } } } } }) });
+  assert.deepEqual(await history(app, { file: 'src/data/kurs.json', first: 21, after: 'a1b2 20' }, fetcher, NOW), { page: [], draft: [] });
+  assert.deepEqual(asked.at(-1)!.body.variables, { owner: 'FilmLab-Ung', name: 'filmlabung.no', file: 'src/data/kurs.json', draft: 'src/data/kurs.json', first: 21, after: 'a1b2 20', drafts: false });
+});
+
+test("what GitHub's GraphQL API can't answer is said, though it answers 200", async () => {
+  const wrong = github({ [GRAPHQL]: () => Response.json({ data: null, errors: [{ type: 'NOT_FOUND', message: "Could not resolve to a Repository with the name 'x'." }] }) });
+  await assert.rejects(history(wrong.app, { file: 'src/data/kurs.json', first: 21 }, wrong.fetcher, NOW), /saves could not be read \(NOT_FOUND\)/);
+  const down = github({ [GRAPHQL]: () => new Response(null, { status: 502 }) });
+  await assert.rejects(history(down.app, { file: 'src/data/kurs.json', first: 21 }, down.fetcher, NOW), /saves could not be read \(502\)/);
 });

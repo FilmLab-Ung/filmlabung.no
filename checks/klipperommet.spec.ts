@@ -18,9 +18,9 @@ const PAGES = [   // each page the editor draws, the content file its draft is a
 ];
 const json = { 'Content-Type': 'application/json' };
 // Every address of Klipperommet's: the room (with and without the slash), its drawings, Lagre and the checks after it, its list of
-// photos (a file made when the site is built, behind the door all the same) and its uploads
+// photos (a file made when the site is built, behind the door all the same), its uploads and its earlier versions
 const EVERY = ['/klipperommet', '/klipperommet/', '/klipperommet/kurset/', '/klipperommet/alle-delene/', '/klipperommet/lagre', `/klipperommet/sjekk?lagring=${'d'.repeat(40)}`,
-  '/klipperommet/bilder.json', '/klipperommet/last-opp'];
+  '/klipperommet/bilder.json', '/klipperommet/last-opp', '/klipperommet/versjoner?side=kurset'];
 const draw = (side: string, draft: string | Buffer) => fetch(`${ON}/klipperommet/${side}/`, { method: 'POST', headers: json, body: draft });
 
 // A photo by its file, however it is asked for: made smaller at build ("/_astro/plakat_0521.V5pUf5d4_Z1abc.avif") or the original
@@ -61,7 +61,7 @@ test('switched on, Klipperommet lets nobody in without Access\'s token, nor with
   }
 });
 
-test('the copy on the Mac ("local") saves nothing, uploads nothing, and follows no checks', async () => {
+test('the copy on the Mac ("local") saves nothing, uploads nothing, follows no checks and reads no earlier versions', async () => {
   const save = await fetch(`${ON}/klipperommet/lagre`, { method: 'POST', headers: { ...json, Origin: ON },
     body: JSON.stringify({ side: 'kurset', text: readFileSync('src/data/kurs.json', 'utf8'), base: 'b'.repeat(40) }) });
   expect(save.status).toBe(403);
@@ -71,6 +71,10 @@ test('the copy on the Mac ("local") saves nothing, uploads nothing, and follows 
   expect(upload.status).toBe(403);
   expect((await upload.json()).melding).toBe('Dette er en prøve på denne maskinen: herfra lastes ingenting opp.');
   expect((await fetch(`${ON}/klipperommet/sjekk?lagring=${'d'.repeat(40)}`)).status).toBe(403);
+  const versions = await fetch(`${ON}/klipperommet/versjoner?side=kurset`);
+  expect(versions.status).toBe(403);
+  expect((await versions.json()).melding).toBe('Dette er en prøve på denne maskinen: tidligere versjoner hentes bare på filmlabung.no.');
+  for (const asked of ['side=katalog', 'side=kurset&etter=%3Cscript%3E']) expect((await fetch(`${ON}/klipperommet/versjoner?${asked}`)).status, asked).toBe(400);
 });
 
 test('Klipperommet is in no list of pages for search engines', () => {

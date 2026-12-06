@@ -12,6 +12,7 @@
 // Module E7a: the overview of the whole page, which is also the last look before Publiser; the marks hidden to see the page as visitors
 // will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind. Module E8a: a click on a word on the page
 // opens the panel at the field it comes from (toField). Module E8b: on a computer she types straight on the page (write).
+// Module E11: "Tidligere versjoner", every save of the page, one looked at on the page and made her draft again (versions.ts).
 import { breaks, choices, type Field, type Path } from '../../lib/regler';
 import { unquote } from '../../lib/sitat';
 import { drawer, type Drawing } from './draw';
@@ -20,6 +21,7 @@ import { group, say, summary, fresh, at, place, get, set, esc } from './panel';
 import { list, gallery, templates, trying, dragging, kindOf, examples, type Template } from './parts';
 import { kept, keep, savedSince, keeps } from './draft';
 import { history } from './history';
+import { fetchVersions, listed, versionList, versionView, type Listed } from './versions';
 import { loaded, setup, pick, points, tapped } from './photos';
 import marks from './marks.css?inline';
 
@@ -31,8 +33,9 @@ interface Draft { text: string; version: string; base: string; by: string; saved
 interface Side { side: string; name: string; text: string; version: string; utkast: Draft | null; form: Field; templates: Template[]; shown: boolean; hidden: string }
 const data: { start: string; saving: boolean; sides: Side[] } = JSON.parse(document.getElementById('sidene')!.textContent!);
 
-// What is open in the panel: a part (its number in the form's list), the whole page, or the parts' list, gallery or templates
-type View = number | 'page' | 'parts' | 'add' | 'maler' | null;
+// What is open in the panel: a part (its number in the form's list), the whole page, the parts' list, gallery or templates, or the
+// earlier versions
+type View = number | 'page' | 'parts' | 'add' | 'maler' | 'versjoner' | null;
 // One step for Angre: the draft, what was done (her words), the panel to show either way, and the field it changed there (as its
 // data-path), to be shown too. Not the version the draft replaces (base): that changes only when she saves, or chooses at the
 // warning, and Angre leaves it be.
@@ -53,10 +56,12 @@ const pages = data.sides.map(s => {
   // restored: her draft from before is what the page shows; fetched: the page's draft on GitHub is; warn: hers began before the page
   // or its draft was saved elsewhere, or the draft on GitHub began before the page was saved in the form. saved: her work as it is
   // saved (the starting point: Lagre has nothing new while the draft is this), and its text. base and drafted: the versions of the
-  // content file and the draft file a save replaces, which GitHub holds it to.
+  // content file and the draft file a save replaces, which GitHub holds it to. versions: its earlier versions as last fetched, or what
+  // was said instead (module E11).
   return { ...s, draft, saved: JSON.stringify(JSON.parse(start.text)), savedText: start.text, base: k?.base ?? start.base,
     drafted: k ? k.utkast ?? '' : start.utkast, restored: !!k, fetched: !k && !!s.utkast,
-    warn: (!!k && savedSince(k, start)) || (!!s.utkast && s.utkast.base !== s.version), steps: history<State, Step>() };
+    warn: (!!k && savedSince(k, start)) || (!!s.utkast && s.utkast.base !== s.version), steps: history<State, Step>(),
+    versions: null as Listed | { melding: string } | null };
 });
 let page = pages.find(p => p.side === data.start) ?? pages[0];
 const parts = (p = page) => p.form.fields!.find(f => f.name === 'sections')!;   // "Delene på siden"
@@ -66,7 +71,7 @@ const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const panel = $('#panel'), whole = $('#hele'), all = $('#delene'), status = $('#status'), note = $('#melding');
 const undoButton = $('#angre'), redoButton = $('#gjor-om'), warning = $('#varsel');
 const saveButton = $('#lagre'), publishButton = $('#publiser'), goesTo = $('#hvor'), keptLine = $('#utkast'), saveStatus = $('#lagring');
-const marksButton = $('#merkene'), ov = $<HTMLDialogElement>('#ov');
+const marksButton = $('#merkene'), versionsButton = $('#versjoner'), ov = $<HTMLDialogElement>('#ov');
 let frame = $<HTMLIFrameElement>('#siden');
 const frameDoc = () => frame.contentDocument!;
 
@@ -77,10 +82,11 @@ const text = (p = page) => JSON.stringify(p.draft) === p.saved ? p.savedText : `
 const remember = (p = page) => keep(p.side, JSON.stringify(p.draft) === p.saved ? null : { base: p.base, utkast: p.drafted, text: text(p) });
 
 // The page in the frame: live while it is a course page (a mistake in the draft can draw a page that lists what is missing
-// instead); shown, the form's number of each part on it, in order; tried, the template she is trying, and showsTried, whether the
-// page in the frame has its parts yet; goTo, the part to scroll to once the newest drawing is in
+// instead); shown, the form's number of each part on it, in order; tried, the template she is trying, or looking, the earlier
+// version she looks at (module E11), and showsTried, whether the page in the frame shows it yet; goTo, the part to scroll to once the
+// newest drawing is in
 let live: ReturnType<typeof framed> | null = null, shown: number[] = [];
-let tried: Template | null = null, showsTried = false, goTo = 0;
+let tried: Template | null = null, looking: Listed['list'][number] | null = null, showsTried = false, goTo = 0;
 // inFrame: the drawing the frame shows, for the overview; bare: the marks hidden ("Skjul merkene")
 let inFrame = '', bare = false;
 const draw = drawer(drawn);
@@ -105,11 +111,12 @@ function drawn(drawing: Drawing | null, side: string) {
   else {
     const next = prepare(drawing.html);
     // A mistake the page can't be drawn with (no name, a photo without a description): the hidden page's list of what is missing
-    // is said here, and the page as it was stays in the frame until it is put right
-    if (live && !next.querySelector('.course')) tell(`Siden kan ikke vises slik den er nå: ${[...next.querySelectorAll('.note li')].map(li => li.textContent).join('; ')}.`);
+    // is said here, and the page as it was stays in the frame until it is put right. An earlier version can have one too.
+    const other = instead() !== null && drawing.text === instead();
+    if (live && !next.querySelector('.course')) tell(`${other && looking ? 'Denne versjonen kan ikke vises' : 'Siden kan ikke vises slik den er nå'}: ${[...next.querySelectorAll('.note li')].map(li => li.textContent).join('; ')}.`);
     else {
       tell('');
-      showsTried = !!tried && drawing.text === triedText();
+      showsTried = other;
       inFrame = drawing.html;
       if (!live) return load(next, drawing.parts);
       live.update(next);
@@ -522,7 +529,7 @@ function keys(e: KeyboardEvent) {
 // keyboard stays on Angre. scroll: false when the part was clicked on the page, which then stays where it is.
 function show(what: Exclude<View, null>, focus = true, scroll = true) {
   if (typeof what === 'number' && !sections()[what - 1]) return;
-  if (tried && what !== 'maler') untry();
+  if ((tried && what !== 'maler') || (looking && what !== 'versjoner')) untry();
   open = what;
   render();
   panel.hidden = false;
@@ -534,6 +541,7 @@ function show(what: Exclude<View, null>, focus = true, scroll = true) {
 const expanded = () => {
   whole.setAttribute('aria-expanded', String(open === 'page'));
   all.setAttribute('aria-expanded', String(open === 'parts' || open === 'add' || open === 'maler'));
+  versionsButton.setAttribute('aria-expanded', String(open === 'versjoner'));
 };
 function render() {
   const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '') =>
@@ -548,6 +556,14 @@ function render() {
   else if (open === 'maler') panel.innerHTML = tried
     ? heading(`Malen «${tried.name}»`, tried.about, '<button class="tbtn" type="button" data-view="maler">Tilbake</button>') + trying(tried, blocks)
     : heading('Start fra en mal', 'Velg en mal for å se siden med den. Ingenting byttes ut før du trykker «Bruk malen».', back) + templates(page.templates);
+  else if (open === 'versjoner') {
+    const v = page.versions;
+    panel.innerHTML = looking
+      ? heading('Tidligere versjon', when(looking.tid), '<button class="tbtn" type="button" data-view="versjoner">Tilbake</button>')
+        + versionView(looking, JSON.stringify(JSON.parse(looking.tekst!)) === JSON.stringify(page.draft))
+      : heading('Tidligere versjoner', 'Hver lagring av siden, den nyeste først. Trykk på en for å se siden slik den var.') + (!v ? '<p>Henter de tidligere versjonene …</p>'
+        : 'melding' in v ? `<p class="msg">${esc(v.melding)}</p>` : versionList(v, when, page.shown ? 'Vises nå' : 'Lagret nå'));
+  }
   else if (typeof open === 'number') {
     const n = open, block = blocks.find(b => b.name === sections()[n - 1]._block)!;
     // Its number as its mark on the page has it, and a link to its kind's examples
@@ -563,13 +579,14 @@ function render() {
 // focus: false when Angre closes it
 function close(focus = true) {
   const was = open;
-  if (tried) untry();
+  if (tried || looking) untry();
   open = null;
   panel.hidden = true;
   expanded();
   mark();
   if (!focus) return;
-  (was === 'page' ? whole : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : all)?.focus({ preventScroll: true });
+  (was === 'page' ? whole : was === 'versjoner' ? versionsButton : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : all)
+    ?.focus({ preventScroll: true });
 }
 
 // Every change goes into the draft: a step for Angre first, then the change; then it is checked against the form, kept in the
@@ -605,7 +622,7 @@ function buttons() {
 }
 // Angre (undo) or Gjør om (redo): the draft as it was before or after that step, and the panel where it happened
 function undo(way: 'undo' | 'redo') {
-  if (tried) untry();
+  if (tried || looking) untry();
   const s = page.steps[way]({ draft: JSON.stringify(page.draft) });
   if (!s) return;
   page.draft = JSON.parse(s.state.draft);
@@ -672,7 +689,7 @@ panel.addEventListener('click', e => {
   const d = button.dataset;
   if (d.close !== undefined) return close();
   if (d.play !== undefined) return entrance();
-  if (d.view === 'maler' && tried) {   // from a template tried back to the list of them
+  if ((d.view === 'maler' && tried) || (d.view === 'versjoner' && looking)) {   // from a template tried, or a version, back to the list
     untry();
     render();
     return $('#panel-title').focus();
@@ -687,6 +704,13 @@ panel.addEventListener('click', e => {
   if (d.ny !== undefined) return add(...d.ny.split(' ') as [string, string]);
   if (d.mal) return tryTemplate(d.mal);
   if (d.bruk !== undefined) return useTemplate();
+  if (d.versjon) return look(Number(d.versjon));
+  if (d.tilbake !== undefined) return restore();
+  if (d.eldre !== undefined) {
+    button.disabled = true;
+    button.textContent = 'Henter …';
+    return fetchList(page, true);
+  }
   if (d.velg) return choose(place(d.velg), button);
   if (d.uten) return photo(place(d.uten), '');
   // A list's items: one more, with the starting values the form gives a new one, opened; or one fewer. The panel is made again.
@@ -802,18 +826,19 @@ dragging(panel, (from, to) => move(from, to));
 
 // "Start fra en mal": a template is tried first, on the page in the frame, with her top, look and facts; only "Bruk malen" puts its
 // parts in the draft, as the form's button does (src/lib/maler.ts): only the parts change. Angre brings back the parts before.
-const triedText = () => `${JSON.stringify({ ...page.draft, sections: tried!.sections }, null, 2)}\n`;
+// The page in the frame instead of her draft: a template tried, its parts on her page; or an earlier version looked at (module E11)
+const instead = () => tried ? `${JSON.stringify({ ...page.draft, sections: tried.sections }, null, 2)}\n` : looking?.tekst ?? null;
 function tryTemplate(id: string) {
   tried = page.templates.find(t => t.id === id)!;
   render();
   $('#panel-title').focus();
   goTo = 1;
-  draw.now(page.side, triedText());
+  draw.now(page.side, instead()!);
   busy();
 }
-// Back to her own parts in the frame
+// Back to her own page in the frame
 function untry() {
-  tried = null;
+  tried = looking = null;
   draw.now(page.side, text());
   busy();
 }
@@ -826,6 +851,51 @@ function useTemplate() {
   show('parts');
   changed();
   toast(`Siden har nå malens deler. Angre henter de forrige tilbake.`);
+}
+
+// "Tidligere versjoner" (module E11; versions.ts): every save of the page, fetched anew each time the list is opened from the bar, so
+// a save made since, here or elsewhere, is in it. A version is looked at on the page in the frame, as a template tried: nothing
+// changes until "Gå tilbake til denne", which makes it her draft, one step for Angre; Lagre then saves it as a new version.
+versionsButton.addEventListener('click', () => {
+  if (open === 'versjoner') return close();
+  page.versions = null;
+  show('versjoner');
+  fetchList(page);
+});
+// The list from the server, or the next, older one (more), shown if the panel still shows the list
+async function fetchList(p: typeof page, more = false) {
+  const had = more && p.versions && 'list' in p.versions ? p.versions : undefined;
+  const got = await fetchVersions(p.side, had?.eldre ?? undefined);
+  if ('melding' in got) {
+    if (had) toast(got.melding); else p.versions = got;
+  } else {
+    p.versions = listed([...had?.list ?? [], ...got.versjoner], got, part => kindOf(part as never, parts(p).blocks!),
+      name => p.form.fields!.find(f => f.name === name)?.label);
+  }
+  if (p !== page || open !== 'versjoner' || looking) return;
+  refresh();
+  if (had) panel.querySelector<HTMLElement>(`[data-versjon="${had.list.length}"]`)?.focus();   // the first one fetched now
+}
+function look(i: number) {
+  const v = page.versions && 'list' in page.versions ? page.versions.list[i] : null;
+  if (!v?.tekst) return;
+  looking = v;
+  render();
+  $('#panel-title').focus();
+  draw.now(page.side, v.tekst);
+  busy();
+}
+function restore() {
+  const v = looking!;
+  step(`Gikk tilbake til versjonen fra ${when(v.tid)}`);
+  page.draft = JSON.parse(v.tekst!);
+  looking = null;
+  showsTried = false;   // the page in the frame is now the draft
+  close(false);
+  changed();
+  const then = !unsaved() ? '' : page.shown ? ' Lagre den som utkast, eller publiser den.' : ' Trykk Lagre for å lagre den slik.';
+  toast(`Siden er nå slik den var ${when(v.tid)}.${then} Angre henter det du hadde, tilbake.`);
+  undoButton.focus();
 }
 
 // "Spill av inngangen": the part's entrance once more, where it can be seen
@@ -877,6 +947,7 @@ let saving = false, following: ReturnType<typeof setTimeout> | undefined;
 const report = (words: string, how: '' | 'ok' | 'bad' = '') => { saveStatus.textContent = words; saveStatus.className = `lagring ${how}`; };
 async function save(to: To, approved = false) {
   if (saving) return;
+  if (looking) return toast('Du ser på en tidligere versjon. Trykk «Gå tilbake til denne» for å fortsette fra den, eller «Tilbake».');
   if (!pending(to)) return toast(to === 'siden' && page.shown ? 'Ingenting nytt å publisere.' : 'Ingenting nytt å lagre.');
   const p = page, broken = breaks(p.draft, p.form);
   if (broken.length) {
@@ -904,6 +975,7 @@ async function save(to: To, approved = false) {
     }
     Object.assign(p, { saved: draft, savedText: sent });
     remember(p);   // forgotten, unless she changed more while it was saved
+    if (p === page && open === 'versjoner' && !looking) fetchList(p);   // the list open: with this save in it
     following = setTimeout(() => follow(p, to, body.commit, Date.now()), FOLLOW);
   } else if (answer?.status === 409 && typeof body.text === 'string') {
     Object.assign(p, { text: body.text, version: body.version, utkast: body.utkast ?? null, warn: true });
@@ -1019,7 +1091,7 @@ whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
 all.addEventListener('click', () => open === 'parts' || open === 'add' || open === 'maler' ? close() : show('parts'));
 $('#side').addEventListener('change', e => {
   page = pages.find(p => p.side === (e.target as HTMLInputElement).value)!;
-  tried = null;
+  tried = looking = null;
   showsTried = false;
   typing = null;
   goTo = 0;
@@ -1047,10 +1119,10 @@ function opened() {
   else if (page.fetched && !page.warn) toast(`Utkastet som ${page.utkast!.by || 'ble'} lagret ${when(page.utkast!.saved)}, er hentet fram.${page.shown ? ' Det er ikke publisert ennå.' : ''}`);
   page.restored = page.fetched = false;
 }
-// A time as she would say it: "lørdag 9. januar kl. 14.03"
+// A time as she would say it: "lørdag 9. januar kl. 14.03", with the year if it isn't this one ("fredag 27. november 2026 kl. 19.00")
 const when = (iso: string) => {
-  const t = new Date(iso);
-  return `${t.toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' })} kl. ${t.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }).replace(':', '.')}`;
+  const t = new Date(iso), year = t.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } as const : {};
+  return `${t.toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', ...year })} kl. ${t.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }).replace(':', '.')}`;
 };
 frame.title = `Siden: ${page.name}`;
 opened();

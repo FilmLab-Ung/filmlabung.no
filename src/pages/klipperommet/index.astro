@@ -1,8 +1,8 @@
 ---
-// Klipperommet, the room (modules E3–E7a; README, "Klipperommet"): the on-page editor for the course page and the page between
+// Klipperommet, the room (modules E3–E11; README, "Klipperommet"): the on-page editor for the course page and the page between
 // courses. A tool layer in FilmLab Ung's black and orange over the real page, laid out as the course page preview K1 has it: the page
 // in a frame (src/components/klipperommet/room.ts), a mark on each part, the panel, the list of photos to pick from (photos.ts), and
-// the overview of the whole page. Drawn on request, behind the KLIPPEROMMET switch like the drawing address beside it ([side].astro),
+// the overview of the whole page; and the page's earlier versions (module E11). Drawn on request, behind the KLIPPEROMMET switch like the drawing address beside it ([side].astro),
 // and asked to stay out of search engines. Its header and main are named, as the page in its frame has its own.
 // What the room starts from: each page's content file as saved now, with its version, and its draft of its own if it has one (module
 // E10, src/lib/lagring.ts): on filmlabung.no the latest saves on GitHub (src/lib/github.ts); in the copy on the Mac ("local", which saves
@@ -48,10 +48,11 @@ const sides = [page('kurset', 'Kurset', files[0], files[1], 'kurs'), page('mello
 const start = kurssiden.show === 'between' ? 'mellom-kursene' : 'kurset';   // the page /kurs/ shows, otherwise the course
 // For the room's script, in the page: "<" written so that nothing in a file can end the script early
 const data = JSON.stringify({ start, saving, sides }).replaceAll('<', '\\u003c');
-// The bar's pictures, drawn as lines (Angre's arrow; Gjør om is the same, turned around)
+// The bar's pictures, drawn as lines (Angre's arrow; Gjør om is the same, turned around; the earlier versions', a clock turned back)
 const svg = (d: string, cls = '') => `<svg${cls && ` class="${cls}"`} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const arrow = svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>');
 const icons = {
+  versjoner: svg('<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/>'),
   oversikt: svg('<rect x="7" y="2.5" width="10" height="19" rx="1.5"/><path d="M9.5 7h5M9.5 10.5h5M9.5 14h3"/>'),
   skjul: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>', 'skjul-ikon'),
   vis: svg('<path d="M3 3l18 18M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.6C3.9 8.4 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.4-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', 'vis-ikon'),
@@ -89,6 +90,7 @@ const icons = {
       <button class="tbtn" type="button" id="delene" aria-expanded="false" aria-controls="panel">Delene</button>
       <button class="tbtn ikon" type="button" id="angre" aria-disabled="true" aria-label="Angre" title="Angre"><Fragment set:html={arrow} /></button>
       <button class="tbtn ikon" type="button" id="gjor-om" aria-disabled="true" aria-label="Gjør om" title="Gjør om"><Fragment set:html={arrow} /></button>
+      <button class="tbtn" type="button" id="versjoner" aria-expanded="false" aria-controls="panel" title="Tidligere versjoner"><Fragment set:html={icons.versjoner} /><span class="ord">Tidligere versjoner</span></button>
       <button class="tbtn" type="button" id="oversikt" aria-haspopup="dialog" title="Oversikt"><Fragment set:html={icons.oversikt} /><span class="ord">Oversikt</span></button>
       <button class="tbtn" type="button" id="merkene" title="Skjul merkene"><Fragment set:html={icons.skjul} /><Fragment set:html={icons.vis} /><span class="ord">Skjul merkene</span></button>
     </div>
@@ -152,9 +154,11 @@ const icons = {
   body { margin: 0; height: 100dvh; display: grid; grid-template: "bar bar" auto "stage panel" minmax(0, 1fr) / minmax(0, 1fr) auto;
     background: #000; color: var(--t-fg); font: 400 .9375rem/1.45 var(--t-font); }
 
-  /* The overview's and the marks' words show where there is room for them; elsewhere their pictures, with the word for screen readers
-     and on pointing, as Angre's and Gjør om's */
+  /* The earlier versions', the overview's and the marks' words show where there is room for them; elsewhere their pictures, with the
+     words for screen readers and on pointing, as Angre's and Gjør om's. The earlier versions' from 1600 px: with them, the bar takes
+     two lines up to 1519 px. */
   @media (max-width: 1499px) { .ord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+  @media (max-width: 1599px) { #versjoner .ord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
   /* The bar. On a PC one line: the name and where a save goes; which page, how wide, the whole page's fields; the parts, Angre and Gjør
      om, the overview and the marks; and alone at the right, the line about the draft and Lagre. On a phone three short rows. */
   .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--t-bg); border-bottom: 1px solid var(--t-line);
@@ -264,6 +268,18 @@ const icons = {
   .panel-h .tbtn { margin-left: auto; flex: none; }
   .panel a, .eks { color: var(--t-acc); font-weight: 600; text-underline-offset: 3px; }
   .panel-h .eks { display: inline-block; margin-top: 6px; font-size: .875rem; }
+
+  /* Tidligere versjoner (module E11): a row for each save, to look at it: when, with a mark on the page as saved now or a draft's save;
+     who and where; what changed */
+  .vers { display: grid; gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
+  .ver { display: grid; gap: 4px; width: 100%; padding: 10px 12px; border: 1px solid var(--t-line); border-radius: 2px; background: var(--t-card);
+    color: var(--t-fg); font: inherit; text-align: left; cursor: pointer; }
+  .ver:hover:not(:disabled) { border-color: var(--t-fg); }
+  .ver:disabled { cursor: default; }
+  .ver .tid { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+  .hvem { color: var(--t-mute); font-size: .8125rem; }
+  .ver .hva { font-size: .875rem; }
+  .panel > p.hvem { margin-top: 14px; }
 
   /* A field: its name, the form's help, the field, and what the form would refuse. The one she is in: its name orange, a bar beside it. */
   .fld, .grp { position: relative; display: grid; gap: 6px; min-width: 0; margin: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--t-line); }

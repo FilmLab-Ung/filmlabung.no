@@ -5,7 +5,9 @@
 //   commit()   content files saved on main as one commit, only if each is still at the version the draft began from (since module
 //              E10, a page and its draft can change together)
 //   checked()  what the automatic checks (.github/workflows/sjekk.yml) said about a save
-// GitHub's REST API with fetch, and Web Crypto for the app's signature: no package. Tested in github.test.ts.
+//   history()  a page's saves, each with the page as it was saved (module E11)
+// GitHub's REST API with fetch (its GraphQL API for history()), and Web Crypto for the app's signature: no package. Tested in
+// github.test.ts.
 
 export const REPO = { owner: 'FilmLab-Ung', name: 'filmlabung.no' };
 const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
@@ -54,8 +56,9 @@ async function token(app: App, fetcher: Fetch, now: number) {
   kept = { app: app.id, token: t, until: Date.parse(expires_at) - 5 * 60_000 };
   return t;
 }
+const AGENT = 'filmlabung.no Klipperommet';   // GitHub turns away a request without one
 const ask = (fetcher: Fetch, url: string, bearer: string, init: RequestInit = {}) => fetcher(url, { ...init, headers: {
-  Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'filmlabung.no Klipperommet', Authorization: `Bearer ${bearer}`,
+  Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': AGENT, Authorization: `Bearer ${bearer}`,
 } });
 async function answered(answer: Response, what: string) {
   if (!answer.ok) throw new Error(`GitHub: ${what} (${answer.status})`);
@@ -141,4 +144,38 @@ export async function checked(app: App, commit: string, fetcher: Fetch = fetch, 
   if (!run) return 'venter';
   if (run.status !== 'completed') return 'sjekkes';
   return run.conclusion === 'success' ? 'ferdig' : run.conclusion === 'cancelled' ? 'erstattet' : 'stoppet';
+}
+
+// A page's saves (module E11): the commits on main that changed its content file, newest first, as git log lists them, from where an
+// earlier list ended (after: GitHub's mark for it, a "cursor"), each with the file as it was saved there; and, if asked, those of its
+// draft of its own (draft), newest first. One question to GitHub's GraphQL API, which hands a commit's file with it: its REST API takes
+// one question per save, and Cloudflare's free plan allows 50 a request. text: null where the file isn't there (a draft taken away
+// when it was published) or can't be read as text. GitHub's API version is not sent here: it is for its REST API only.
+export interface Saved { commit: string; time: string; name: string; message: string; text: string | null }
+const HISTORY = `query($owner: String!, $name: String!, $file: String!, $draft: String!, $first: Int!, $after: String, $drafts: Boolean!) {
+  repository(owner: $owner, name: $name) {
+    object(expression: "main") {
+      ... on Commit {
+        page: history(path: $file, first: $first, after: $after) { edges { cursor node { ...saved file(path: $file) { object { ...text } } } } }
+        draft: history(path: $draft, first: $first) @include(if: $drafts) { nodes { ...saved file(path: $draft) { object { ...text } } } }
+      }
+    }
+  }
+}
+fragment saved on Commit { oid committedDate message author { name } }
+fragment text on Blob { text isTruncated }`;
+interface Found { oid: string; committedDate: string; message: string; author: { name: string | null } | null; file: { object: { text?: string | null; isTruncated?: boolean } | null } | null }
+const saved = (c: Found): Saved => ({ commit: c.oid, time: c.committedDate, name: c.author?.name ?? '', message: c.message,
+  text: c.file?.object && !c.file.object.isTruncated && typeof c.file.object.text === 'string' ? c.file.object.text : null });
+export async function history(app: App, { file, draft, first, after }: { file: string; draft?: string; first: number; after?: string },
+  fetcher: Fetch = fetch, now = Date.now()): Promise<{ page: (Saved & { cursor: string })[]; draft: Saved[] }> {
+  const answer = await fetcher('https://api.github.com/graphql', { method: 'POST',
+    headers: { 'User-Agent': AGENT, Authorization: `Bearer ${await token(app, fetcher, now)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: HISTORY, variables: { owner: REPO.owner, name: REPO.name, file, draft: draft ?? file, first, after: after ?? null, drafts: !!draft } }) });
+  const { data, errors } = await answered(answer, 'The saves could not be read');
+  const main = data?.repository?.object;
+  // GraphQL answers a question it can't answer with 200 all the same, and says why in "errors": only its kind goes in the log
+  if (errors?.length || !main?.page) throw new Error(`GitHub: the saves could not be read (${errors?.[0]?.type ?? 'no main'})`);
+  return { page: (main.page.edges as { cursor: string; node: Found }[]).map(e => ({ ...saved(e.node), cursor: e.cursor })),
+    draft: ((main.draft?.nodes ?? []) as Found[]).map(saved) };
 }
