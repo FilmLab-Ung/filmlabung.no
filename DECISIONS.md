@@ -2,6 +2,25 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-06: Klipperommet E11, earlier versions
+
+Christopher's go, 2026-12-06 ("execute e11"), on Claude's recommendation in the notes (2026-12-05), after he asked how to go back once the room is left: revert to the original, a revision log, or undo kept between sessions. Built by Claude on the branch `versjoner`; the calls below are Claude's. How it works: README, "Earlier versions".
+
+| Decision | Why |
+|---|---|
+| A list of every save of the page in the room ("Tidligere versjoner"), read from git's history; one can be looked at, and "Gå tilbake til denne" makes it her draft, one step for Angre, which Lagre saves as a new version | Every save is already a commit, so nothing new is stored and the history is never rewritten. It covers all three of his ideas: the original (the oldest), a revision log (the list), and going back after leaving the room; and the "Forkast utkastet" question (go back to the page as published). Not Angre kept between sessions: it would live in one browser only, and with two editors it could undo over the other's save |
+| Read with one question to GitHub's GraphQL API per list of 20, the file's text with each commit; not its REST API | The REST API needs one question per version, and Cloudflare's free plan allows 50 subrequests a request: 20 versions of the page and its draft would come close. One question is also faster. The same key as Lagre (it reads content) |
+| The query checked against GitHub's published schema (`schema.docs.graphql`, with `graphql`'s own `validate`), and the same check shown to catch a wrong field; GitHub's answer played in the tests | No key to GitHub is on the Mac, so the query can't be asked for real before it is live. The first real list is the first time the room opens it on filmlabung.no; if GitHub refuses it, the list says it came not, and the log names GitHub's kind of error. The REST API's version header is not sent to the GraphQL API |
+| The draft's saves are listed only since the draft was begun (back to the commit that took the last one away) | What an earlier draft put on the page is among the page's own saves (Publiser); its saves before that would be a second, older story beside it |
+| What changed is worked out in the browser, from the two versions: the whole page by its groups in the form, each part by what it holds, so a part moved isn't counted as changed; the order of fields inside doesn't count | Her words, not a diff. Found on the real history: the editing tool writes a part's kind last and the room first, so the form's saves of 2 December read as every part changed |
+| A version looked at is drawn like a template tried (no marks, nothing to click). Lagre and Publiser while one is shown say so and save nothing | Saving her draft while the frame shows another page would look like saving the version |
+| The button sits in the bar beside Angre and Gjør om, a clock turned back; its words, "Tidligere versjoner", from 1600 px (Oversikt's from 1500) | It is the same kind of going back. With its words from 1500 px the bar took two lines up to 1519 px; it now stays one line from 1280 px up, which a new check measures at the widths where a word comes (proven to fail at 1500 px without the fix) |
+| Who saved a version is the commit's author as git has it: the editor's name for the room's saves, the GitHub account's for the form's ("christopherdepauw"), git's own for changes in the code ("Endret av …") | The commit is the only record, and it can't be told apart further without a list of accounts to keep |
+| The copy on the Mac says it reads no versions | It has no key to GitHub, as it saves nothing |
+| A time from another year says the year ("fredag 27. november 2026 kl. 19.00"); the note about a draft on GitHub uses the same words | A list going back over New Year would otherwise be ambiguous |
+
+Tried on the real history of both pages (15 and 4 versions): each draws, except the course page's very first (16 November, from before the course page), which says in the bar what it lacks.
+
 ## 2026-12-06: more words typed straight on the page
 
 Christopher's go, 2026-12-06 ("execute extra write on"), item 2 of the notes' "Next". Built by Claude on the branch `skriv-pa-siden`; the calls below are Claude's. How it works: README, "Typing on the page".
