@@ -63,6 +63,8 @@ const given = (page: Page, change: (d: Data) => void) => page.route(ROOM, route 
 const saved = (page: Page, text: string) => given(page, d => Object.assign(d.sides[0], { text, version: blob(text) }));
 // A drawing asked for: a POST to /klipperommet/<page>/ (Lagre's address has no slash at the end)
 const drawing = (r: Request) => r.method() === 'POST' && r.url().startsWith(ROOM) && r.url().endsWith('/');
+// The drafts this browser keeps (draft.ts), by their keys: everything the room keeps but the mark that the welcome was seen (welcome.ts)
+const keptDrafts = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'klipperommet:velkommen'));
 
 test('a page loaded and handed back unchanged is its content file, byte for byte; a change changes only its own line', async ({ page }) => {
   const sent: Buffer[] = [];
@@ -492,7 +494,7 @@ test('the draft is kept in the browser: a reload brings it back; changed back, n
   await field(page, ['sections', 0, 'title']).fill(was);
   await settled(page);
   expect(sent.at(-1)).toBe(KURS);
-  expect(await page.evaluate(() => Object.keys(localStorage)), 'nothing left to keep').toEqual([]);
+  expect(await keptDrafts(page), 'nothing left to keep').toEqual([]);
 });
 
 test('a draft from before the page was saved elsewhere is said so; she keeps it, or starts from the page as saved', async ({ page }) => {
@@ -542,6 +544,7 @@ test('without the browser keeping anything, the room works all the same', async 
   const sent = posted(page);
   await open(page);
   await expect(page.locator('#utkast'), 'and the line by Lagre says so').toHaveText('Utkastet huskes bare til fanen lukkes');
+  expect(await page.locator('#velkommen').evaluate((d: HTMLDialogElement) => d.open), 'the welcome waits: it would open at every visit').toBe(false);
   await part(page, 1);
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
   await settled(page);
@@ -594,7 +597,7 @@ test('Lagre: nothing to save until something changes; the copy on the Mac says i
   await lagre.click();
   await expect(status(page)).toHaveText('Dette er en prøve på denne maskinen: herfra lagres ingenting.');
   await expect(status(page)).toHaveClass(/bad/);
-  expect(await page.evaluate(() => Object.keys(localStorage)), 'her draft is still kept').toEqual(['klipperommet:kurset']);
+  expect(await keptDrafts(page), 'her draft is still kept').toEqual(['klipperommet:kurset']);
 });
 
 test('Publiser sends the draft with the version it began from, once she has seen the whole page and approved it; saved, it is forgotten, and the status line follows the checks until it is live', async ({ page }) => {
@@ -625,7 +628,7 @@ test('Publiser sends the draft with the version it began from, once she has seen
   await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar et par minutter …');
   expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS), utkast: '', til: 'siden' }]);
   await expect(page.locator('#publiser')).toHaveAttribute('aria-disabled', 'true');
-  expect(await page.evaluate(() => Object.keys(localStorage)), 'nothing left to keep').toEqual([]);
+  expect(await keptDrafts(page), 'nothing left to keep').toEqual([]);
   // The checks, asked every ten seconds: waiting, running, then live
   await after(page, 'Publisert ✓ Kurset er ute på filmlabung.no/kurs/.');
   expect(asked.times).toBe(3);
@@ -744,7 +747,7 @@ test('while /kurs/ shows the page, Lagre keeps her work in its draft on GitHub, 
   await expect(page.locator('#utkast')).toHaveText('Utkastet er lagret, ikke publisert');
   await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('#publiser'), 'the draft saved can be published').toHaveAttribute('aria-disabled', 'false');
-  expect(await page.evaluate(() => Object.keys(localStorage)), 'nothing left to keep in the browser').toEqual([]);
+  expect(await keptDrafts(page), 'nothing left to keep in the browser').toEqual([]);
   await after(page, 'Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no/kurs/forhandsvisning/utkast-kurset/');
   // Publiser: the overview, then the draft on the page, in place of the version it began from, and the draft on GitHub taken away
   await page.locator('#publiser').click();
@@ -1880,4 +1883,85 @@ test.describe(() => {
     await expect(page.frameLocator('#siden').locator('[contenteditable]'), 'nothing typed on the page').toHaveCount(0);
     await expect(page.frameLocator('#siden').locator('body > .km-navn'), 'no tag: a finger has no pointing').toHaveCount(0);
   });
+});
+
+// The gift (module E7b): Christopher's welcome, the first time the room opens in a browser, and the guide behind "?". These start from
+// a browser that has seen nothing; every other check starts with the welcome seen (playwright.config.ts).
+test.describe(() => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test('the welcome greets her the first time only; «Vis meg hvordan» opens the guide, and «Les velkomsten igjen» brings the welcome back', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await open(page);
+    const welcome = page.locator('#velkommen'), shown = () => welcome.evaluate((d: HTMLDialogElement) => d.open);
+    expect(await shown(), 'the first time').toBe(true);
+    await expect(page.locator('#velkommen-tittel')).toBeFocused();
+    // His words, as written in velkommen.md
+    const first = readFileSync('src/components/klipperommet/velkommen.md', 'utf8').trim().split('\n')[0];
+    await expect(page.locator('#velkommen-brev p').first()).toHaveText(first);
+    await page.getByRole('button', { name: 'Vis meg hvordan' }).click();
+    expect(await shown()).toBe(false);
+    await expect(page.locator('#panel-title')).toHaveText('Slik bruker du Klipperommet');
+    await expect(page.locator('#panel-title')).toBeFocused();
+    await expect(page.locator('#hjelp')).toHaveAttribute('aria-expanded', 'true');
+    // Back from the guide's foot. Esc closes it; the guide stays as it was, and the keyboard goes back to the button (Esc is no
+    // «Vis meg hvordan», though that was pressed last)
+    const again = page.locator('#panel [data-velkommen]');
+    await again.click();
+    expect(await shown()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await shown()).toBe(false);
+    await expect(again, 'the keyboard on the button, the guide not opened anew').toBeFocused();
+    // Seen: not again in this browser
+    await page.reload();
+    await settled(page);
+    expect(await shown(), 'after a reload').toBe(false);
+    expect(errors).toEqual([]);
+  });
+});
+
+test('«?» opens the guide and closes it again, as the other panels do; Esc goes back to «?»', async ({ page }) => {
+  await open(page);
+  const help = page.locator('#hjelp');
+  await help.click();
+  await expect(page.locator('#panel-title')).toHaveText('Slik bruker du Klipperommet');
+  await expect(page.locator('#panel .veiledning h3').first(), 'its sections under the panel\'s heading').toBeVisible();
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  await help.click();
+  await expect(page.locator('#panel')).toBeHidden();
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+  await help.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#panel-title')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#panel')).toBeHidden();
+  await expect(help).toBeFocused();
+});
+
+// Found in the keyboard check (module E7b): the panel made again by something arriving after it opened left the keyboard on nothing.
+// The earlier versions' list, which comes after its panel opens; and the photos' small copies, which can come while she types.
+test('the panel made again as something arrives keeps the keyboard where it was: on the earlier versions\' heading, and in a field at the same letter', async ({ page }) => {
+  await page.route(url => url.pathname === '/klipperommet/versjoner', async route => {
+    await new Promise(done => setTimeout(done, 500));
+    await route.fulfill({ json: { versjoner: [version(1, '2026-12-05T17:16:00Z', KURS)], forrige: null, eldre: null } });
+  });
+  let photos = () => {};
+  const listed = new Promise<void>(done => { photos = done; });
+  await page.route('**/klipperommet/bilder.json', async route => { await listed; await route.continue(); });
+  await open(page);
+  // The course's name typed in, the cursor after its fourth letter, as the photos' list arrives and the panel is made again with it
+  await page.locator('#hele').click();
+  const name = field(page, ['course', 'name']);
+  await name.focus();
+  await name.evaluate((input: HTMLInputElement) => input.setSelectionRange(4, 4));
+  await expect(page.locator('#panel .foto > img'), 'the photo shown before its list came').toHaveCount(0);
+  photos();
+  await expect(page.locator('#panel .foto > img').first()).toBeVisible();
+  await expect(name).toBeFocused();
+  expect(await name.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([4, 4]);
+  // The earlier versions, opened from the keyboard
+  await page.locator('#versjoner').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#panel .ver')).toHaveCount(1);
+  await expect(page.locator('#panel-title')).toBeFocused();
 });

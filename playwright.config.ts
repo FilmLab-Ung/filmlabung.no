@@ -16,7 +16,11 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // The list on screen; and the same results in a file, which tells the notice which check stopped a save (.github/varsel.ts)
   reporter: [['list'], ['json', { outputFile: 'test-results/sjekk.json' }]],
-  use: { baseURL: address, channel: 'chrome' },
+  // Klipperommet's welcome (module E7b) opens by itself the first time the room opens in a browser, over everything: here it is
+  // marked as seen already, as in her browser after the first time, so the checks find the room as she does every day after. The
+  // checks of the welcome itself (checks/rommet.spec.ts) start from a browser that has seen nothing.
+  use: { baseURL: address, channel: 'chrome',
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4398', localStorage: [{ name: 'klipperommet:velkommen', value: '1' }] }] } },
   // The notice's key here is only for the checks (checks/varsel.spec.ts); the real one is a secret on Cloudflare and GitHub.
   // Klipperommet (checks/klipperommet.spec.ts, rommet.spec.ts) in three copies of the same site: the first has it as on Cloudflare
   // before it is switched on, off; the second as on the Mac, "local", open and saving nothing; the third switched on, behind its

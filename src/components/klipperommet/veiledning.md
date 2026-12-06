@@ -1,0 +1,46 @@
+# Slik bruker du Klipperommet
+
+Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gang, men ingen andre ser det før du lagrer.
+
+## Siden
+
+- Øverst velger du siden: **Kurset**, eller **Mellom kursene**, som vises når det ikke er noe kurs.
+- På en datamaskin viser **Mobil** og **PC** siden så smal eller bred som den blir der. Mobil er viktigst: de fleste ser siden på telefonen.
+
+## Endre
+
+- Trykk på en del, eller på merket over den, så kommer feltene dens fram i panelet.
+- Trykk på et ord, så kommer du rett til feltet det står i. På en datamaskin kan du også skrive rett på siden. Siden ordner seg når du klikker et annet sted.
+- **Hele siden**: kursets navn, datoer og pris, toppen av siden og fargen.
+- En del med hjelpetekst, som «Skriv overskriften her», vises ikke for andre før du har skrevet din egen.
+
+## Delene
+
+- **Delene** viser alle delene på siden. Der kan du legge til en del, flytte dem (dra i ⋮⋮, eller trykk ↑ ↓) og starte fra en mal.
+- Vil du skjule en del uten å fjerne den, setter du **Vis på siden** til Skjult. **Fjern delen** står nederst i panelet.
+- **Se eksempler** viser alle utseendene en del kan ha.
+
+## Bilder
+
+- **Velg et bilde** blant bildene på nettsiden, eller **Last opp et nytt bilde**. Et nytt bilde kan velges etter et par minutter.
+- Trykk på bildet der menneskene er. Da holder siden dem i bildet både på mobil og PC.
+- Skriv én setning om hva bildet viser. Den leses opp for dem som ikke ser bildet.
+
+## Angre og gå tilbake
+
+- **Angre** og **Gjør om** (pilene) går fram og tilbake gjennom alt du har gjort.
+- **Tidligere versjoner** (klokka) viser hver lagring av siden. Trykk på en for å se siden slik den var, og på **Gå tilbake til denne** for å fortsette fra den.
+
+## Se over
+
+- **Oversikt** viser hele siden slik en telefon viser den.
+- **Skjul merkene** viser siden uten merkene.
+
+## Lagre
+
+- Det du gjør, huskes på denne maskinen til du trykker **Lagre**.
+- Etter Lagre sjekkes siden. Etter et par minutter står det **Lagret ✓** under knappene, og du ser siden på forhåndsvisningen.
+- Når kurssiden er ute for alle, lagrer **Lagre** et utkast som bare dere ser, og **Publiser** legger det ut. Først ser du over hele siden.
+- Står det **Stoppet**, ble ingenting lagt ut, og siden er som før. Se e-posten til post@filmlabung.no.
+- Har noen lagret siden et annet sted i mellomtiden, sier Klipperommet ifra i en gul boks, og du velger hva som skal gjelde.
+- Virker ikke Klipperommet, kan du bruke skjemaene i Pages CMS som før.

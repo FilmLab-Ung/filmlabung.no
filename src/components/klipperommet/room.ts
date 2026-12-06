@@ -13,6 +13,7 @@
 // will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind. Module E8a: a click on a word on the page
 // opens the panel at the field it comes from (toField). Module E8b: on a computer she types straight on the page (write).
 // Module E11: "Tidligere versjoner", every save of the page, one looked at on the page and made her draft again (versions.ts).
+// Module E7b, the gift: Christopher's welcome the first time (welcome.ts), and the guide in the panel, behind "?" by the room's name.
 import { breaks, choices, type Field, type Path } from '../../lib/regler';
 import { unquote } from '../../lib/sitat';
 import { drawer, type Drawing } from './draw';
@@ -23,6 +24,7 @@ import { kept, keep, savedSince, keeps } from './draft';
 import { history } from './history';
 import { fetchVersions, listed, versionList, versionView, type Listed } from './versions';
 import { loaded, setup, pick, points, tapped } from './photos';
+import { welcome, greet } from './welcome';
 import marks from './marks.css?inline';
 
 // From the page (index.astro): each page the room edits, its content file's text and version, its draft of its own on GitHub if it has
@@ -33,9 +35,9 @@ interface Draft { text: string; version: string; base: string; by: string; saved
 interface Side { side: string; name: string; text: string; version: string; utkast: Draft | null; form: Field; templates: Template[]; shown: boolean; hidden: string }
 const data: { start: string; saving: boolean; sides: Side[] } = JSON.parse(document.getElementById('sidene')!.textContent!);
 
-// What is open in the panel: a part (its number in the form's list), the whole page, the parts' list, gallery or templates, or the
-// earlier versions
-type View = number | 'page' | 'parts' | 'add' | 'maler' | 'versjoner' | null;
+// What is open in the panel: a part (its number in the form's list), the whole page, the parts' list, gallery or templates, the
+// earlier versions, or the guide
+type View = number | 'page' | 'parts' | 'add' | 'maler' | 'versjoner' | 'hjelp' | null;
 // One step for Angre: the draft, what was done (her words), the panel to show either way, and the field it changed there (as its
 // data-path), to be shown too. Not the version the draft replaces (base): that changes only when she saves, or chooses at the
 // warning, and Angre leaves it be.
@@ -71,7 +73,7 @@ const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const panel = $('#panel'), whole = $('#hele'), all = $('#delene'), status = $('#status'), note = $('#melding');
 const undoButton = $('#angre'), redoButton = $('#gjor-om'), warning = $('#varsel');
 const saveButton = $('#lagre'), publishButton = $('#publiser'), goesTo = $('#hvor'), keptLine = $('#utkast'), saveStatus = $('#lagring');
-const marksButton = $('#merkene'), versionsButton = $('#versjoner'), ov = $<HTMLDialogElement>('#ov');
+const marksButton = $('#merkene'), versionsButton = $('#versjoner'), helpButton = $('#hjelp'), ov = $<HTMLDialogElement>('#ov');
 let frame = $<HTMLIFrameElement>('#siden');
 const frameDoc = () => frame.contentDocument!;
 
@@ -542,11 +544,12 @@ const expanded = () => {
   whole.setAttribute('aria-expanded', String(open === 'page'));
   all.setAttribute('aria-expanded', String(open === 'parts' || open === 'add' || open === 'maler'));
   versionsButton.setAttribute('aria-expanded', String(open === 'versjoner'));
+  helpButton.setAttribute('aria-expanded', String(open === 'hjelp'));
 };
 function render() {
-  // The page's name over the heading, spaced out as the site's small labels
-  const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '') =>
-    `<div class="panel-h"><div><span class="over">${esc(page.name)}</span><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
+  // The page's name over the heading, spaced out as the site's small labels (over the guide, which is for every page, "Hjelp")
+  const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '', over = page.name) =>
+    `<div class="panel-h"><div><span class="over">${esc(over)}</span><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
   const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = parts().blocks!;
   if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections']);
   else if (open === 'parts') panel.innerHTML = heading('Delene på siden', 'Trykk på en del for å endre den. Dra i ⋮⋮, eller trykk ↑ ↓, for å flytte den.')
@@ -565,6 +568,9 @@ function render() {
       : heading('Tidligere versjoner', 'Hver lagring av siden, den nyeste først. Trykk på en for å se siden slik den var.') + (!v ? '<p>Henter de tidligere versjonene …</p>'
         : 'melding' in v ? `<p class="msg">${esc(v.melding)}</p>` : versionList(v, day, clock, page.shown ? 'Vises nå' : 'Lagret nå'));
   }
+  // The guide (module E7b; veiledning.md, handed over by the room's page), and the welcome again at its foot
+  else if (open === 'hjelp') panel.innerHTML = heading('Slik bruker du Klipperommet', '', undefined, '', 'Hjelp')
+    + `<div class="veiledning">${$('#veiledning').innerHTML}</div><p><button class="tbtn" type="button" data-velkommen>Les velkomsten igjen</button></p>`;
   else if (typeof open === 'number') {
     const n = open, block = blocks.find(b => b.name === sections()[n - 1]._block)!;
     // Its number as its mark on the page has it, and a link to its kind's examples
@@ -586,7 +592,7 @@ function close(focus = true) {
   expanded();
   mark();
   if (!focus) return;
-  (was === 'page' ? whole : was === 'versjoner' ? versionsButton : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : all)
+  (was === 'page' ? whole : was === 'versjoner' ? versionsButton : was === 'hjelp' ? helpButton : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : all)
     ?.focus({ preventScroll: true });
 }
 
@@ -690,6 +696,7 @@ panel.addEventListener('click', e => {
   const d = button.dataset;
   if (d.close !== undefined) return close();
   if (d.play !== undefined) return entrance();
+  if (d.velkommen !== undefined) return welcome();
   if ((d.view === 'maler' && tried) || (d.view === 'versjoner' && looking)) {   // from a template tried, or a version, back to the list
     untry();
     render();
@@ -762,11 +769,19 @@ panel.addEventListener('click', e => {
   }
   changed();
 });
-// The panel made again where it stands: the list items that were open stay open, and it keeps its place
+// The panel made again where it stands: the list items that were open stay open, it keeps its place, and the keyboard stays where it
+// was, in a field at the same letter (found in a keyboard check, module E7b: the earlier versions' list, arriving after the panel
+// opened, left the keyboard on nothing; and so would the photos' small copies, arriving while she types in a part's field)
+const FOCUSABLE = 'h2[tabindex], button, input, textarea, select, summary, a[href]';
 function refresh() {
   const opened = [...panel.querySelectorAll<HTMLElement>('details[open]')].map(d => d.dataset.at), top = panel.scrollTop;
+  const was = [...panel.querySelectorAll(FOCUSABLE)].indexOf(document.activeElement!), field = document.activeElement as HTMLInputElement;
+  const caret = was >= 0 && typeof field.selectionStart === 'number' ? [field.selectionStart, field.selectionEnd ?? field.selectionStart] as const : null;
   render();
   for (const a of opened) panel.querySelector(`details[data-at="${a}"]`)?.setAttribute('open', '');
+  const now = panel.querySelectorAll<HTMLInputElement>(FOCUSABLE)[was];
+  now?.focus({ preventScroll: true });
+  if (caret && now && typeof now.selectionStart === 'number') now.setSelectionRange(...caret);
   panel.scrollTop = top;
 }
 // The photos' small copies are fetched as the room opens, and a panel open by then is made again with them. An upload is ready once
@@ -1089,6 +1104,7 @@ marksButton.addEventListener('click', () => {
 
 // The bar: which page, how wide, the parts and the whole page's fields
 whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
+helpButton.addEventListener('click', () => open === 'hjelp' ? close() : show('hjelp'));
 all.addEventListener('click', () => open === 'parts' || open === 'add' || open === 'maler' ? close() : show('parts'));
 $('#side').addEventListener('change', e => {
   page = pages.find(p => p.side === (e.target as HTMLInputElement).value)!;
@@ -1130,3 +1146,4 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('nb-NO', { hour:
 const when = (iso: string) => `${day(iso)} kl. ${clock(iso)}`;
 frame.title = `Siden: ${page.name}`;
 opened();
+greet(() => show('hjelp'));

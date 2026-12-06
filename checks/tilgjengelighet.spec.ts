@@ -48,8 +48,8 @@ for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
 
 // Klipperommet (README, "Klipperommet"): its own tool layer, the marks it puts on the page in its frame, and its panel, open on a part,
 // on the whole page, on the list of parts, the gallery and a template tried; the warning about a draft from before the page was
-// last saved; the page with its marks hidden, and the overview; its earlier versions, listed and one looked at (their list played, as
-// in checks/rommet.spec.ts). On the test copy as on the Mac, "local" (playwright.config.ts). With "less motion", so nothing on the page waits
+// last saved; the page with its marks hidden, the guide and the welcome (module E7b), and the overview; its earlier versions, listed
+// and one looked at (their list played, as in checks/rommet.spec.ts). On the test copy as on the Mac, "local" (playwright.config.ts). With "less motion", so nothing on the page waits
 // half-shown; the page itself is scanned above, as its hidden page. The room is handed the practice pages (checks/pages.ts), as in
 // checks/rommet.spec.ts, so a real edit to the course page never changes what is scanned here.
 const course = JSON.parse(readFileSync(PRACTICE.kurset, 'utf8'));
@@ -98,6 +98,13 @@ for (const [name, size] of Object.entries(sizes)) {
     expect(await scan(page), 'an earlier version looked at').toEqual([]);
     await page.locator('#merkene').click();
     expect(await scan(page), 'the marks hidden').toEqual([]);
+    await page.locator('#hjelp').click();
+    await expect(page.locator('#panel-title')).toHaveText('Slik bruker du Klipperommet');
+    expect(await scan(page), 'the guide open').toEqual([]);
+    await page.locator('#panel [data-velkommen]').click();
+    await expect(page.locator('#velkommen')).toBeVisible();
+    expect(await scan(page), 'the welcome open').toEqual([]);
+    await page.keyboard.press('Escape');
     await page.locator('#oversikt').click();
     await expect(page.locator('#ov iframe')).toHaveCount(1);
     expect(await scan(page), 'the overview open').toEqual([]);

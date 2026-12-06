@@ -2,7 +2,8 @@
 // Klipperommet, the room (modules E3–E11; README, "Klipperommet"): the on-page editor for the course page and the page between
 // courses. A tool layer in FilmLab Ung's black and orange over the real page, laid out as the course page preview K1 has it: the page
 // in a frame (src/components/klipperommet/room.ts), a mark on each part, the panel, the list of photos to pick from (photos.ts), and
-// the overview of the whole page; and the page's earlier versions (module E11). Drawn on request, behind the KLIPPEROMMET switch like the drawing address beside it ([side].astro),
+// the overview of the whole page; and the page's earlier versions (module E11). The gift (module E7b): Christopher's welcome, the first
+// time, and the guide behind "?", both written in their own files beside the room's script. Drawn on request, behind the KLIPPEROMMET switch like the drawing address beside it ([side].astro),
 // and asked to stay out of search engines. Its header and main are named, as the page in its frame has its own.
 // What the room starts from: each page's content file as saved now, with its version, and its draft of its own if it has one (module
 // E10, src/lib/lagring.ts): on filmlabung.no the latest saves on GitHub (src/lib/github.ts); in the copy on the Mac ("local", which saves
@@ -18,6 +19,8 @@ import { read, versionOf } from '../../lib/github';
 import kurssiden from '../../data/kurssiden.json';
 import course from '../../data/kurs.json?raw';
 import between from '../../data/mellom-kursene.json?raw';
+import { compiledContent as welcomeText } from '../../components/klipperommet/velkommen.md';
+import { compiledContent as guideText } from '../../components/klipperommet/veiledning.md';
 
 export const prerender = false;
 if (Astro.request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
@@ -51,6 +54,11 @@ const data = JSON.stringify({ start, saving, sides }).replaceAll('<', '\\u003c')
 // The bar's pictures, drawn as lines (Angre's arrow; Gjør om is the same, turned around; the earlier versions', a clock turned back)
 const svg = (d: string, cls = '') => `<svg${cls && ` class="${cls}"`} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const arrow = svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>');
+// The welcome and the guide (module E7b), each written as a page of its own (velkommen.md, veiledning.md, readable on GitHub). In the
+// room the guide's title is the panel's, so it goes; its sections come under the panel's heading (h3); and its headings lose the ids
+// Markdown gives them, which could be the same as the room's own (Lagre's is "lagre").
+const welcome = await welcomeText();
+const guide = (await guideText()).replace(/<h1[^>]*>[\s\S]*?<\/h1>\s*/, '').replace(/<(\/?)h2(?: id="[^"]*")?>/g, '<$1h3>').replace(/<(h[1-6]) id="[^"]*">/g, '<$1>');
 const icons = {
   versjoner: svg('<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/>'),
   oversikt: svg('<rect x="7" y="2.5" width="10" height="19" rx="1.5"/><path d="M9.5 7h5M9.5 10.5h5M9.5 14h3"/>'),
@@ -71,7 +79,10 @@ const icons = {
 <body>
   <header class="bar" aria-label="Klipperommet">
     <div class="navn">
-      <h1>Klipperommet</h1>
+      <div class="tittel">
+        <h1>Klipperommet</h1>
+        <button class="tbtn hjelp" type="button" id="hjelp" aria-expanded="false" aria-controls="panel" aria-label="Hjelp" title="Slik bruker du Klipperommet">?</button>
+      </div>
       <p class="hvor" id="hvor"></p>
     </div>
     <div class="vis">
@@ -133,6 +144,16 @@ const icons = {
       <button class="tbtn" type="button" data-lukk>Noe er ikke riktig? Gå tilbake</button>
     </div>
   </dialog>
+  <dialog class="velkommen" id="velkommen" aria-labelledby="velkommen-tittel" aria-describedby="velkommen-brev">
+    <span class="over">FilmLab Ung</span>
+    <h2 id="velkommen-tittel" tabindex="-1">Velkommen til Klipperommet</h2>
+    <div class="brev" id="velkommen-brev"><Fragment set:html={welcome} /></div>
+    <form method="dialog" class="valg">
+      <button class="save" value="veiledning">Vis meg hvordan</button>
+      <button class="tbtn" value="">Begynn</button>
+    </form>
+  </dialog>
+  <template id="veiledning"><Fragment set:html={guide} /></template>
   <script type="application/json" id="sidene" set:html={data}></script>
 </body>
 </html>
@@ -165,8 +186,11 @@ const icons = {
   .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--t-bg); border-bottom: 1px solid var(--t-line);
     padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
   .navn { max-width: 14rem; margin-right: 8px; }
-  /* Narrower where room is short, so the bar stays one line on a PC from 1280 px with Lagre and Publiser both in it (module E10) */
-  @media (max-width: 1399px) { .navn { max-width: 10.5rem; } }
+  /* Narrower where room is short, so the bar stays one line on a PC from 1280 px (module E10), with room for "?" beside the name (E7b) */
+  @media (max-width: 1399px) { .navn { max-width: 12.625rem; } }
+  /* "?", the guide (module E7b), beside the name: small, as the name is the room's and not a tool */
+  .tittel { display: flex; align-items: center; gap: 6px; }
+  .tbtn.hjelp { min-width: 30px; min-height: 30px; padding: 0; font-size: 1rem; }
   .bar h1 { margin: 0; font: 900 1.75rem/.85 var(--display); text-transform: uppercase; letter-spacing: .01em; }
   .hvor { margin: 5px 0 0; color: var(--t-mute); font-size: .8125rem; line-height: 1.2; }
   .vis, .verk { display: flex; align-items: center; gap: 8px; }
@@ -446,6 +470,26 @@ const icons = {
   .skjerm span { position: absolute; right: calc(100% + 4px); top: -.7em; color: var(--t-acc); font-size: .6875rem; font-weight: 600; white-space: nowrap; }
   .oversikt .valg { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 14px; border-top: 1px solid var(--t-line); }
   .oversikt .valg[hidden] { display: none; }
+  /* The welcome (module E7b): Christopher's words, the first time, as a letter in the site's look: the site's small label over the
+     title in its tall letters, an orange edge at the top, and "Vis meg hvordan" the button that does something */
+  .velkommen { width: min(540px, 100% - 32px); max-height: calc(100dvh - 32px); overflow: auto; padding: 28px 28px 24px; border-top: 4px solid var(--t-acc); }
+  .velkommen .over { display: block; margin: 0 0 10px; color: var(--t-mute); font: 600 .75rem/1 var(--display); text-transform: uppercase; letter-spacing: .3em; }
+  .velkommen h2 { margin: 0 0 20px; font: 900 2.5rem/.9 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+  .velkommen h2:focus { outline: none; }
+  .brev p { margin: 0 0 12px; font-size: 1.0625rem; line-height: 1.55; }
+  .brev p:last-child { margin: 18px 0 0; font-weight: 600; }
+  .velkommen .valg { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 24px 0 0; }
+  @media (max-width: 699px) { .velkommen { padding: 24px 20px 20px; } .velkommen h2 { font-size: 2rem; } }
+  /* The guide (module E7b) in the panel: a section's name in the site's tall letters, as the gallery's kinds; its points as a list */
+  .veiledning > p:first-child { margin: 14px 0 0; color: var(--t-mute); }
+  .veiledning h3 { position: relative; margin: 22px 0 8px; padding: 2px 0 2px 12px; font: 900 1.25rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  .veiledning h3::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: var(--t-acc); }
+  .veiledning ul { display: grid; gap: 8px; margin: 0; padding: 0 0 0 18px; }
+  .veiledning li { line-height: 1.5; }
+  .veiledning li::marker { color: var(--t-acc); }
+  .veiledning strong { font-weight: 600; color: #FFFFFF; }
+  .veiledning + p { margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--t-line); }
+
   /* On a phone both dialogs fill the screen */
   @media (max-width: 699px) { .bilder, .oversikt { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; } }
 </style>
