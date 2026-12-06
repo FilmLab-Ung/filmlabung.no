@@ -1619,6 +1619,7 @@ test('words typed in a field are typed straight on the page: the cursor where sh
 });
 
 test('typed on the page: a question stays open; a field of one line stays one line, Enter leaving it and pasted lines joined; in a text Enter starts a paragraph and Shift+Enter a line; starting words go at the first letter; what the form refuses is said in the tag', async ({ page }) => {
+  test.setTimeout(90_000);   // it types in three places and waits for the page each time: past 30 s on a busy machine
   await open(page);
   const inFrame = page.frameLocator('#siden'), faq = parts(KURS).findIndex(p => p._block === 'faq') + 1;
   const part = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"])`), details = part.locator('details').first();
@@ -1671,7 +1672,13 @@ test('typed on the page: a question stays open; a field of one line stays one li
   });
   await expect(field(page, ['course', 'name'])).toHaveValue('Sommerkurs 2027 for alle som vil');
   await expect(tag).toContainText('Høyst 22 tegn (nå 32)');
+  // Esc: the tag goes. The pointer is first taken off the page, out of the frame: left on the name, it points at the words drawn anew,
+  // and their tag for pointing comes back over them (as it should), sooner or later as the drawing comes
+  await page.mouse.move(1, 1);
+  await expect(tag).toContainText('Høyst 22 tegn (nå 32)');
   await page.keyboard.press('Escape');
+  await expect(tag).toHaveCount(0);
+  await settled(page);
   await expect(tag).toHaveCount(0);
 });
 

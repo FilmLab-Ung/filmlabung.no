@@ -9,6 +9,11 @@ export default defineConfig({
   testDir: 'checks',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // On GitHub, a check that fails is run once more before the run stops: GitHub's machines are slower and busier than the Mac, and a
+  // long check of the room can now and then fail there on timing alone, which stopped a push on 2026-12-06 and would stop a save the
+  // same way. A check that passes only the second time is listed as "flaky" in the run, so a check that wobbles is still seen; one that
+  // fails twice stops the run, and the notice, as before. On the Mac none: a check that fails there fails at once.
+  retries: process.env.CI ? 1 : 0,
   // The list on screen; and the same results in a file, which tells the notice which check stopped a save (.github/varsel.ts)
   reporter: [['list'], ['json', { outputFile: 'test-results/sjekk.json' }]],
   use: { baseURL: address, channel: 'chrome' },
