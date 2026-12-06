@@ -14,7 +14,7 @@
 // - a draft of its own (module E10): while /kurs/ shows the page, Lagre keeps her work in the page's draft on GitHub and Publiser puts
 //   it live, the draft going with it; the draft is where her work starts on any machine; one begun before the page was saved in the
 //   form is said so.
-// - the earlier versions (module E11): every save listed, with what changed; one looked at on the page without changing anything, and
+// - the earlier versions (module E11): every save listed under its day, with what changed; one looked at on the page without changing anything, and
 //   made her draft again with Angre to take it back; older ones fetched; the draft's saves among them while /kurs/ shows the page.
 // - photos (module E6): picked from the site's own, in small copies, and drawn; the focus point tapped on the photo, the numbers, the
 //   crops and the page following; an upload made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), waiting
@@ -861,7 +861,9 @@ async function versioned(page: Page, ...answers: object[]) {
   });
   return asked;
 }
-const rows = (page: Page) => page.locator('#panel .ver').evaluateAll(rs => rs.map(r => (r as HTMLElement).innerText.replace(/\n+/g, ' | ')));
+// Each save as the list says it: its time, the stamp (and mark), what changed, who and where; and the days they are under
+const rows = (page: Page) => page.locator('#panel .ver').evaluateAll(rs => rs.map(r => [...r.children].map(c => c.textContent!.replace(/\s+/g, ' ').trim()).join(' | ')));
+const days = (page: Page) => page.locator('#panel .dag').allTextContents();
 
 // Times as she reads them in Norway (GitHub's checks run on UTC), on a day in 2026 (a year not this one is said)
 test.describe(() => {
@@ -871,7 +873,7 @@ test.describe(() => {
   test('Tidligere versjoner: every save, newest first, with when, who, where and what changed; one looked at is on the page, and nothing changes until «Gå tilbake til denne», which Angre takes back', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
-    const older = was('Gammel overskrift'), first = was('Gammel overskrift', 3);
+    const older = was('Gammel overskrift'), first = was('Eldste overskrift', 3);
     const asked = await versioned(page,
       { versjoner: [version(1, '2026-12-05T17:16:00Z', KURS), version(2, '2026-12-04T10:37:00Z', older, { av: 'christopherdepauw', hvor: 'skjemaet' })], forrige: first, eldre: 'c2' },
       { versjoner: [version(3, '2026-12-02T19:41:00Z', first, { sa: 'Endret', av: 'Christopher DePauw', hvor: '' })], forrige: null, eldre: null });
@@ -882,14 +884,20 @@ test.describe(() => {
     await expect(page.locator('#versjoner')).toHaveAttribute('aria-expanded', 'true');
     expect(asked.map(String)).toEqual(['side=kurset']);
     await expect.poll(() => rows(page)).toEqual([
-      'lørdag 5. desember kl. 18.16 | Lagret nå | Lagret av Bilge i Klipperommet | Endret 1 · Tekst.',
-      'fredag 4. desember kl. 11.37 | Lagret av christopherdepauw i skjemaet | La til 4 · Oppfordring.',
+      '18.16 | Lagret Lagret nå | Endret 1 · Tekst. | Bilge · Klipperommet',
+      '11.37 | Lagret | Endret 1 · Tekst. La til 4 · Oppfordring. | christopherdepauw · skjemaet',
     ]);
+    expect(await days(page)).toEqual(['lørdag 5. desember', 'fredag 4. desember']);
+    await expect(page.locator('#panel .ver').nth(1).locator('.hva > span'), 'a line for each kind of change').toHaveText(['Endret 1 · Tekst.', 'La til 4 · Oppfordring.']);
+    await expect(page.locator('#panel .spill'), 'the playhead at the top: now').toHaveText('Nå');
     // Looked at: the page in the frame is that version, with no marks; her draft is as it was, and Lagre says why it saves nothing
     await page.locator('#panel .ver').nth(1).click();
     await settled(page);
     await expect(page.locator('#panel-title')).toHaveText('Tidligere versjon');
     await expect(page.locator('#panel .panel-h p')).toHaveText('fredag 4. desember kl. 11.37');
+    await expect(page.locator('#panel .panel-h .over'), 'the page\'s name over the heading').toHaveText('Kurset');
+    expect(await rows(page), 'the one looked at, the playhead on it').toEqual(['11.37 | Lagret | Endret 1 · Tekst. La til 4 · Oppfordring. | christopherdepauw · skjemaet']);
+    await expect(page.locator('#panel .spill')).toHaveText('');
     await expect(page.frameLocator('#siden').locator('.course > .s').first()).toContainText('Gammel overskrift');
     expect(await marks(page)).toEqual([]);
     expect(sent.at(-1)).toBe(older);
@@ -909,7 +917,8 @@ test.describe(() => {
     await page.locator('#panel [data-eldre]').click();
     await expect.poll(() => rows(page)).toHaveLength(3);
     expect(asked.map(String)).toEqual(['side=kurset', 'side=kurset&etter=c2']);
-    expect((await rows(page))[2]).toBe('onsdag 2. desember kl. 20.41 | Endret av Christopher DePauw | Første versjon.');
+    expect((await rows(page))[2]).toBe('20.41 | Endret i koden | Første versjon. | Christopher DePauw');
+    expect(await days(page)).toEqual(['lørdag 5. desember', 'fredag 4. desember', 'onsdag 2. desember']);
     await expect(page.locator('#panel .ver').nth(2)).toBeFocused();
     await expect(page.locator('#panel [data-eldre]'), 'none older').toHaveCount(0);
     // «Gå tilbake til denne»: it is her draft, one step for Angre, kept in the browser, for Lagre to save
@@ -942,9 +951,11 @@ test.describe(() => {
     await open(page);
     await page.locator('#versjoner').click();
     await expect.poll(() => rows(page)).toEqual([
-      'lørdag 9. januar 2027 kl. 14.03 | Utkast | Lagret som utkast av Bilge i Klipperommet | Endret Hele siden («Kurset»).',
-      'lørdag 5. desember kl. 18.16 | Vises nå | Publisert av Bilge i Klipperommet | Første versjon.',
+      '14.03 | Utkast | Endret Hele siden («Kurset»). | Bilge · Klipperommet',
+      '18.16 | Publisert Vises nå | Første versjon. | Bilge · Klipperommet',
     ]);
+    expect(await days(page), 'a day in another year says its year').toEqual(['lørdag 9. januar 2027', 'lørdag 5. desember']);
+    await expect(page.locator('#panel .stamp.publisert')).toHaveText('Publisert');
     await page.locator('#panel .ver').nth(1).click();
     await settled(page);
     await press(page, '#panel [data-tilbake]');
@@ -972,6 +983,21 @@ test('on a PC the bar is one line, from 1280 px up, with every word shown where 
     expect(Math.max(...middles) - Math.min(...middles), `${width} px`).toBeLessThan(20);
   }
   await expect(page.locator('#versjoner .ord')).toBeVisible();
+});
+
+// The panels' look (2026-12-06, his ask: they read badly): a choice made is white, as the page and width chosen in the bar; a group's
+// name white, an orange bar beside it; solid orange with a cut corner only on a button that does something, as on the site
+test('in the panels a choice made is white, and only a button that does something is orange with its cut corner', async ({ page }) => {
+  await open(page);
+  await page.locator('#hele').click();
+  const white = 'rgb(244, 244, 240)', orange = 'rgb(255, 86, 0)';
+  await expect(page.locator('#panel .chip:has(:checked)').first()).toHaveCSS('background-color', white);
+  await expect(page.locator('#panel .grp > legend').first()).toHaveCSS('color', white);
+  expect(await page.locator('#panel .grp > legend').first().evaluate(e => getComputedStyle(e, '::before').backgroundColor)).toBe(orange);
+  await page.locator('#delene').click();
+  const add = page.locator('#panel [data-view="add"]'), cut = (e: Element) => [getComputedStyle(e, '::before').backgroundColor, getComputedStyle(e, '::before').clipPath];
+  expect(await add.evaluate(cut)).toEqual([orange, expect.stringMatching(/^polygon/)]);
+  expect((await page.locator('#panel [data-view="maler"]').evaluate(cut))[0], 'the other, plain').not.toBe(orange);
 });
 
 // One part at a time (draw.ts): the room says which parts it has, by their fingerprints; the server leaves those out, and the room

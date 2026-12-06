@@ -46,7 +46,7 @@ export const templates = (list: Template[]) => `<ul class="rows">${list.map(t =>
 export const trying = (t: Template, blocks: Field[]) =>
   `<p>Siden vises nå med malens deler: ${t.sections.map(p => esc(kindOf(p, blocks))).join(', ')}.</p>
   <p class="help">Toppen, utseendet og kursets fakta blir som de er. Delene som er på siden nå, byttes ut. Angre henter dem tilbake.</p>
-  <div class="acts"><button type="button" class="tbtn" data-bruk>Bruk malen</button></div>`;
+  <div class="acts"><button type="button" class="save" data-bruk>Bruk malen</button></div>`;
 
 // Dragging a row by its grip, with a mouse, a finger or a pen (pointer events). The rows around it make way as it passes their
 // middle, and the page follows once it is let go: moved(from, to), places in the list from 0, the same place if it was given up.

@@ -143,8 +143,9 @@ const icons = {
 
 <style is:global>
   /* The tool layer in FilmLab Ung's own black and orange, with the site's letters (Christopher, 2026-12-04; README, "Klipperommet").
-     Orange is for what she does and where she is: Lagre, the field she is in, the choice made, a group's name. What she types is
-     white. The page in the frame keeps its own look. */
+     Solid orange with a cut corner is a button that does something, as on the site: Lagre, Publiser, Legg til en del, Bruk malen, Gå
+     tilbake til denne. Orange also shows where she is: a bar beside the field she is in, and beside a group's name. A choice made is
+     white, as the page and width chosen in the bar; what she types is white. The page in the frame keeps its own look. */
   :root { --t-bg: #0B0B0B; --t-panel: #121211; --t-card: #191917; --t-soft: #1D1D1B; --t-fg: #F4F4F0; --t-mute: #A3A3A0; --t-line: #2A2A28;
     --t-edge: #4A4A46; --t-field: #76766F; --t-acc: #FF5600; --t-bad: #FF6B57; --t-ok: #57D98B; --t-font: var(--body); color-scheme: dark; }
   *, ::before, ::after { box-sizing: border-box; }
@@ -258,67 +259,96 @@ const icons = {
     }
   }
   @media (min-width: 900px) { .panel { width: 380px; border-left: 1px solid var(--t-line); } }
-  .panel-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -4px; padding: 14px 4px 12px;
+  /* Its top, kept in view: the page's name spaced out over the heading, as the site's small labels ("FILMLAB UNG PRESENTERER"); the
+     heading in the site's tall letters; what the panel is for under it */
+  .panel-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -4px; padding: 16px 4px 14px;
     background: var(--t-panel); border-bottom: 1px solid var(--t-line); }
-  .panel-h h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 900 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+  .panel-h .over { display: block; margin: 0 0 7px; color: var(--t-mute); font: 600 .75rem/1 var(--display); text-transform: uppercase; letter-spacing: .3em; }
+  .panel-h h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 900 2rem/.9 var(--display); text-transform: uppercase; letter-spacing: .01em; }
   .panel-h h2:focus { outline: none; }
-  .panel-h .nr { display: grid; place-items: center; flex: none; min-width: 30px; height: 30px; padding: 0 6px; background: var(--t-acc); color: #0B0B0B;
-    font: 600 1rem/1 var(--t-font); }
-  .panel-h p { margin: 4px 0 0; color: var(--t-mute); font-size: .8125rem; }
+  .panel-h .nr { display: grid; place-items: center; flex: none; min-width: 32px; height: 32px; padding: 0 6px; background: var(--t-acc); color: #0B0B0B;
+    font: 600 1.0625rem/1 var(--t-font); }
+  .panel-h p { margin: 7px 0 0; color: var(--t-mute); font-size: .875rem; line-height: 1.4; }
   .panel-h .tbtn { margin-left: auto; flex: none; }
   .panel a, .eks { color: var(--t-acc); font-weight: 600; text-underline-offset: 3px; }
   .panel-h .eks { display: inline-block; margin-top: 6px; font-size: .875rem; }
 
-  /* Tidligere versjoner (module E11): a row for each save, to look at it: when, with a mark on the page as saved now or a draft's save;
-     who and where; what changed */
-  .vers { display: grid; gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
-  .ver { display: grid; gap: 4px; width: 100%; padding: 10px 12px; border: 1px solid var(--t-line); border-radius: 2px; background: var(--t-card);
-    color: var(--t-fg); font: inherit; text-align: left; cursor: pointer; }
-  .ver:hover:not(:disabled) { border-color: var(--t-fg); }
+  /* Tidligere versjoner (module E11), as an editing log, after the course page's Klippetidslinje: the saves under their day, each by
+     its time on a line running down, with a stamp for what was done, what changed, one line for each kind of change, and who and
+     where. The timeline's red playhead is where she is: at the top, now, in the list; on the one she looks at, when she looks. */
+  .vlog { --kl: 3.5rem; margin: 6px 0 14px; }
+  .dag { margin: 22px 0 6px; color: var(--t-fg); font: 600 .8125rem/1 var(--display); text-transform: uppercase; letter-spacing: .25em; }
+  .spill { position: relative; height: 2px; margin: 12px 0 4px calc(var(--kl) + 2px); background: #FF4D4D; }
+  .spill::before { content: ""; position: absolute; left: -2px; top: -6px; border: 7px solid transparent; border-left: 10px solid #FF4D4D; border-right: 0; }
+  .spill span { position: absolute; right: 0; bottom: 4px; padding: 2px 6px 1px; background: #FF4D4D; color: #0B0B0B; font: 700 .6875rem/1.2 var(--display);
+    text-transform: uppercase; letter-spacing: .2em; }
+  .vers { display: grid; margin: 0; padding: 0; list-style: none; }
+  .ver { position: relative; display: grid; grid-template-columns: var(--kl) minmax(0, 1fr); align-content: start; gap: 5px 16px; width: 100%;
+    padding: 10px 8px 14px 0; border: 0; background: none; color: var(--t-fg); font: inherit; text-align: left; }
+  button.ver { cursor: pointer; }
+  button.ver:hover:not(:disabled) { background: var(--t-soft); }
   .ver:disabled { cursor: default; }
-  .ver .tid { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+  .ver:disabled > :not(.kl) { opacity: .6; }
+  .ver > * { grid-column: 2; }
+  /* The line running down, and the point on it where a save is */
+  .ver::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--kl) + 7px); width: 1px; background: var(--t-edge); }
+  .ver::after { content: ""; position: absolute; top: 16px; left: calc(var(--kl) + 3px); width: 9px; height: 9px; border-radius: 50%; background: var(--t-fg); }
+  .ver > * { padding-left: 4px; }
+  .ver .kl { grid-column: 1; grid-row: 1 / span 4; padding: 0; font: 800 1.625rem/1 var(--display); letter-spacing: .02em; font-variant-numeric: tabular-nums; text-align: right; }
+  .ver .gjort { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .stamp { padding: 4px 7px 3px; border: 1px solid var(--t-fg); font: 800 .8125rem/1 var(--display); text-transform: uppercase; letter-spacing: .12em; }
+  .stamp.publisert { border-color: var(--t-acc); background: var(--t-acc); color: #0B0B0B; }
+  .stamp.utkast { border-style: dashed; }
+  .stamp.kode { border-color: var(--t-edge); color: var(--t-mute); }
+  .ver .hva { display: grid; gap: 2px; font-size: .9375rem; line-height: 1.4; }
   .hvem { color: var(--t-mute); font-size: .8125rem; }
-  .ver .hva { font-size: .875rem; }
-  .panel > p.hvem { margin-top: 14px; }
+  .vlog + .help { margin: 4px 0 0; }
 
   /* A field: its name, the form's help, the field, and what the form would refuse. The one she is in: its name orange, a bar beside it. */
-  .fld, .grp { position: relative; display: grid; gap: 6px; min-width: 0; margin: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--t-line); }
-  .fld > label, .fld > legend, .fld > .lbl, .sw { color: var(--t-fg); font-weight: 600; font-size: .9375rem; }
+  .fld, .grp { position: relative; display: grid; gap: 7px; min-width: 0; margin: 0; padding: 12px 0; border: 0; }
+  .fld > label, .fld > legend, .fld > .lbl, .sw { color: var(--t-fg); font-weight: 600; font-size: 1rem; }
   .fld > legend, .grp > legend { float: left; width: 100%; padding: 0; }   /* a legend in the fieldset's flow, like a label */
   .fld > .lbl { margin: 0; }
   .fld:focus-within > :is(label, legend, .sw) { color: var(--t-acc); }
   .fld:focus-within::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: -16px; width: 3px; background: var(--t-acc); }
-  .grp .fld:focus-within::before { left: -14px; }
-  .help { margin: 0; color: var(--t-mute); font-size: .8125rem; line-height: 1.4; }
+  .grp .grp .fld:focus-within::before { left: -15px; }
+  .item .fld:focus-within::before { left: -12px; }
+  .help { max-width: 34rem; margin: 0; color: var(--t-mute); font-size: .8125rem; line-height: 1.45; }
   .file { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-  .fld input:not([type="radio"], [type="checkbox"]), .fld textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--t-field); border-radius: 2px;
-    background: #0B0B0B; color: #FFFFFF; font: inherit; font-size: 1rem; }
+  /* The box she types in: lighter than the panel, with a clear edge, as the sign-up form on the course page */
+  .fld input:not([type="radio"], [type="checkbox"]), .fld textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #8A8A84; border-radius: 0;
+    background: #222220; color: #FFFFFF; font: inherit; font-size: 1rem; }
+  .fld input:not([type="radio"], [type="checkbox"]):hover, .fld textarea:hover { border-color: var(--t-fg); }
   .fld input:focus, .fld textarea:focus { border-color: var(--t-acc); outline: 1px solid var(--t-acc); outline-offset: 0; }
   .fld textarea { resize: vertical; }
   [aria-invalid="true"] { border-color: var(--t-bad) !important; }
   .msg { margin: 0; color: var(--t-bad); font-weight: 600; font-size: .8125rem; }
   .msg:empty { display: none; }
+  /* A choice: one switch, as Mobil | PC in the bar, the one chosen white */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { position: relative; display: inline-flex; align-items: center; min-height: 38px; padding: 8px 13px; border: 1px solid var(--t-edge); border-radius: 2px;
-    background: transparent; font: 600 .875rem/1.2 var(--t-font); cursor: pointer; }
-  .chip:hover { border-color: var(--t-fg); }
-  .chip:has(:checked) { background: var(--t-acc); border-color: var(--t-acc); color: #0B0B0B; }
-  .chip:has(:focus-visible) { outline: 3px solid var(--t-fg); outline-offset: 2px; }
+  .chips:has(> .chip) { justify-self: start; gap: 2px; padding: 2px; border: 1px solid var(--t-line); border-radius: 2px; background: var(--t-soft); }
+  .chip { position: relative; display: inline-flex; align-items: center; min-height: 38px; padding: 8px 13px; border-radius: 1px; color: var(--t-mute);
+    font: 600 .875rem/1.2 var(--t-font); cursor: pointer; }
+  .chip:hover { color: var(--t-fg); }
+  .chip:has(:checked) { background: var(--t-fg); color: #0B0B0B; }
+  .chip:has(:focus-visible) { outline: 3px solid var(--t-acc); outline-offset: 2px; }
   .sw { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
   .sw input { appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 999px; background: #6E6E6A; cursor: pointer; }
   .sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
-  .sw input:checked { background: var(--t-acc); }
+  .sw input:checked { background: var(--t-fg); }
+  .sw input:checked::after { background: #0B0B0B; box-shadow: none; }
   .sw input:checked::after { translate: 18px 0; }
 
-  /* A group of fields under its name ("Kurset", "Visning", "Bare for Filmplakat"): a card of its own, its name in orange. A list's
-     items, each folded under its line: cards inside it, the open one marked. */
-  .panel > .grp { margin: 16px 0; padding: 4px 14px 6px; border: 1px solid var(--t-line); border-radius: 2px; background: var(--t-card); }
-  .grp > legend { margin: 0; padding: 12px 0 9px; border-bottom: 1px solid var(--t-line); color: var(--t-acc); font: 800 1.0625rem/1 var(--display);
-    letter-spacing: .08em; text-transform: uppercase; }
-  .grp > legend + .help { padding-top: 10px; }
-  .grp > :last-child { border-bottom: 0; }
-  .grp .grp { margin: 10px 0; padding: 2px 12px 4px; border: 1px solid var(--t-line); border-radius: 2px; background: #0F0F0E; }
-  .grp .grp > legend { color: var(--t-fg); font-size: .9375rem; }
+  /* A group of fields under its name ("Kurset", "Visning"): its name large in the site's tall letters, an orange bar beside it, and
+     room above it; a group inside one ("Bare for Filmplakat") along a thin line. A list's items, each folded under its line: cards
+     inside it, the open one marked. */
+  .panel > .grp { margin: 22px 0 6px; padding: 0; }
+  .grp > legend { position: relative; margin: 0; padding: 3px 0 3px 14px; color: var(--t-fg); font: 900 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  .grp > legend::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 5px; background: var(--t-acc); }
+  .grp > legend + .help { padding-top: 8px; }
+  .grp .grp { margin: 8px 0; padding: 0 0 0 14px; border-left: 1px solid var(--t-edge); }
+  .grp .grp > legend { padding: 4px 0 2px; font: 800 1.0625rem/1 var(--display); letter-spacing: .06em; }
+  .grp .grp > legend::before { display: none; }
   .item { margin-top: 8px; padding: 0 12px; border: 1px solid var(--t-line); border-radius: 2px; background: #0F0F0E; }
   .item[open] { padding-bottom: 12px; border-color: var(--t-edge); box-shadow: inset 3px 0 0 var(--t-acc); }
   .item summary { display: flex; align-items: center; gap: 8px; min-height: 46px; font-weight: 600; list-style: none; cursor: pointer; }
@@ -339,31 +369,33 @@ const icons = {
   @media (prefers-reduced-motion: reduce) { .km-blink { animation: none; outline: 2px solid var(--t-acc); outline-offset: 2px; } }
 
   /* Delene, as K1's form: a row per part with its grip (⋮⋮), its number, kind and headline, "Skjult", and ↑ ↓ */
-  .rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
-  .row { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 0; border: 1px solid var(--t-line); border-radius: 2px; background: var(--t-card); }
-  .row:has(> .open:only-child) { padding-left: 12px; }
-  .row.dragging { position: relative; z-index: 2; border-color: var(--t-acc); box-shadow: 0 10px 30px rgb(0 0 0 / .6); }
+  .rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 12px 0; padding: 0; border-top: 1px solid var(--t-line); list-style: none; }
+  .row { display: flex; align-items: center; gap: 6px; padding: 6px 4px 6px 0; border-bottom: 1px solid var(--t-line); background: var(--t-panel); }
+  .row:hover { background: var(--t-soft); }
+  .row:has(> .open:only-child) { padding-left: 4px; }
+  .row.dragging { position: relative; z-index: 2; background: var(--t-card); box-shadow: inset 0 0 0 1px var(--t-acc), 0 10px 30px rgb(0 0 0 / .6); }
   .grip { display: grid; place-items: center; align-self: stretch; width: 36px; flex: none; color: var(--t-mute); letter-spacing: -2px;
     cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
   .row.dragging .grip { cursor: grabbing; }
   .row .open { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none;
     color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .row .n { display: grid; place-items: center; flex: none; min-width: 24px; height: 24px; padding: 0 6px; background: var(--t-acc); color: #0B0B0B;
-    font-size: .75rem; font-weight: 600; }
-  .row .k { flex: none; font-weight: 600; }
+  .row .n { display: grid; place-items: center; flex: none; min-width: 26px; height: 26px; padding: 0 6px; background: var(--t-acc); color: #0B0B0B;
+    font-size: .8125rem; font-weight: 600; }
+  .row .k { flex: none; font-weight: 600; font-size: 1rem; }
   .row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t-mute); font-size: .875rem; }
   .off { flex: none; padding: 2px 7px; border-radius: 1px; background: var(--t-fg); color: #0B0B0B; font-size: .75rem; font-weight: 600; }
-  .mv { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--t-edge); border-radius: 2px; background: transparent;
+  .mv { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--t-line); border-radius: 2px; background: transparent;
     color: var(--t-fg); font: inherit; cursor: pointer; }
+  .mv:hover:not([disabled]) { border-color: var(--t-fg); }
   .mv[disabled] { opacity: .35; cursor: default; }
-  .acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 12px; }
-  .acts .tbtn:first-child { border-color: var(--t-acc); }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0 12px; }
   .panel > p { margin: 12px 0 0; }
 
   /* The gallery: each kind, its looks as buttons, and a link to its examples */
   .kind { display: grid; gap: 7px; padding: 14px 0; border-bottom: 1px solid var(--t-line); }
   .kind > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-  .kind h3 { margin: 0; font: 800 1.125rem/1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .kind h3 { position: relative; margin: 0; padding: 2px 0 2px 12px; font: 900 1.25rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  .kind h3::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: var(--t-acc); }
   .kind .eks { font-size: .8125rem; }
 
   /* A photo field: the photo, its name and its buttons (photos.ts) */

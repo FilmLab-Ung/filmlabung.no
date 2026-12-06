@@ -31,23 +31,35 @@ export function listed(list: Version[], { forrige, eldre }: Omit<Versions, 'vers
   }) };
 }
 
-// "Lagret av Bilge i Klipperommet", "Lagret av … i skjemaet", "Endret av Christopher DePauw" (in the code)
-const who = (v: Version) => `${v.sa} av ${v.av || 'ukjent'}${v.hvor ? ` i ${v.hvor}` : ''}`;
+// What was done, as a stamp: "Publisert" in orange, "Lagret", a draft's save "Utkast", and "Endret i koden"
+const stamp = (v: Version) => v.utkast ? ['utkast', 'Utkast'] : v.sa === 'Publisert' ? ['publisert', 'Publisert'] : v.hvor ? ['lagret', 'Lagret'] : ['kode', 'Endret i koden'];
+// Who and where: "Bilge · Klipperommet", "christopherdepauw · skjemaet"; in the code, the name
+const who = (v: Version) => `${v.av || 'ukjent'}${v.hvor ? ` · ${v.hvor}` : ''}`;
+// What changed, a line for each kind of change: "Endret 1 · Tekst." "La til 4 · Sitat."
+const lines = (hva: string) => hva.split(/(?<=\.) (?=(?:La til|Fjernet|Flyttet) )/).map(l => `<span>${esc(l)}</span>`).join(' ');
+// A save, laid out for the list and for the one looked at: its time, the stamp and a mark, what changed, who and where
+const save = (v: Listed['list'][number], clock: (iso: string) => string, mark = '') => `<span class="kl">${esc(clock(v.tid))}</span>
+  <span class="gjort"><span class="stamp ${stamp(v)[0]}">${stamp(v)[1]}</span>${mark ? ` <span class="off">${mark}</span>` : ''}</span>
+  <span class="hva">${v.tekst === null ? 'Kan ikke vises.' : lines(v.hva)}</span> <span class="hvem">${esc(who(v))}</span>`;
+// The playhead, as the course page's Klippetidslinje has it
+const playhead = (words = '') => `<div class="spill" aria-hidden="true">${words && `<span>${words}</span>`}</div>`;
 
-// The list. now: the words on the newest save of the page itself ("Lagret nå", or "Vises nå" while /kurs/ shows it); a save of its
-// draft says "Utkast". One that can't be read can't be looked at.
-export function versionList(l: Listed, when: (iso: string) => string, now: string) {
+// The list, under each day, now at the top. day and clock: a time's day ("lørdag 5. desember") and time of day ("18.16"). now: the
+// words on the newest save of the page itself ("Lagret nå", or "Vises nå" while /kurs/ shows it). One that can't be read can't be
+// looked at.
+export function versionList(l: Listed, day: (iso: string) => string, clock: (iso: string) => string, now: string) {
   if (!l.list.length) return '<p>Ingen lagringer funnet.</p>';
-  const newest = l.list.findIndex(v => !v.utkast);
-  return `<ol class="vers">${l.list.map((v, i) => {
-    const mark = v.utkast ? 'Utkast' : i === newest ? now : '';
-    return `<li><button type="button" class="ver" data-versjon="${i}"${v.tekst === null ? ' disabled' : ''}>
-      <span class="tid">${esc(when(v.tid))}${mark ? ` <span class="off">${mark}</span>` : ''}</span>
-      <span class="hvem">${esc(who(v))}</span><span class="hva">${esc(v.tekst === null ? 'Kan ikke vises.' : v.hva)}</span></button></li>`;
-  }).join('')}</ol>${l.eldre ? '<button type="button" class="tbtn" data-eldre>Vis eldre versjoner</button>' : ''}`;
+  const newest = l.list.findIndex(v => !v.utkast), days: [string, string[]][] = [];
+  l.list.forEach((v, i) => {
+    const item = `<li><button type="button" class="ver" data-versjon="${i}"${v.tekst === null ? ' disabled' : ''}>${save(v, clock, i === newest ? now : '')}</button></li>`;
+    if (days.at(-1)?.[0] === day(v.tid)) days.at(-1)![1].push(item);
+    else days.push([day(v.tid), [item]]);
+  });
+  return `<div class="vlog">${days.map(([d, items], i) => `<h3 class="dag">${esc(d)}</h3>${i ? '' : playhead('Nå')}<ol class="vers">${items.join('')}</ol>`).join('')}</div>${
+    l.eldre ? '<button type="button" class="tbtn" data-eldre>Vis eldre versjoner</button>' : ''}`;
 }
 
-// One looked at: who saved it and what changed, and the choice. same: it is the page as she has it now, so there is nothing to go back to.
-export const versionView = (v: Listed['list'][number], same: boolean) => `<p class="hvem">${esc(who(v))}</p>${v.hva ? `<p>${esc(v.hva)}</p>` : ''}
+// One looked at, the playhead on it, and the choice. same: it is the page as she has it now, so there is nothing to go back to.
+export const versionView = (v: Listed['list'][number], clock: (iso: string) => string, same: boolean) => `<div class="vlog">${playhead()}<div class="ver">${save(v, clock)}</div></div>
   <p class="help">Siden vises slik den var da. Ingenting er endret: trykk «Gå tilbake til denne» for å fortsette fra denne versjonen. Angre henter det du har nå, tilbake.</p>
-  <div class="acts">${same ? '<p>Dette er siden slik du har den nå.</p>' : '<button type="button" class="tbtn" data-tilbake>Gå tilbake til denne</button>'}</div>`;
+  <div class="acts">${same ? '<p>Dette er siden slik du har den nå.</p>' : '<button type="button" class="save" data-tilbake>Gå tilbake til denne</button>'}</div>`;

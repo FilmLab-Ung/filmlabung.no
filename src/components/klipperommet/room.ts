@@ -544,13 +544,14 @@ const expanded = () => {
   versionsButton.setAttribute('aria-expanded', String(open === 'versjoner'));
 };
 function render() {
+  // The page's name over the heading, spaced out as the site's small labels
   const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '') =>
-    `<div class="panel-h"><div><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
+    `<div class="panel-h"><div><span class="over">${esc(page.name)}</span><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
   const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = parts().blocks!;
   if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections']);
   else if (open === 'parts') panel.innerHTML = heading('Delene på siden', 'Trykk på en del for å endre den. Dra i ⋮⋮, eller trykk ↑ ↓, for å flytte den.')
     + list(sections(), blocks)
-    + `<div class="acts"><button type="button" class="tbtn" data-view="add">Legg til en del</button>${
+    + `<div class="acts"><button type="button" class="save" data-view="add">Legg til en del</button>${
       page.templates.length ? '<button type="button" class="tbtn" data-view="maler">Start fra en mal</button>' : ''}</div>`;
   else if (open === 'add') panel.innerHTML = heading('Legg til en del', 'Den nye delen kommer nederst på siden.', back) + gallery(blocks);
   else if (open === 'maler') panel.innerHTML = tried
@@ -560,9 +561,9 @@ function render() {
     const v = page.versions;
     panel.innerHTML = looking
       ? heading('Tidligere versjon', when(looking.tid), '<button class="tbtn" type="button" data-view="versjoner">Tilbake</button>')
-        + versionView(looking, JSON.stringify(JSON.parse(looking.tekst!)) === JSON.stringify(page.draft))
+        + versionView(looking, clock, JSON.stringify(JSON.parse(looking.tekst!)) === JSON.stringify(page.draft))
       : heading('Tidligere versjoner', 'Hver lagring av siden, den nyeste først. Trykk på en for å se siden slik den var.') + (!v ? '<p>Henter de tidligere versjonene …</p>'
-        : 'melding' in v ? `<p class="msg">${esc(v.melding)}</p>` : versionList(v, when, page.shown ? 'Vises nå' : 'Lagret nå'));
+        : 'melding' in v ? `<p class="msg">${esc(v.melding)}</p>` : versionList(v, day, clock, page.shown ? 'Vises nå' : 'Lagret nå'));
   }
   else if (typeof open === 'number') {
     const n = open, block = blocks.find(b => b.name === sections()[n - 1]._block)!;
@@ -1119,10 +1120,13 @@ function opened() {
   else if (page.fetched && !page.warn) toast(`Utkastet som ${page.utkast!.by || 'ble'} lagret ${when(page.utkast!.saved)}, er hentet fram.${page.shown ? ' Det er ikke publisert ennå.' : ''}`);
   page.restored = page.fetched = false;
 }
-// A time as she would say it: "lørdag 9. januar kl. 14.03", with the year if it isn't this one ("fredag 27. november 2026 kl. 19.00")
-const when = (iso: string) => {
+// A time as she would say it: "lørdag 9. januar kl. 14.03", with the year if it isn't this one ("fredag 27. november 2026 kl. 19.00");
+// its day and its time of day, for the earlier versions' list
+const day = (iso: string) => {
   const t = new Date(iso), year = t.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } as const : {};
-  return `${t.toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', ...year })} kl. ${t.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }).replace(':', '.')}`;
+  return t.toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', ...year });
 };
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+const when = (iso: string) => `${day(iso)} kl. ${clock(iso)}`;
 frame.title = `Siden: ${page.name}`;
 opened();
