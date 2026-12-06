@@ -2,6 +2,15 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-06: A check that fails on timing alone no longer stops a save
+
+Christopher's go ("execute fluke fix"), after GitHub's checks stopped his push of the panels' new look (4f5580f): one check failed, typing on the page (`checks/rommet.spec.ts`), which passes on the Mac. Claude's proposal and build.
+
+| Decision | Why |
+|---|---|
+| On GitHub, a check that fails is run once more before the run stops (`retries: 1` when `CI` is set, in `playwright.config.ts`); on the Mac none | Playwright's own starting settings do the same on CI machines (two more tries there; one is enough here, and keeps a failing run short). GitHub's are slower and busier than the Mac, and every save from the room or the forms runs the checks there, so a check failing on timing alone stops her save. One that passes the second time is listed as "flaky" in the run, so a check that wobbles is still seen; one that fails twice stops the run and sends the notice, as before. The notice goes out only when the run fails |
+| The typing check: 90 s instead of 30; the pointer taken off the page before Esc, and the tag checked again once the page is drawn anew | Run 24 times over on the Mac, 10 at once, it failed about one run in ten, two ways: past its 30 s, and the tag still over the words after Esc. The second was the check's own race, not the room's: after the click the mouse rests on the course's name, so the words drawn anew under it are pointed at, and their tag comes back, as pointing does (E8a). The check passed whenever it looked before the drawing came. Shown: with the pointer left there, the tag is back after the drawing in 3 runs of 4; with it moved away, 72 of 72 pass the same way |
+
 ## 2026-12-06: Klipperommet's panels, made easier to read
 
 Christopher, seeing E11's list: the panels "lack readability", not only look plain; the same in Hele siden and the rest. Claude's proposal from screenshots of each panel; his go the same day ("execute"). The words are unchanged; only the look. Supersedes the line of 2026-12-04 below that a choice made is orange.
