@@ -2,6 +2,20 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-06: Klipperommet's panels, made easier to read
+
+Christopher, seeing E11's list: the panels "lack readability", not only look plain; the same in Hele siden and the rest. Claude's proposal from screenshots of each panel; his go the same day ("execute"). The words are unchanged; only the look. Supersedes the line of 2026-12-04 below that a choice made is orange.
+
+| Decision | Why |
+|---|---|
+| Solid orange with a cut corner only on a button that does something (Lagre, Publiser, Legg til en del, Bruk malen, Gå tilbake til denne); a choice made is white, as Mobil \| PC in the bar, every choice one switch | The site's own rule for its buttons. A choice already made in orange looked like something still to press |
+| A group's name large in the site's tall letters, white, with an orange bar beside it and room above it; no card round a group, a group inside one along a thin line; no line between fields | Cards inside a panel inside the room were boxes in boxes: less width for the words and nothing for the eye to hold on to |
+| A field's name larger than its help; the box she types in lighter than the panel, with a clear edge, as the sign-up form on the course page | The boxes were near black on a near-black panel: hard to see where to type |
+| The page's name spaced out over each panel's heading, as the site's small labels; the heading larger | Which page she is changing, at the top of every panel |
+| Tidligere versjoner as an editing log after the course page's Klippetidslinje: the saves under their day, each by its time; a stamp for what was done; a line for each kind of change; who and where on a quiet line; the red playhead at the top ("Nå") and on a version looked at | Every save looked the same, the date was the loudest line and was said again on every save, and the changes ran together in one sentence |
+| Delene's rows between thin lines, not cards | The same boxes in boxes |
+| A check: a choice made is white, a group's bar orange, "Legg til en del" orange with its cut corner and "Start fra en mal" not (proven to fail with the old orange choice) | The rule for orange is the one that keeps it meaning something |
+
 ## 2026-12-06: Klipperommet E11, earlier versions
 
 Christopher's go, 2026-12-06 ("execute e11"), on Claude's recommendation in the notes (2026-12-05), after he asked how to go back once the room is left: revert to the original, a revision log, or undo kept between sessions. Built by Claude on the branch `versjoner`; the calls below are Claude's. How it works: README, "Earlier versions".
