@@ -2,6 +2,10 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: A form's size is counted as it arrives
+
+Christopher's go ("execute 3", point 3 of the outside code review). The server code turned away a form over 20 kB only by the size the request states (`Content-Length`). A browser always states it, but a script can leave it out (it then counted as 0) or state a wrong one, and the whole body was read whatever its size. Now the body itself is counted as it arrives, and reading stops past 20 kB: "Ikke sendt", nothing sent (`formOf` in `worker/index.ts`; both forms; ours are 1–2 kB). The check on the stated size is gone: the count covers it. Checks: `worker/index.test.ts` sends a 30 kB sign-up with no size and with a wrong one (turned away, nothing sent) and a 15 kB one (sent); on main's code it fails. Tried in Cloudflare's tool on the Mac too, with curl sending in pieces. `node checks/uendret.ts main`: all 468 public files the same.
+
 ## 2026-12-07: The sign-up's course comes from the course form, not from the page
 
 Christopher's go ("execute fix", the first of four points from an outside code review given the public repo, 2026-12-06). The server code trusted three hidden fields of the sign-up form: the course's name (`kurs`), the waiting list (`liste`) and the preview's TEST mark (`test`). Anyone who knows how can change what a page sends, so post@ could get a sign-up for a course that doesn't exist, one for a full course without the waiting list, or one from the preview that looks real. Now:
