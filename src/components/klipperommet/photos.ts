@@ -26,6 +26,9 @@ function img(image: string, sizes?: string) {
   return p ? `src="${esc(p.src)}"${sizes ? ` srcset="${esc(p.srcset)}" sizes="${sizes}"` : ''}` : local ? `src="${esc(local)}"` : '';
 }
 
+// A photo's small copy as <img> attributes, for a picture shown outside the panel (the calendar's, in the overview)
+export const small = (image: string) => img(image);
+
 // A photo field in the panel: the photo and its file's name, "Velg et bilde" or "Bytt bilde", and "Fjern bildet" where the form lets
 // it stand empty. described: the ids of the field's help and message.
 export function photoField(f: Field, path: Path, value: unknown, help: string, msg: string, described: string) {

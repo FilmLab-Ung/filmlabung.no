@@ -28,7 +28,7 @@ interface StoredTop { look?: 'poster' | 'sign' | 'frame' | 'flyer'; image?: stri
 interface StoredLook { colour?: keyof typeof COLOURS; headings?: 'block' | 'spray' | 'type' }
 export interface StoredCourse {
   course?: { name?: string; lead?: string; start?: string; end?: string; time?: string; place?: string; age?: string; price?: string;
-    seats?: number; deadline?: string; signup?: Signup; replacesStudio?: boolean };
+    seats?: number; deadline?: string; signup?: Signup; replacesStudio?: boolean; image?: string; alt?: string };
   top?: StoredTop; look?: StoredLook; sections?: StoredPart[];
 }
 export interface StoredBetween { name?: string; lead?: string; age?: string; price?: string; top?: StoredTop; look?: StoredLook; sections?: StoredPart[] }
@@ -83,6 +83,8 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
     published: shown,
     ...page,
     lead: c.lead?.trim() ?? '', start, end, time, deadline, replacesStudio: !!c.replacesStudio,
+    // Its picture in Kalender: the one chosen for it there ("Bilde i kalenderen"), otherwise the one at the top of the page
+    calendar: c.image ? { image: c.image, alt: c.alt?.trim() ?? '' } : { image: page.top.image, alt: page.top.alt },
     dates: start && dates({ start, end }, MONTHS_LONG),   // '22.–26. februar'
     short: start && dates({ start, end }),                // '22.–26. feb'
     place: place ? { name: place, address: '', map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home,
@@ -96,6 +98,7 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
       !isDate(start) && ['no first day', 'første dag mangler'],
       isDate(start) && !isDate(end) && ['the last day is not a date', 'siste dag er ikke en dato'],
       end < start && ['the last day is before the first', 'siste dag er før første dag'],
+      !!c.image && !c.alt?.trim() && ['the picture in the calendar has no description', 'bildet i kalenderen mangler beskrivelse'],
       ...topProblems(data.top),
       ...page.sections.problems,
     ),
@@ -138,9 +141,11 @@ export const toCourse = (k: Page) => ({ text: k.signup.state === 'full' ? 'Sett 
 export const forSignup = (k: ReturnType<typeof readCourse>) =>
   ({ name: [k.name, k.dates].filter(Boolean).join(', '), waiting: k.signup.state === 'full', open: joinable(k), age: k.age, start: k.start });
 
-// The course as one of the events in Kalender and among Hjem's tickets, while it is published: its dates are entered once, in its form
+// The course as one of the events in Kalender and among Hjem's tickets, while it is published: its dates are entered once, in its form,
+// and its picture is the top's unless one is chosen for the calendar
 export const asEvent = (k: Page): Event | null => k.kind === 'course' && k.published
   ? { start: k.start, end: k.end, title: k.name, text: k.lead, ...(k.time ? { time: k.time } : {}), replacesStudio: k.replacesStudio,
+    ...(k.calendar.image ? { image: k.calendar.image, alt: k.calendar.alt } : {}),
     href: '/kurs/', link: joinable(k) ? toCourse(k).text : 'Les om kurset' }
   : null;
 

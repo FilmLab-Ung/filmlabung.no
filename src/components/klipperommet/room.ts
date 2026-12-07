@@ -23,7 +23,8 @@ import { list, gallery, templates, trying, dragging, kindOf, examples, type Temp
 import { kept, keep, savedSince, keeps } from './draft';
 import { history } from './history';
 import { fetchVersions, listed, versionList, versionView, type Listed } from './versions';
-import { loaded, setup, pick, points, tapped } from './photos';
+import { loaded, setup, pick, points, tapped, small } from './photos';
+import { dates } from '../../lib/aktiviteter';
 import { welcome, greet } from './welcome';
 import marks from './marks.css?inline';
 
@@ -1041,6 +1042,7 @@ async function overview(publish: boolean) {
   const about = $('#ov-om');
   about.textContent = publish ? `Slik blir ${page.name} på filmlabung.no/kurs/, på en telefon. Er alt riktig?` : 'Hele siden slik en telefon viser den.';
   $('#ov-valg').hidden = !publish;
+  calendarCard();
   ov.querySelector<HTMLElement>('.panel-h [data-lukk]')!.hidden = publish;
   const area = $('#ov-flate');
   area.replaceChildren();
@@ -1081,9 +1083,34 @@ async function overview(publish: boolean) {
   fit();
   new (doc.defaultView as typeof window).ResizeObserver(fit).observe(doc.documentElement);
 }
+// The course as Kalender and Hjem's tickets will show it once published (asEvent, src/lib/kurs.ts): the picture chosen for the calendar,
+// else the one at the top; its name, dates, hours and short line. "Bytt bildet i kalenderen" leads to that field in Hele siden.
+// Only on the course page: the page between courses is never in the calendar.
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+function calendarCard() {
+  const card = $('#ov-kal');
+  card.hidden = page.side !== 'kurset';
+  if (card.hidden) return card.replaceChildren();
+  const c = (page.draft.course ?? {}) as Record<string, unknown>, top = (page.draft.top ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => typeof v === 'string' ? v.trim() : '';
+  const own = str(c.image), image = own || str(top.image), pic = image && small(image);
+  const when = isDay(c.start) ? dates({ start: c.start, end: isDay(c.end) ? c.end : c.start }) : '';
+  const line = [`<b>${esc(str(c.name) || 'Kurset uten navn')}</b>`, when, str(c.time)].filter(Boolean).join(' · ');
+  card.innerHTML = `${pic ? `<img ${pic} alt="">` : '<span class="tomt"></span>'}<div><h3>Slik vises kurset i kalenderen</h3>
+    <p>${line}</p><p>${esc(str(c.lead)) || 'Ingen kort linje ennå.'}</p><p class="help">${own ? 'Et eget bilde for kalenderen.' : 'Bildet øverst på siden.'}</p></div>
+    <div class="chips"><button class="tbtn" type="button" data-kalbilde>${own ? 'Bytt bildet i kalenderen' : 'Velg et annet bilde for kalenderen'}</button></div>`;
+}
 ov.addEventListener('click', e => {
   const button = (e.target as Element).closest<HTMLButtonElement>('button');
   if (!button) return;
+  if (button.dataset.kalbilde !== undefined) {
+    ov.close();
+    show('page');
+    const field = at(['course', 'image']);
+    reveal(field);
+    panel.querySelector<HTMLElement>(`[data-velg="${field}"]`)?.focus();
+    return;
+  }
   if (button.dataset.godkjenn !== undefined) {
     ov.close();
     save('siden', true);

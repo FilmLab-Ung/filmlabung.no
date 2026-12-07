@@ -1416,6 +1416,16 @@ content:
             type: string
             required: true
             options: { maxlength: 100 }
+          - name: image
+            label: Bilde i kalenderen
+            description: "Tomt = bildet øverst på siden. Velg et annet hvis det passer bedre i kalenderen."
+            type: image
+            options:
+              path: src/assets/kursside
+          - name: alt
+            label: Beskrivelse av bildet i kalenderen
+            description: "Bare når du har valgt et eget bilde i kalenderen: hvem er på bildet, og hva gjør de?"
+            type: text
           - name: start
             label: Første dag
             description: "Når kurset vises på filmlabung.no/kurs/, kommer det i kalenderen av seg selv."

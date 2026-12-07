@@ -65,7 +65,10 @@ test('elsewhere on the site: a button to the course, and the course in Kalender,
   assert.equal(joinable(b({})), false);   // the page between courses has no course to join
   assert.deepEqual(toCourse(k({ course: { ...course, signup: 'full' } })), { text: 'Sett meg på venteliste', href: '/kurs/' });
   assert.deepEqual(asEvent(k({})), { start: '2027-02-22', end: '2027-02-26', title: 'Vinterkurs 2027', text: 'Fem dager.', time: '10–15',
-    replacesStudio: false, href: '/kurs/', link: 'Meld deg på' });
+    replacesStudio: false, image: top.image, alt: top.alt, href: '/kurs/', link: 'Meld deg på' });
+  // Its picture in Kalender: the top's, unless one is chosen for the calendar (with its own description)
+  const own = asEvent(k({ course: { ...course, image: '/src/assets/kurs/1_ide_0650.jpg', alt: ' To ved et bord. ' } }))!;
+  assert.deepEqual([own.image, own.alt], ['/src/assets/kurs/1_ide_0650.jpg', 'To ved et bord.']);
   assert.equal(asEvent(k({ course: { ...course, signup: 'closed' } }))!.link, 'Les om kurset');
   assert.equal(asEvent(k({}, false)), null);
   assert.equal(asEvent(b({})), null);
@@ -76,6 +79,7 @@ test('a mistake in a form stops the build only when /kurs/ shows that page; the 
   assert.throws(() => check(k({ course: { ...course, name: ' ' } })), /course form .* no name/);
   assert.throws(() => check(k({ top: { image: top.image } })), /no description/);
   assert.throws(() => check(k({ course: { ...course, start: undefined } })), /no first day/);
+  assert.throws(() => check(k({ course: { ...course, image: '/src/assets/kurs/1_ide_0650.jpg' } })), /picture in the calendar has no description/);
   assert.throws(() => check(b({ name: '' })), /page between courses .* no headline/);
   assert.doesNotThrow(() => check(k({})));
   assert.doesNotThrow(() => check(null));   // the switch says "Ingenting ennå": nothing is shown

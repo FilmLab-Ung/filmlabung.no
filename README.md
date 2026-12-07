@@ -185,7 +185,7 @@ Three forms in the editing tool decide `/kurs/`. "Kurssiden: hva vises" (`src/da
 |---|---|---|---|
 | Ingenting ennå (`none`) | Not built ("not found") | Hjem's Kurs section (`/#kurs`) | As without a course |
 | Siden mellom kursene (`between`) | The page between courses | `/kurs/` | As without a course |
-| Kurset (`course`) | The course page | `/kurs/` | The course is in Kalender and among Hjem's tickets; while its sign-up is open or full, Hjem's Kurs section, the top film's button and the header's "Bli med" lead to it |
+| Kurset (`course`) | The course page | `/kurs/` | The course is in Kalender (with the picture at the top of its page, or the one chosen for the calendar) and among Hjem's tickets; while its sign-up is open or full, Hjem's Kurs section, the top film's button and the header's "Bli med" lead to it |
 
 Both pages can always be seen, whatever the switch says, at `/kurs/forhandsvisning/mellom-kursene/` and `/kurs/forhandsvisning/kurset/`, under a strip that says whether `/kurs/` shows it. `/kurs/forhandsvisning/` says what `/kurs/` shows now and leads to both. This is the editors' sandbox: not in the menu or the sitemap, and search engines are asked to leave it out. Anyone who has the address can open it; it is unlisted, not secret.
 

@@ -48,7 +48,8 @@ const page = (side: keyof typeof SIDES, name: string, { text, version }: File, d
   hidden: `/kurs/forhandsvisning/${side}/`,
   templates: Object.entries(TEMPLATES).filter(([, t]) => t.for === id).map(([key, t]) => ({ id: key, name: t.name, about: t.about, sections: t.sections })) });
 const sides = [page('kurset', 'Kurset', files[0], files[1], 'kurs'), page('mellom-kursene', 'Mellom kursene', files[2], files[3], 'mellom-kursene')];
-const start = kurssiden.show === 'between' ? 'mellom-kursene' : 'kurset';   // the page /kurs/ shows, otherwise the course
+const start = kurssiden.show === 'course' ? 'kurset' : 'mellom-kursene';   // the page /kurs/ shows, otherwise the page between
+// courses, the one up most of the year (Christopher, 2026-12-07)
 // For the room's script, in the page: "<" written so that nothing in a file can end the script early
 const data = JSON.stringify({ start, saving, sides }).replaceAll('<', '\\u003c');
 // The bar's pictures, drawn as lines (Angre's arrow; Gjør om is the same, turned around; the earlier versions', a clock turned back)
@@ -137,6 +138,7 @@ const icons = {
   <dialog class="oversikt" id="ov" aria-labelledby="ov-tittel" aria-describedby="ov-om">
     <div class="panel-h"><div><h2 id="ov-tittel" tabindex="-1">Oversikt</h2><p id="ov-om"></p></div><button class="tbtn" type="button" data-lukk>Lukk</button></div>
     <div class="ov-flate" id="ov-flate" inert></div>
+    <div class="ov-kal" id="ov-kal" hidden></div>
     <div class="valg" id="ov-valg" hidden>
       <button class="save" type="button" data-godkjenn>Godkjenn og publiser</button>
       <button class="tbtn" type="button" data-lukk>Noe er ikke riktig? Gå tilbake</button>
@@ -466,7 +468,15 @@ const icons = {
   /* The overview (room.ts, overview()): the whole page at once, small, as a phone shows it, with a line where each phone screen ends;
      before Publiser, with the choice under it */
   .oversikt { width: min(720px, 100% - 32px); height: calc(100dvh - 48px); max-height: none; }
-  .oversikt[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .oversikt[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  /* The course in Kalender, under the page (room.ts, calendarCard()): its picture, name, dates and short line, and a way to change
+     the picture. Outside the page's area, which can't be pressed. */
+  .ov-kal { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 14px; align-items: start; padding: 14px 0; border-top: 1px solid var(--t-line); }
+  .ov-kal[hidden] { display: none; }
+  .ov-kal img, .ov-kal .tomt { grid-row: span 2; width: 96px; aspect-ratio: 4 / 3; object-fit: cover; background: var(--t-soft); }
+  .ov-kal h3 { margin: 0 0 4px; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--t-mute); }
+  .ov-kal p { margin: 0; font-size: .875rem; }
+  .ov-kal .chips { grid-column: 2; }
   .ov-flate { overflow: auto; overscroll-behavior: contain; padding: 20px 0; }
   .ov-side { position: relative; margin: 0 auto; }
   .ov-side iframe { position: absolute; top: 0; left: 0; width: 390px; border: 0; background: #0B0B0B; transform-origin: 0 0; box-shadow: 0 0 0 1px #3A3A37; }
