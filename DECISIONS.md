@@ -2,6 +2,15 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: The sign-up's course comes from the course form, not from the page
+
+Christopher's go ("execute fix", the first of four points from an outside code review given the public repo, 2026-12-06). The server code trusted three hidden fields of the sign-up form: the course's name (`kurs`), the waiting list (`liste`) and the preview's TEST mark (`test`). Anyone who knows how can change what a page sends, so post@ could get a sign-up for a course that doesn't exist, one for a full course without the waiting list, or one from the preview that looks real. Now:
+
+- The server code takes the course's name, whether it is full and whether it can be joined from the course form, as the site was built with it (`forSignup` in `src/lib/kurs.ts`; the site and the server code are built and uploaded together). The fields `kurs` and `liste` are gone from the page; whatever is sent in their place is ignored.
+- The TEST mark stays, from the hidden copy only: it can only mark a sign-up as a test. A sign-up sent while the course can't be joined (not published, or sign-up closed) is marked whatever the page sends: "OBS, kurset er ikke åpent" in the subject, and a line saying it may be a test, or from someone who had the form open from before (Claude's words, for Christopher to approve). Not turned away: a real person with the form open when sign-up closed still reaches post@, and the office decides.
+- The server code loads the course pages' code only when a sign-up comes in, as it loads Astro for the editor: the films and the other forms never carry it.
+- Checks: the rules with forged fields (`src/lib/pamelding.test.ts`), the course as the server reads it (`kurs.test.ts`), and the server code itself handed a forged sign-up (`worker/index.test.ts`, now part of `npm test`). Run against main's code, the last fails: main's e-mail read "Venteliste: Gratis iPhone til alle". Tried in Cloudflare's own tool on the Mac too.
+
 ## 2026-12-07: The accessibility scans get 90 seconds
 
 Christopher's yes, before the merge of the bar fix below; ready on the Open list since 2026-12-06. Every page's scan and the room's: 90 s instead of Playwright's 30 (`checks/tilgjengelighet.spec.ts`). Why: the catalogue page's (some 3,000 elements, up to three scans) and the room's (thirteen scans since E7b added the guide and the welcome) took 23–29 s alone on a slowed Mac, and failed on time alone in two full runs there. On GitHub a check failing twice on time stops a save. A real problem still fails at once; only the waiting is longer.
