@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readCourse, readBetween, check, joinable, toCourse, asEvent, forSignup, type StoredCourse, type StoredBetween } from './kurs.ts';
 import { factFields } from './deler.ts';
 
-const home = { name: 'Kulturkammeret', map: 'https://kart.example/kk' };
+const home = { name: 'Kulturkammeret', address: '', map: 'https://kart.example/kk' };
 const top = { image: '/src/assets/kursside/jente_kamera.jpg', alt: 'Ei jente med kamera.' };
 const course = { name: 'Vinterkurs 2027', lead: 'Fem dager.', start: '2027-02-22', end: '2027-02-26', time: '10–15', age: '13–20 år', price: 'Gratis', seats: 15 };
 // The course as /kurs/ shows it (shown), or only on its hidden page

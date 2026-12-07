@@ -25,7 +25,7 @@ test('the hidden trap field gives a robot away', () => {
 
 test('a form that breaks a rule is turned away', () => {
   for (const wrong of [{ navn: '' }, { navn: 'x'.repeat(101) }, { epost: 'ola' }, { epost: 'ola @eksempel.no' }, { epost: '' },
-    { tlf: '1234 567' }, { tlf: '4'.repeat(31) }, { melding: 'x'.repeat(501) }]) {
+    { tlf: '1234 567' }, { tlf: '4'.repeat(31) }, { melding: 'x'.repeat(501) }] as Record<string, string>[]) {
     assert.equal(readForm(form({ ...filled, ...wrong })), null, JSON.stringify(wrong));
   }
 });

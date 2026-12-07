@@ -19,7 +19,7 @@ type Email = ReturnType<typeof emailFor> | ReturnType<typeof signupEmail> | Retu
 // course in the course form as this code was built with it (the site and this code are built and uploaded together); the course
 // pages' code is loaded only then, as Astro is for the editor, so the other addresses here never carry it
 type Sent = Email | 'trap' | null;
-const then = <T>(read: T | 'trap' | null, email: (filled: T) => Email): Sent => read === 'trap' || read === null ? read : email(read);
+const then = <T extends object>(read: T | 'trap' | null, email: (filled: T) => Email): Sent => read === 'trap' || read === null ? read : email(read);
 const FORMS: Record<string, { page: string; mail(data: FormData, now: Date): Sent | Promise<Sent> }> = {
   '/skjema/neste-kurs': { page: '/neste-kurs/', mail: (data, now) => then(readForm(data), f => emailFor(f, now)) },
   '/skjema/pamelding': { page: '/kurs/pamelding/', mail: async (data, now) => {
@@ -142,7 +142,7 @@ async function form(request: Request, env: Env, { page, mail }: typeof FORMS[str
 // states was all that was checked until an outside review (2026-12-06) found that a request without one got through.
 const MOST = 20_000;
 async function formOf(request: Request): Promise<FormData | null> {
-  const chunks: Uint8Array[] = [], reader = request.body?.getReader();
+  const chunks: BlobPart[] = [], reader = request.body?.getReader();
   let size = 0;
   while (reader) {
     const { done, value } = await reader.read();

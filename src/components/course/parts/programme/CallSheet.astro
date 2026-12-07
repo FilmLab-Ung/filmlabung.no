@@ -30,7 +30,7 @@ const place = [page.place.name, page.place.address].filter(Boolean).join(', ');
         <div class="cs-days">
           {days.length > 1 && (
             <div class="cs-pick" role="group" aria-label="Velg dag" hidden>
-              {days.map((x, j) => <button type="button" data-go={j} aria-pressed={String(i === j)} aria-label={`Dag ${j + 1}${x.when.long && `, ${x.when.long}`}`}>{j + 1}</button>)}
+              {days.map((x, j) => <button type="button" data-go={j} aria-pressed={i === j ? 'true' : 'false'} aria-label={`Dag ${j + 1}${x.when.long && `, ${x.when.long}`}`}>{j + 1}</button>)}
             </div>
           )}
           <H class="of" {...f('days', d.index, 'title')}>Dag {i + 1} av {days.length}{d.when.long && ` · ${d.when.long}`}: <span {...f('days', d.index, 'title')}>{d.title}</span></H>

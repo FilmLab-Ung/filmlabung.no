@@ -8,7 +8,7 @@
 import Base from '../layouts/Base.astro';
 import { MAX } from '../lib/skjema.ts';
 
-const fields: { id: 'navn' | 'epost' | 'tlf'; label: string; type: string; autocomplete: string; optional?: boolean }[] = [
+const fields: { id: 'navn' | 'epost' | 'tlf'; label: string; type: 'text' | 'email' | 'tel'; autocomplete: string; optional?: boolean }[] = [
   { id: 'navn', label: 'Navn', type: 'text', autocomplete: 'name' },
   { id: 'epost', label: 'E-postadresse', type: 'email', autocomplete: 'email' },
   { id: 'tlf', label: 'Telefonnummer', type: 'tel', autocomplete: 'tel', optional: true },

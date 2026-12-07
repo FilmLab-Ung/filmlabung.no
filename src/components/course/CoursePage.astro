@@ -34,7 +34,7 @@ const share = { src: card.src, width: Math.min(1200, photo.width), height: Math.
 const description = [page.lead, page.kind === 'course' ? `${page.dates} på ${page.place.name}.` : `Kurs på ${page.place.name}.`,
   page.facts.length > 0 && `${page.facts.join(', ')}.`].filter(Boolean).join(' ');
 // The extra fonts: the heading style's, fetched first (it is on the first screen), and those the parts below need (deler.ts, fonts)
-const heading = { block: undefined, spray: '--spray', type: '--type' }[page.headings];
+const heading = ({ block: undefined, spray: '--spray', type: '--type' } as const)[page.headings];
 const parts = shownOn(page.sections.parts, !!strip);
 const extra = new Set([...(heading ? [heading] : []), ...fonts(parts)]);
 // What the top's words say in Klipperommet's room (deler.ts, siden), handed to it: an import in the tops would reorder the page's stylesheets

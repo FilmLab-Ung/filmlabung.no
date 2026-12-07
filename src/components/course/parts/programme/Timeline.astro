@@ -34,7 +34,7 @@ const high = (d: Day) => d.plan.find(p => p.mark === 'high');
     <div class="tl-row">
       <span class="tl-lab" aria-hidden="true">V1</span>
       {days.map((d, i) => (
-        <button class="tl-clip" type="button" data-go={i} aria-pressed={String(i === 0)}>
+        <button class="tl-clip" type="button" data-go={i} aria-pressed={i === 0 ? 'true' : 'false'}>
           {d.image && <Image src={file(d.image)} widths={[160, 320]} sizes="(min-width: 900px) 220px, 18vw" alt="" />}
           <span {...f('days', d.index, 'title')}>{d.title}</span>
         </button>

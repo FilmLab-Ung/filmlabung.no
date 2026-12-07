@@ -18,7 +18,8 @@ export const getStaticPaths = () => [
   ...DRAFTS.map(d => ({ params: { side: `utkast-${d.side}` }, props: { page: d.page, name: d.name } })),
 ];
 // kept: only when Klipperommet draws this page on request: the parts its room already has, left out (parts/Parts.astro)
-const { page, name, kept } = Astro.props as { page: Page; name: string; kept?: ReadonlyMap<number, string> };
+interface Props { page: Page; name: string; kept?: ReadonlyMap<number, string> }
+const { page, name, kept } = Astro.props;
 const problems = [...page.problems.map(([, no]) => no), page.top.image && !exists(page.top.image) && `bildet øverst finnes ikke (${page.top.image})`,
   ...page.sections.images.filter(image => !exists(image)).map(image => `et bilde i delene på siden finnes ikke (${image})`)]
   .filter(Boolean);

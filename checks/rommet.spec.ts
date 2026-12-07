@@ -197,7 +197,7 @@ test('the panel is the form: every field, in its words and order, with its choic
   test.setTimeout(90_000);
   // A course page with one part of every kind (the first of each in the catalogue), given to the room as if it were the saved file
   const kurs = form(config, 'kurs'), file = JSON.parse(readFileSync(FILES.kurset, 'utf8'));
-  const every = (JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as { _block: string }[])
+  const every = (JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as { _block: string; items?: unknown[] }[])
     .filter((p, i, all) => all.findIndex(q => q._block === p._block) === i);
   const parts = kurs.fields!.find(f => f.name === 'sections')!.blocks!;
   expect(every.map(p => p._block).sort()).toEqual(parts.map(b => b.name).sort());
@@ -235,7 +235,7 @@ test('the panel is the form: every field, in its words and order, with its choic
   for (let n = file.top.poster.credits.length; n < 8; n++) await add.click();
   await expect(add).toBeDisabled();   // Rollelista: at most 8
   await part(page, every.findIndex(p => p._block === 'faq') + 1);
-  const faq = every.findIndex(p => p._block === 'faq'), questions = (every[faq] as { items: unknown[] }).items.length;
+  const faq = every.findIndex(p => p._block === 'faq'), questions = every[faq].items!.length;
   for (let n = questions; n > 1; n--) {
     await page.locator(`#panel details[data-at="sections.${faq}.items.0"] > summary`).click();   // folded, as in the form
     await page.locator(`#panel [data-remove="sections.${faq}.items.0"]`).click();
@@ -378,7 +378,7 @@ test.describe(() => {
     // A pen: the second to the bottom
     from = await at(2);
     to = await at(4, .9);
-    const pen = (type: string, y: number, buttons = 1) => cdp.send('Input.dispatchMouseEvent', { type, x: from.x, y, button: 'left', buttons, clickCount: 1, pointerType: 'pen' });
+    const pen = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', y: number, buttons = 1) => cdp.send('Input.dispatchMouseEvent', { type, x: from.x, y, button: 'left', buttons, clickCount: 1, pointerType: 'pen' });
     await pen('mouseMoved', from.y, 0);
     await pen('mousePressed', from.y);
     for (let i = 1; i <= 8; i++) await pen('mouseMoved', from.y + (to.y - from.y) * i / 8);
@@ -1781,7 +1781,7 @@ const TO_THE_PANEL = [
 test('on every kind of part, in every look, words typed in a field are typed on the page, read back as stored, without moving; the rest go to the panel\'s field', async ({ page }) => {
   test.setTimeout(300_000);
   // The catalogue page's parts, every kind in every look, as her draft of the course page, kept in the browser as a draft is
-  const draft = { ...JSON.parse(KURS), sections: JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[] };
+  const draft = { ...JSON.parse(KURS) as object, sections: JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[] };
   await page.addInitScript(([key, kept]) => {
     if (sessionStorage.getItem('sjekk')) return;
     localStorage.setItem(key, kept);
@@ -1820,7 +1820,7 @@ test('on every kind of part, in every look, words typed in a field are typed on 
     });
     if (await el.getAttribute('contenteditable') !== 'true') {
       panel.push(name);
-      await f.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));   // a photo opened by its button
+      await f.evaluate(() => document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(d => d.close()));   // a photo opened by its button
       continue;
     }
     const now = await el.evaluate(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]);
@@ -1842,7 +1842,7 @@ test('on every kind of part, in every look, words typed in a field are typed on 
 
 test('a click on the page\'s own words round hers (a quote\'s «», "01" before a photo\'s name) types in hers, at the nearer end', async ({ page }) => {
   // The catalogue page's parts as her draft of the course page, as above
-  const draft = { ...JSON.parse(KURS), sections: JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[] };
+  const draft = { ...JSON.parse(KURS) as object, sections: JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[] };
   await page.addInitScript(([key, kept]) => {
     if (sessionStorage.getItem('sjekk')) return;
     localStorage.setItem(key, kept);

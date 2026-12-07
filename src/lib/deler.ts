@@ -66,7 +66,7 @@ export const KINDS = {
   film: { name: 'Film fra oss', looks: { cinema: 'Kinosal', vhs: 'VHS' }, view: ['entrance'] },
 } as const satisfies Record<string, { name: string; looks: object; view: readonly Switch[] }>;
 type Kind = keyof typeof KINDS;
-type Look<K extends Kind> = keyof typeof KINDS[K]['looks'];
+type Look<K extends Kind> = keyof typeof KINDS[K]['looks'] & string;
 
 // Spraytekst's own switches: it lies across the edge between two parts, so it has no background or height of its own
 export const SPRAY = {

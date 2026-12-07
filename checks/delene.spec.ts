@@ -49,7 +49,7 @@ const SCRIPTS: Script[] = [
   { tag: 'part-countdown', part: '.s:has(part-countdown[data-look="leader"])', started: el => {
     const box = el.querySelector<HTMLElement>('[data-left]');
     if (!el.dataset.at || !box) return true;
-    if (new Date(el.dataset.at) <= new Date()) return box.hidden;
+    if (new Date(el.dataset.at) <= new Date()) return box.hidden === true;
     return el.dataset.look === 'leader' ? !!el.querySelector('.leader.run') : !box.hidden && /^\d+$/.test(el.querySelector('[data-d]')!.textContent!);
   } },
   { tag: 'part-spray-drips', started: el => !!el.querySelector('.drips path') },
@@ -134,13 +134,13 @@ for (const { tag, part = `.s:has(${tag})`, started, tried } of SCRIPTS) {
     expect(none, 'every part taken out').toMatchObject({ timers: 0, frames: 0, watched: 0, left: 0 });
 
     for (const round of ['a fresh copy', 'put back again']) {
-      await kept.evaluate(({ copy, place }) => { scrollTo(0, 0); place.after(copy); });
-      expect(await kept.evaluate(({ copy }) => copy.classList.contains('pre') === copy.matches('[data-in]:not([data-in="none"])')),
+      await kept.evaluate(k => { scrollTo(0, 0); k!.place.after(k!.copy); });   // k: found, checked above
+      expect(await kept.evaluate(k => k!.copy.classList.contains('pre') === k!.copy.matches('[data-in]:not([data-in="none"])')),
         `${tag}, ${round}: waits below the first screen if it has an entrance`).toBe(true);
       const el = page.locator(tag).first();
       if (started) await expect.poll(async () => { await bring(el); return el.evaluate(started); }, { message: `${tag}, ${round}`, timeout: 10_000 }).toBe(true);
       await tried?.(el);
-      await kept.evaluate(({ copy }) => copy.remove());
+      await kept.evaluate(k => k!.copy.remove());
       expect(await running(page), `${tag}, ${round}, taken out`).toEqual(none);
     }
     expect(errors).toEqual([]);

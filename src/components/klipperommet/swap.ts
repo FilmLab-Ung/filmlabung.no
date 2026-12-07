@@ -79,7 +79,7 @@ export function framed(live: Document, drawn: Document) {
 }
 
 // The longest run of a's in b's order (a longest common subsequence: a few dozen parts at most): which of a stays, and where in b
-function same(a: (string | undefined)[], b: string[]) {
+function same(a: (string | undefined)[], b: (string | undefined)[]) {
   const n = a.length, m = b.length, run = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
     run[i][j] = a[i] !== undefined && a[i] === b[j] ? run[i + 1][j + 1] + 1 : Math.max(run[i + 1][j], run[i][j + 1]);

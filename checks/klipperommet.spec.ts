@@ -21,7 +21,7 @@ const json = { 'Content-Type': 'application/json' };
 // photos (a file made when the site is built, behind the door all the same), its uploads and its earlier versions
 const EVERY = ['/klipperommet', '/klipperommet/', '/klipperommet/kurset/', '/klipperommet/alle-delene/', '/klipperommet/lagre', `/klipperommet/sjekk?lagring=${'d'.repeat(40)}`,
   '/klipperommet/bilder.json', '/klipperommet/last-opp', '/klipperommet/versjoner?side=kurset'];
-const draw = (side: string, draft: string | Buffer) => fetch(`${ON}/klipperommet/${side}/`, { method: 'POST', headers: json, body: draft });
+const draw = (side: string, draft: string) => fetch(`${ON}/klipperommet/${side}/`, { method: 'POST', headers: json, body: draft });
 
 // A photo by its file, however it is asked for: made smaller at build ("/_astro/plakat_0521.V5pUf5d4_Z1abc.avif") or the original
 // on request ("/klipperommet/bilde?href=%2F_astro%2Fplakat_0521.V5pUf5d4.jpg&w=800&…")
@@ -83,7 +83,7 @@ test('Klipperommet is in no list of pages for search engines', () => {
 
 for (const { side, draft, hidden } of PAGES) test(`${side}: a draft drawn on request is its hidden page`, async ({ browser, request }) => {
   test.setTimeout(90_000);   // the catalogue page has some 3,000 elements to compare, twice
-  const drawn = await draw(side, readFileSync(draft));
+  const drawn = await draw(side, readFileSync(draft, 'utf8'));
   expect(drawn.status).toBe(200);
   const html = await drawn.text(), built = readFileSync(`${dist}${hidden}index.html`, 'utf8');
 
