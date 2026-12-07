@@ -248,6 +248,12 @@ const icons = {
   .knapper:has(> #publiser:not([hidden])) > #lagre { min-height: 40px; padding: 0 12px; border: 1px solid var(--t-edge); border-radius: 2px; color: var(--t-fg); }
   .knapper:has(> #publiser:not([hidden])) > #lagre::before { display: none; }
   .knapper:has(> #publiser:not([hidden])) > #lagre:hover:not([aria-disabled="true"]) { border-color: var(--t-fg); }
+  /* And on a PC the line about the draft goes under the two buttons, on one line, so the bar keeps to one line with both (it took two
+     at 1280, 1400, 1500 and 1640 px, measured 2026-12-07); on a phone it has its own row already */
+  @media (min-width: 700px) {
+    .ut:has(#publiser:not([hidden])) { flex-direction: column-reverse; align-items: flex-end; gap: 5px; }
+    .ut:has(#publiser:not([hidden])) .utkast { max-width: none; white-space: nowrap; }
+  }
   .lagring { flex-basis: 100%; margin: 0; font-weight: 600; }
   .lagring:empty { display: none; }
   .lagring.ok { color: var(--t-ok); }

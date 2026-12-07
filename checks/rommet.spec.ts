@@ -978,8 +978,12 @@ test.describe(() => {
 
 // The bar on one line on a PC from 1280 px (module E10), its buttons' words shown where there is room (from 1500 px; the earlier
 // versions' from 1640 px): every group of it side by side, at the widths where a word comes or the name narrows
-test('on a PC the bar is one line, from 1280 px up, with every word shown where there is room for it', async ({ page }) => {
+// Also with Publiser beside Lagre, as once /kurs/ shows the page (found 2026-12-07: two lines at 1280, 1400, 1500 and 1640 px): the
+// line about the draft then goes under the two buttons
+for (const shown of [false, true]) test(`on a PC the bar is one line, from 1280 px up, with every word shown where there is room for it${shown ? ', also with Publiser' : ''}`, async ({ page }) => {
+  if (shown) await given(page, d => { d.sides[0].shown = true; });
   await open(page);
+  await expect(page.locator('#publiser')).toBeVisible({ visible: shown });
   for (const width of [1280, 1399, 1400, 1499, 1500, 1519, 1599, 1600, 1639, 1640, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     const middles = await page.locator('.bar > :is(.navn, .vis, .verk, .ut)').evaluateAll(groups => groups.map(g => { const r = g.getBoundingClientRect(); return r.top + r.height / 2; }));
