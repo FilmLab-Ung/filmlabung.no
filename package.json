@@ -12,7 +12,9 @@
     "preview": "astro build && wrangler dev",
     "deploy": "npm run check && wrangler deploy",
     "test": "node --test \"src/**/*.test.ts\" \"worker/*.test.ts\"",
-    "check": "astro build && npm test && playwright test"
+    "typecheck": "astro check",
+    "check": "astro check && npm run check:site",
+    "check:site": "astro build && npm test && playwright test"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",
@@ -20,8 +22,10 @@
     "astro": "^7.4.12"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.1",
+    "typescript": "^6.0.3",
     "wrangler": "^4.162.0",
     "yaml": "^2.9.1"
   }

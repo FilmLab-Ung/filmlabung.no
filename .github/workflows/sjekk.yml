@@ -50,9 +50,22 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # What the checks print is also kept in a file, for the notice. pipefail: the step still fails when a check fails.
+      # The type check holds the code (`npm run typecheck`), so it runs only when a push changes code. A save of texts or photos
+      # alone (src/data/, src/assets/: the editing tool, Klipperommet) skips it, as does "Start fra en mal": the type check also
+      # reads the content files, and a field left empty (the tools leave it out) can upset it with nothing wrong on the site
+      # (README, "The type check"). Not sure what changed (a new branch, the commit before not found): skipped, and said so.
+      - name: Typesjekk
+        if: github.event_name == 'push'
+        run: |
+          if ! git fetch --quiet --depth=1 origin "$BEFORE" 2>/dev/null; then echo "Not known what changed: no type check."
+          elif git diff --name-only "$BEFORE" HEAD | grep -qvE '^src/(data|assets)/'; then npm run typecheck
+          else echo "Only texts and photos changed: no type check."; fi
+        env:
+          BEFORE: ${{ github.event.before }}
+      # The rest of the checks (`npm run check` is the type check and these). What they print is also kept in a file, for the
+      # notice. pipefail: the step still fails when a check fails.
       - name: Sjekk
-        run: set -o pipefail; npm run check 2>&1 | tee sjekk.log
+        run: set -o pipefail; npm run check:site 2>&1 | tee sjekk.log
       - name: Publiser
         id: publiser
         if: github.ref == 'refs/heads/main' && env.CAN_PUBLISH == 'true'
