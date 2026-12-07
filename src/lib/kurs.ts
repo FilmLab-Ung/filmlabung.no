@@ -133,9 +133,10 @@ export const toCourse = (k: Page) => ({ text: k.signup.state === 'full' ? 'Sett 
 
 // The course a sign-up is for, as the sign-up form shows it and the server code reads it (src/lib/pamelding.ts): from the course
 // form, never from what the page sends, which a visitor can change. name: as the e-mail names it, "Vinterkurs 2027,
-// 22.–26. februar"; waiting: full, so a sign-up is for the waiting list; open: it can be joined (published, and open or full).
+// 22.–26. februar"; waiting: full, so a sign-up is for the waiting list; open: it can be joined (published, and open or full);
+// age and start: its "Alder" as written and its first day, for the age group (pamelding.ts).
 export const forSignup = (k: ReturnType<typeof readCourse>) =>
-  ({ name: [k.name, k.dates].filter(Boolean).join(', '), waiting: k.signup.state === 'full', open: joinable(k) });
+  ({ name: [k.name, k.dates].filter(Boolean).join(', '), waiting: k.signup.state === 'full', open: joinable(k), age: k.age, start: k.start });
 
 // The course as one of the events in Kalender and among Hjem's tickets, while it is published: its dates are entered once, in its form
 export const asEvent = (k: Page): Event | null => k.kind === 'course' && k.published

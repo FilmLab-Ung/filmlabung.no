@@ -57,8 +57,15 @@ export function wrong(v: Values, today: Date): Field[] {
 }
 
 // The course a sign-up is for, from the course form (forSignup in kurs.ts): name, "Vinterkurs 2027, 22.–26. februar"; waiting:
-// it is full; open: it can be joined. Handed in by the server code, never read from what the page sends, which a visitor can change.
-export interface Course { name: string; waiting: boolean; open: boolean }
+// it is full; open: it can be joined; age: its "Alder" as written, "13–20 år"; start: its first day, "2027-02-22" (or empty).
+// Handed in by the server code, never read from what the page sends, which a visitor can change.
+export interface Course { name: string; waiting: boolean; open: boolean; age: string; start: string }
+
+// The course's age group, from its "Alder" as written ("13–20 år", "13-20", "13 til 20 år"): null if it doesn't give two ages
+export function ageGroup(text: string) {
+  const m = /(\d{1,2})\s*(?:[-–—]|til)\s*(\d{1,2})/.exec(text);
+  return m && +m[1] <= +m[2] ? { from: +m[1], to: +m[2] } : null;
+}
 
 export interface Signup extends Values {
   born: Date;
@@ -66,12 +73,15 @@ export interface Signup extends Values {
   waiting: boolean;   // the course is full: a place on the waiting list
   test: boolean;      // sent from the hidden preview page, so not a real sign-up
   closed: boolean;    // sent while the course couldn't be joined (not published, or sign-up closed): maybe not a real sign-up
+  outside: string;    // outside the course's age group on its first day: what the e-mail says, "21 år … (13–20 år)"; else empty
 }
 
 // What was sent, tidied: spaces trimmed and lines joined. 'trap': the field only robots fill in is not empty. null: a rule is
 // broken. A guardian's details are kept only for someone under 18: nothing is collected that isn't needed.
 // The course, and whether it is full or can be joined, come from the course form (course). The page sends only one field of its
 // own besides what was typed, the preview copy's TEST mark: it can only mark a sign-up as a test, never make one look real.
+// Outside the course's age group on its first day, a sign-up still goes to post@, saying so (outside): what to do about it is the
+// office's call, not the site's (Christopher, 2026-12-07). With no age group to read, or no first day yet, nothing is said.
 export function readSignup(data: FormData, today: Date, course: Course): Signup | 'trap' | null {
   const get = (name: string) => String(data.get(name) ?? '').trim(), line = (name: string) => get(name).replace(/\s+/g, ' ');
   if (get('nettside')) return 'trap';
@@ -82,9 +92,12 @@ export function readSignup(data: FormData, today: Date, course: Course): Signup 
   };
   const b = born(v, today);
   if (!b || !course.name || wrong(v, today).length) return null;
-  const minor = age(b, today) < ADULT;
+  const minor = age(b, today) < ADULT, group = ageGroup(course.age);
+  const then = /^\d{4}-\d{2}-\d{2}$/.test(course.start) ? age(b, new Date(`${course.start}T12:00:00Z`)) : null;   // on the first day
+  const outside = group && then !== null && (then < group.from || then > group.to)
+    ? `${then} år når kurset starter, utenfor aldersgruppen for kurset (${course.age.trim()})` : '';
   return { ...v, ...(minor ? {} : { fnavn: '', ftlf: '', fregler: false }), born: b,
-    course: course.name, waiting: course.waiting, test: get('test') === 'ja', closed: !course.open };
+    course: course.name, waiting: course.waiting, test: get('test') === 'ja', closed: !course.open, outside };
 }
 
 // The e-mail to post@, laid out to be printed and signed at the office. Its Reply-To is the young person, so "Svar" answers them.
@@ -102,6 +115,7 @@ export function emailFor(s: Signup, sent: Date) {
       `${what.toUpperCase()}: ${s.course}`,
       ...(s.test ? ['TEST, sendt fra forhåndsvisningen av påmeldingen. Ikke en ekte påmelding.']
         : s.closed ? ['OBS: Kurset var ikke åpent for påmelding da dette ble sendt (ikke publisert, eller påmeldingen stengt). Kan være en test, eller fra noen som hadde skjemaet åpent fra før.'] : []),
+      ...(s.outside ? [`Merk: ${s.outside}.`] : []),
       '',
       'DELTAKER',
       `Navn: ${name}`, `Fødselsdato: ${day(s.born)} (${years} år)`, `Adresse: ${s.adresse}`, `Telefon: ${s.tlf}`, `E-post: ${s.epost}`,

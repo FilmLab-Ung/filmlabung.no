@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { born, age, wrong, readSignup, emailFor, MESSAGES, type Values, type Course } from './pamelding.ts';
+import { born, age, wrong, readSignup, emailFor, ageGroup, MESSAGES, type Values, type Course } from './pamelding.ts';
 
 const today = new Date('2026-12-02T12:00:00Z');
 const adult: Values = {
@@ -11,7 +11,7 @@ const adult: Values = {
 const at = (years: number) => ({ ...adult, aar: String(2026 - years) });   // born 27 March: this many years old on 2 December 2026
 const guardian = { fnavn: 'Kari Nordmann', ftlf: '900 00 001', fregler: true };
 // The course as the server code hands it in (forSignup in kurs.ts): published, sign-up open
-const open: Course = { name: 'Vinterkurs 2027, 22.–26. februar', waiting: false, open: true };
+const open: Course = { name: 'Vinterkurs 2027, 22.–26. februar', waiting: false, open: true, age: '13–20 år', start: '2027-02-22' };
 const sent = (v: Values, extra: Record<string, string> = {}, course = open) => {
   const data = new FormData();
   for (const [k, x] of Object.entries(v)) if (x !== false && x !== '') data.set(k, x === true ? 'ja' : String(x));
@@ -109,4 +109,28 @@ test('what the page sends can\'t change the course, the waiting list, or make a 
   const unmarked = sent(adult, {}, { ...open, open: false });
   assert.ok(unmarked && unmarked !== 'trap');
   assert.deepEqual([unmarked.test, unmarked.closed], [false, true]);
+});
+
+// Outside the age group, a sign-up is still sent, saying so; what to do about it is the office's call (Christopher, 2026-12-07)
+test('the age group: counted on the course\'s first day; outside it, a line in the e-mail, and never turned away', () => {
+  assert.deepEqual(['13–20 år', '13-20', '13 til 20 år', ' 13 — 20 ', 'For alle', '', 'Fra 13 år', '20–13'].map(ageGroup),
+    [{ from: 13, to: 20 }, { from: 13, to: 20 }, { from: 13, to: 20 }, { from: 13, to: 20 }, null, null, null, null]);
+  const on = (dag: string, mnd: string, aar: string, course = open) => sent({ ...adult, dag, mnd, aar, ...guardian }, {}, course);
+  const twelveNow = on('10', '1', '2014');                 // 12 today, 13 on 22 February 2027
+  assert.ok(twelveNow && twelveNow !== 'trap');
+  assert.equal(twelveNow.outside, '');
+  const turns21 = on('10', '1', '2006');                   // 20 today, 21 on the first day
+  assert.ok(turns21 && turns21 !== 'trap');
+  assert.equal(turns21.outside, '21 år når kurset starter, utenfor aldersgruppen for kurset (13–20 år)');
+  assert.match(emailFor(turns21, today).text, /\nMerk: 21 år når kurset starter, utenfor aldersgruppen for kurset \(13–20 år\)\.\n/);
+  const young = on('1', '6', '2014');                      // 12 on the first day: still sent, with its guardian
+  assert.ok(young && young !== 'trap');
+  assert.match(young.outside, /^12 år når kurset starter/);
+  assert.doesNotMatch(emailFor(sent(adult) as never, today).text, /Merk:/);   // 20 on the first day: inside
+  // Nothing to count against: no line
+  for (const course of [{ ...open, age: 'For alle' }, { ...open, age: '' }, { ...open, start: '' }]) {
+    const s = on('10', '1', '2006', course);
+    assert.ok(s && s !== 'trap');
+    assert.equal(s.outside, '', JSON.stringify(course));
+  }
 });

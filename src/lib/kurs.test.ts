@@ -40,8 +40,8 @@ test('signing up: open, full, closed', () => {
   const closed = k({ course: { ...course, signup: 'closed' } });
   assert.deepEqual([closed.signup.text, closed.signup.href], ['Gi meg beskjed om neste kurs', '/neste-kurs/']);
   // The course a sign-up is for, as the server code reads it: from the course form, not from the page
-  assert.deepEqual(forSignup(k({})), { name: 'Vinterkurs 2027, 22.–26. februar', waiting: false, open: true });
-  assert.deepEqual(forSignup(k({ course: { ...course, signup: 'full' } })), { name: 'Vinterkurs 2027, 22.–26. februar', waiting: true, open: true });
+  assert.deepEqual(forSignup(k({})), { name: 'Vinterkurs 2027, 22.–26. februar', waiting: false, open: true, age: '13–20 år', start: '2027-02-22' });
+  assert.equal(forSignup(k({ course: { ...course, signup: 'full' } })).waiting, true);
   assert.equal(forSignup(closed).open, false);
   assert.equal(forSignup(k({}, false)).open, false);   // not published
   assert.equal(forSignup(k({ course: { ...course, start: undefined } }, false)).name, 'Vinterkurs 2027');   // no dates yet
