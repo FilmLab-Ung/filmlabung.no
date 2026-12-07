@@ -2,6 +2,29 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: When a course is over, /kurs/ switches by itself; "Tidligere arrangementer" in Kalender
+
+Christopher's go ("execute next session 2 and 4"), on Claude's design, which he had approved in principle the same day. Details: README, "When a course is over" and "Adding an event or a closed period".
+
+| Decided | Why |
+|---|---|
+| The night after a course's last day, `/kurs/` switches from the course to the page between courses by itself | A finished course should never stay up with its sign-up open because nobody remembered the switch. Christopher's ask; Claude's design |
+| A Cron Trigger on the site's own Worker, at 01:00 and 03:00 UTC, reading and saving with Klipperommet's key, as one commit on `main` | Free, and nothing new to set up: the key and the save code are Lagre's, already used live. Not a GitHub scheduled workflow: GitHub switches those off after 60 days without activity in a public repository. The second run is a second try if GitHub didn't answer; a run with nothing to do changes nothing (Claude) |
+| "Over" counts in Norway's time: the course stays up through its last day | Cloudflare runs in UTC; at 00:30 in Norway it is still the day before there (Claude) |
+| The same commit adds the course to Kalender's events, with only the fields the events form has | So it shows under "Tidligere arrangementer" (below) and Bilge can change or remove it in the form; a field the form doesn't have would be lost at her next save there. A course already there (same name and first day) is not added twice. The course page itself is left as it is, for the next course (Claude) |
+| Named "(via the nightly check)" and signed "FilmLab Ung nettside", so a save the checks stop sends the notice to post@ | It is a save with nobody at a Mac, like the editors'. The notice names it by the switch's form, "Kurssiden: hva vises" (Claude) |
+| A page between courses that can't be shown: the switch goes to "Ingenting ennå" instead | Switching to it would stop the build, and the finished course would stay up. The commit's words say why (Claude) |
+| Not covered: a course switched off by hand before that night is not added to the events | Only the nightly check knows a course was up when it ended; adding any finished course in the course form could add a draft that was never shown. One step in the form if wanted (Claude) |
+| Not in "Tidligere versjoner" | The plan said it would show there; it doesn't, as the room lists the saves of a page's own file and the switch is a file of its own. The switch's form in Pages CMS shows the new setting, and GitHub the commit (Claude, found while building) |
+| "Tidligere arrangementer" at the foot of Kalender: the latest six events and courses that are over, latest first, each its picture, name and dates with the year; the picture opens large, as in the list | Christopher's ask: newcomers see what is typical. Six fills whole rows at two, three and six across (Claude) |
+| Only events with a picture | A day the studio is open as usual ("Åpent på julaften") has none and isn't an event to show; a course always has one (Claude) |
+| Every picture in the same upright frame (3 : 4), held at its top | Tried first with each picture as it is: a tall photo beside wide ones left large gaps. Held at the top, a poster keeps its title; the whole picture opens on a tap (Claude, from screenshots of six) |
+| Drawn again in the visitor's browser, on their own date | An event moves there the day after it with no new build, as the rest of Kalender (Claude) |
+| The rule lives in Kalender's own code (`src/lib/kalender.ts`), not in `aktiviteter.ts` | Hjem's tickets share `aktiviteter.ts`; there Hjem's script would carry it unused. Hjem stays byte for byte the same (Claude) |
+| Help texts: "Kurssiden: hva vises" says the site switches by itself the night after the last day; the events list says the latest six with a picture show under "Tidligere arrangementer", so keep old events, and that a finished course comes there by itself | Bilge finds it where she would look (Claude) |
+
+Checks: type check 0 errors, 148 unit, 168 browser, two clean full runs. New tests: the nightly check against a played GitHub (`src/lib/kursslutt.test.ts`: nothing while `/kurs/` shows no course; nothing up to 23:59 on the last day in Norway; the switch and the course in one commit, the events list keeping to its form; added once; a page between courses that can't be shown; a course with mistakes; saved in between), the whole server code with a course that ended yesterday (`worker/index.test.ts`), the notice, and the past list (`src/lib/kalender.test.ts`). Each proven to fail with its rule broken (UTC's day, added twice, switched to a page that can't be shown, switched on the last day, events without a picture, no notice). Tried by script in Chrome with the browser's clock moved: Julefest hidden on its evening, shown the next morning. The built Worker's nightly run tried on the Mac: it stops at the missing key, saving nothing. `node checks/uendret.ts main`: only Kalender's page, script and stylesheet differ; every other file visitors get, Hjem included, byte for byte the same. Not tried against the real GitHub (no key on the Mac): the first real switch is the night after the first published course's last day; until then every run reads the switch, finds no course, and stops.
+
 ## 2026-12-07: The room opens on Mellom kursene; the course's picture in Kalender
 
 Christopher's go ("execute 1/3"), after Claude's suggestions.
