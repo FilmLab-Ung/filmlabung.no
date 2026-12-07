@@ -26,8 +26,12 @@ const scan = async (page: import('@playwright/test').Page) => {
 // Accepted, with the reason: the logo is written "FilmLabUng" without a space but named "FilmLab Ung, til forsiden" for screen readers.
 // The scan compares letter by letter and calls that a mismatch; a person reads the logo as the two words the name starts with.
 const accepted = /^label-content-name-mismatch: .*\.logo\[/;
+// 90 s, not Playwright's 30: a page is scanned up to three times, and the catalogue page holds some 3,000 elements (28.9 s alone on a
+// slowed Mac, 2026-12-06). A scan that stops on time alone would stop a save on GitHub the same way. A real problem still fails at once.
+const LONG = 90_000;
 for (const path of pages) for (const [name, size] of Object.entries(sizes)) {
   test(`${path} on a ${name}`, async ({ page }) => {
+    test.setTimeout(LONG);
     await page.setViewportSize(size);
     await page.goto(path);
     expect(await scan(page)).toEqual([]);
@@ -56,6 +60,7 @@ const course = JSON.parse(readFileSync(PRACTICE.kurset, 'utf8'));
 course.sections[1].show = 'Skjult';
 for (const [name, size] of Object.entries(sizes)) {
   test(`Klipperommet on a ${name}`, async ({ page }) => {
+    test.setTimeout(LONG);   // thirteen scans (27 s alone on a slowed Mac, 2026-12-07)
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // A draft kept in the browser from an older version of the page, with a part hidden: the warning, and the hidden part's band

@@ -2,6 +2,10 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: The accessibility scans get 90 seconds
+
+Christopher's yes, before the merge of the bar fix below; ready on the Open list since 2026-12-06. Every page's scan and the room's: 90 s instead of Playwright's 30 (`checks/tilgjengelighet.spec.ts`). Why: the catalogue page's (some 3,000 elements, up to three scans) and the room's (thirteen scans since E7b added the guide and the welcome) took 23–29 s alone on a slowed Mac, and failed on time alone in two full runs there. On GitHub a check failing twice on time stops a save. A real problem still fails at once; only the waiting is longer.
+
 ## 2026-12-07: Klipperommet's bar on one line with Publiser too
 
 Christopher's go ("fix now"), before Bilge is shown the room: with Publiser beside Lagre, as once `/kurs/` shows a page, the bar took two lines on a PC at 1280, 1400, 1500 and 1640 px (found in E7b; since E11's clock button). Only the room changes; visitors never see the bar. Claude's call:
