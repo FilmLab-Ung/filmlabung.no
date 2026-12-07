@@ -2,6 +2,18 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: "?" moved to the end of Klipperommet's tools
+
+Christopher, after trying E7b live: "?" to the right of Skjul merkene. Changes the E7b entry below, where it sat beside the name. Claude's calls on making room:
+
+| Decision | Why |
+|---|---|
+| "?" the last of the tools, the same size as the other picture buttons; the name's column back to 10.5rem below 1400 px | His call. Beside the tools it reads as one of them |
+| Tidligere versjoner's words from 1640 px (were from 1600) | Measured: with "?" among the tools, the bar took two lines from 1600 to 1612 px. The one-line check now also measures 1639 and 1640 |
+| On a phone the picture buttons 36 px wide (were 40); narrower than 360 px the row may wrap | Measured: at 360 px (the S23) the row was 19 px too wide with "?". At 36 px it fits with 5 px to spare; a new check holds it to one row there, "?" last. A 320 px phone gets a second row instead of buttons off the screen |
+
+With Publiser shown (once `/kurs/` shows a page) the bar still takes two lines on a PC at several widths, as found in E7b; now also at 1400 px. Still open, not changed.
+
 ## 2026-12-07: Klipperommet E7b, the gift: the welcome, the guide, and the keyboard check
 
 Christopher's go ("execute 7b"), the last module of the editor (KLIPPEROMMET_PLAN). Built by Claude on the branch `gave`; the calls below are Claude's unless said. How it works: README, "The welcome and the guide". The welcome's words are a draft for Christopher to make his own (the plan: "in Christopher's words").
