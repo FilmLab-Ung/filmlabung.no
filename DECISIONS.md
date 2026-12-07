@@ -2,6 +2,15 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: Klipperommet's bar on one line with Publiser too
+
+Christopher's go ("fix now"), before Bilge is shown the room: with Publiser beside Lagre, as once `/kurs/` shows a page, the bar took two lines on a PC at 1280, 1400, 1500 and 1640 px (found in E7b; since E11's clock button). Only the room changes; visitors never see the bar. Claude's call:
+
+| Decision | Why |
+|---|---|
+| With Publiser shown, on a PC the line about the draft goes under the two buttons, on one line | It frees its width, some 150 px, at every width at once, and hides nothing; measured, the bar is then one line at every width from 1280 px, 3 px taller. Narrowing words or moving thresholds would have needed a different fix at each width |
+| The one-line check runs twice, without and with Publiser (proven to fail at 1280 px without the fix) | It measured only without Publiser, which is how this slipped through |
+
 ## 2026-12-07: "?" moved to the end of Klipperommet's tools
 
 Christopher, after trying E7b live: "?" to the right of Skjul merkene. Changes the E7b entry below, where it sat beside the name. Claude's calls on making room:
@@ -12,7 +21,7 @@ Christopher, after trying E7b live: "?" to the right of Skjul merkene. Changes t
 | Tidligere versjoner's words from 1640 px (were from 1600) | Measured: with "?" among the tools, the bar took two lines from 1600 to 1612 px. The one-line check now also measures 1639 and 1640 |
 | On a phone the picture buttons 36 px wide (were 40); narrower than 360 px the row may wrap | Measured: at 360 px (the S23) the row was 19 px too wide with "?". At 36 px it fits with 5 px to spare; a new check holds it to one row there, "?" last. A 320 px phone gets a second row instead of buttons off the screen |
 
-With Publiser shown (once `/kurs/` shows a page) the bar still takes two lines on a PC at several widths, as found in E7b; now also at 1400 px. Still open, not changed.
+With Publiser shown (once `/kurs/` shows a page) the bar still took two lines on a PC at several widths, as found in E7b; now also at 1400 px. Fixed in the entry above.
 
 ## 2026-12-07: Klipperommet E7b, the gift: the welcome, the guide, and the keyboard check
 
