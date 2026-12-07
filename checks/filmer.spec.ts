@@ -22,3 +22,30 @@ test('a film is answered in the part asked for, so it can be jumped forward in',
   // A part past the end: "not satisfiable", as any server answers
   expect((await request.get(film, { headers: { Range: `bytes=${size + 10}-` } })).status()).toBe(416);
 });
+
+// Subtitles (README, "Subtitles"): a film with a subtitle file beside its still (src/assets/film/slug.vtt) shows them from the start
+// when played whole, on Hjem and in a course page's Film fra oss (seen here on the page with every part); a film without one gets none.
+// Safari leaves a track added by script off unless told: the script sets it on (checked by hand in Safari's engine, 2026-12-07).
+for (const [where, address, box] of [
+  ['Hjem', '/', '.strip:has(#h-ukm_reklame)'],
+  ['Film fra oss', '/kurs/forhandsvisning/alle-delene/', 'part-film[data-title="UKM-reklame"]'],
+]) {
+  test(`a film with subtitles shows them when played whole (${where})`, async ({ page }) => {
+    await page.goto(address);
+    const part = page.locator(box);
+    await part.evaluate(b => { for (let d = b.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true; });
+    await part.locator('.watch').press('Enter');
+    const film = part.locator('video.full');
+    await expect(film.locator('track[kind="subtitles"]')).toHaveCount(1);
+    await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.textTracks[0]?.mode)).toBe('showing');
+    await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.textTracks[0]?.cues?.length ?? 0), 'the file read').toBeGreaterThan(0);
+  });
+}
+
+test('a film without subtitles gets none', async ({ page }) => {
+  await page.goto('/');
+  const part = page.locator('.strip:has(#h-fiskebolle)');
+  await part.locator('.watch').press('Enter');   // the keyboard brings a film under another to the front (Films.astro); a click would hit the one on top
+  await expect(part.locator('video.full')).toHaveCount(1);
+  await expect(part.locator('video.full track')).toHaveCount(0);
+});

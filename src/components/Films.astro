@@ -6,6 +6,8 @@
 // a still picture (slug.jpg). README, "Adding a film", says how they are made.
 // A film shows its still; the loop plays behind the text while the film is on screen (see LoopControl.astro).
 // "Se hele filmen" plays the whole film with sound in the same place. Without scripts it opens the film file instead.
+// A film with speech and no text in its picture has subtitles: a fifth file beside its still (src/assets/film/slug.vtt), shown
+// in the whole film from the start, with the browser's own button to turn them off (README, "Subtitles").
 // The films are stacked: each stays put under the header while the next slides up over it (not for visitors who ask for less motion).
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -13,6 +15,7 @@ import LoopControl from './LoopControl.astro';
 import films from '../data/filmer.json';
 
 const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: true, import: 'default' });
+const subtitles = import.meta.glob<string>('../assets/film/*.vtt', { eager: true, query: '?no-inline', import: 'default' });
 ---
 <section class="films" id="filmer" aria-labelledby="h-film">
   {films.map(({ slug, title, kind, year, director, text }, i) => {
@@ -28,7 +31,7 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
           <h3 id={`h-${slug}`}>{title}</h3>
           <p class="credit">{kind} · {year}{director && ` · Regi: ${director}`}</p>
           <p class="desc">{text}</p>
-          <a class="btn watch" href={`/video/${slug}.mp4`}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></a>
+          <a class="btn watch" href={`/video/${slug}.mp4`} data-subtitles={subtitles[`../assets/film/${slug}.vtt`]}>Se hele filmen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></a>
         </div>
         <LoopControl />
         <button class="ctl close" type="button" hidden>
@@ -73,6 +76,10 @@ const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: 
       const y = scrollY;
       film = Object.assign(document.createElement('video'), { className: 'full', src: link.href, controls: true, autoplay: true, playsInline: true });
       film.setAttribute('aria-label', box.querySelector('h3')!.textContent!);
+      // Subtitles, if the film has them: shown from the start (Safari leaves a track added this way off unless told), and the player's
+      // own button turns them off
+      if (link.dataset.subtitles) film.append(Object.assign(document.createElement('track'), { kind: 'subtitles', srclang: 'nb', label: 'Norsk', src: link.dataset.subtitles, default: true }));
+      if (film.textTracks[0]) film.textTracks[0].mode = 'showing';
       box.append(film); set(true); close.focus();
       shut = back => { film?.remove(); film = shut = undefined; set(false); link.focus({ preventScroll: true }); if (back) scrollTo({ top: y }); };
     });
