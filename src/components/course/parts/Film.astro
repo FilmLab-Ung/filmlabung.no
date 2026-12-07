@@ -171,10 +171,12 @@ const seats = [...Array.from({ length: 21 }, (_, i) => seat(-26 + i * 52, 8, 52,
   .osd.tc { right: 8%; bottom: 9%; }
   .tv:not([data-playing]) .osd .on, .tv[data-playing] .osd .off { display: none; }
   .tv:not([data-started]) .osd { display: none; }   /* nothing on the screen's corners until the tape has played */
-  .panel { position: absolute; left: 20px; right: 64px; bottom: 9px; height: 32px; display: flex; align-items: center; gap: 12px; }
+  /* The TV's front: the pause button, the red light and the speaker. On phones the button is at the left, as the sleeve leans over
+     the right corner; on wide screens the sleeve stands beside the TV and the button is at the right. */
+  .panel { position: absolute; left: 64px; right: 20px; bottom: 9px; height: 32px; display: flex; align-items: center; gap: 12px; }
   .led { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
   .grill { flex: 1; height: 16px; border-radius: 3px; background: repeating-linear-gradient(90deg, #171513 0 3px, transparent 3px 6px); }
-  .tv :global(.toggle) { right: 16px; bottom: 11px; }
+  .tv :global(.toggle) { left: 16px; bottom: 11px; }
   /* The sleeve sizes what's printed on it; the inner layer carries the padding */
   .sleeve { container-type: inline-size; position: relative; z-index: 2; justify-self: end; width: 40%; margin: -18% 4% 0 0; aspect-ratio: 105 / 187; rotate: 5deg; box-shadow: 0 20px 30px -12px #000; }
   .sl { display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 3.5cqi; height: 100%; padding: 7cqi 7cqi 6cqi; background: linear-gradient(160deg, #1B1B1B, #0C0C0C); color: var(--white);
@@ -199,5 +201,7 @@ const seats = [...Array.from({ length: 21 }, (_, i) => seat(-26 + i * 52, 8, 52,
     .sign { font-size: min(5.5vw, 5.5rem); }
     .vhs { grid-template-columns: 1.7fr 1fr; gap: 56px; }
     .sleeve { width: min(100%, 250px); margin: 0; justify-self: start; rotate: -3deg; }
+    .panel { left: 20px; right: 64px; }
+    .tv :global(.toggle) { left: auto; right: 16px; }
   }
 </style>

@@ -147,6 +147,24 @@ for (const { tag, part = `.s:has(${tag})`, started, tried } of SCRIPTS) {
   });
 }
 
+// A film's pause button can be tapped: nothing lies over its middle or its corners (on phones the VHS look's tape sleeve, leaning on
+// the TV, covered the whole button until 2026-12-07)
+test("nothing lies over a film's pause button", async ({ page }) => {
+  await catalogue(page);
+  const buttons = page.locator('loop-control button'), n = await buttons.count();
+  expect(n, 'pause buttons on the catalogue page').toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    const button = buttons.nth(i);
+    await bring(button);
+    await expect(button).toBeVisible();
+    const over = await button.evaluate(b => {
+      const r = b.getBoundingClientRect(), spots = [[.5, .5], [.15, .15], [.85, .15], [.15, .85], [.85, .85]];
+      return spots.map(([x, y]) => document.elementFromPoint(r.x + r.width * x, r.y + r.height * y)).filter(el => !b.contains(el)).map(el => el?.className);
+    });
+    expect(over, `pause button ${i + 1} of ${n} (${await button.evaluate(b => b.closest<HTMLElement>('[data-look]')?.dataset.look)})`).toEqual([]);
+  }
+});
+
 // A pause button stops the movement, and starts it again
 async function stops(el: Locator, button: string) {
   await el.locator(button).press('Enter');

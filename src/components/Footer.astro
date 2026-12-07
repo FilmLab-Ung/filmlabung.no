@@ -4,14 +4,7 @@ import symbol from '../assets/symbol.svg';
 import site from '../data/site.json';
 import { akt } from '../lib/innhold';
 import { DAYS, hours } from '../lib/aktiviteter';
-// Social links: the platform's logo in a thin ring, like NFFTY's footer. The logos are from Simple Icons (simpleicons.org,
-// public domain), one colour; Facebook is the bare "f" cut from its round logo, as on NFFTY. A platform added in the
-// editing tool that has no logo here shows as its name instead.
-import Instagram from '../assets/sosiale/instagram.svg';
-import YouTube from '../assets/sosiale/youtube.svg';
-import Facebook from '../assets/sosiale/facebook.svg';
-import TikTok from '../assets/sosiale/tiktok.svg';
-const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube: YouTube, facebook: Facebook, tiktok: TikTok };
+import Social from './Social.astro';
 ---
 <footer class="foot">
   <div class="wrap grid">
@@ -20,14 +13,7 @@ const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube:
         <img src={symbol.src} alt="" width="56" height="55" loading="lazy">
         <span class="word">FilmLab<span>Ung</span></span>
       </a>
-      <ul class="social">
-        {site.social.map(({ text, href }) => {
-          const Logo = LOGOS[text.trim().toLowerCase()];
-          return <li>{Logo
-            ? <a class="ring" href={href} target="_blank" rel="noopener" aria-label={text}><Logo aria-hidden="true" /></a>
-            : <a class="lk" href={href} target="_blank" rel="noopener">{text}</a>}</li>;
-        })}
-      </ul>
+      <Social />
     </div>
     <address>
       <span class="lbl">Besøk</span>
@@ -59,10 +45,7 @@ const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube:
   .brand .logo { gap: 10px; }
   .brand .logo img { width: 56px; }
   .brand .word { font-size: 2.25rem; }
-  .social { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-  .ring { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--quiet); border-radius: 50%; color: var(--white); transition: color .15s, border-color .15s; }
-  .ring:hover { color: var(--orange); border-color: var(--orange); }
-  .ring :global(svg) { width: 19px; height: 19px; fill: currentColor; }
+  .brand :global(.social) { justify-content: space-between; }
   /* What FilmLab Ung is, in one sentence ("about" in site.json): one full-width line above the legal line; on phones it wraps into even lines */
   .about { grid-column: 1 / -1; color: var(--grey); font-size: .9375rem; line-height: 1.5; text-wrap: balance; }
   .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; border-top: 1px solid var(--line); padding-top: 14px; font-size: .8125rem; color: var(--grey); }

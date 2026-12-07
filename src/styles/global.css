@@ -100,13 +100,11 @@ p { margin: 0; text-wrap: pretty; }
 @media (forced-colors: active) { .btn { border: 1px solid ButtonText; } }
 
 /* Changing page: a 0.2 s fade, with the header kept still (view-transition-name: bar in Header.astro). These are the browser's
-   own page transitions, switched on by the first rule. Browsers without them, and visitors who ask for less motion, change page
-   the ordinary way. (The Iris, a circle closing around a header link, was taken out before launch: too heavy for older
-   iPhones. It is in git history; see DECISIONS.md, 2026-11-19.) */
-@view-transition { navigation: auto; }
+   own page transitions, switched on in each page's head (Base.astro, where it says why). Browsers without them, and visitors who
+   ask for less motion, change page the ordinary way. (The Iris, a circle closing around a header link, was taken out before
+   launch: too heavy for older iPhones. It is in git history; see DECISIONS.md, 2026-11-19.) */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }

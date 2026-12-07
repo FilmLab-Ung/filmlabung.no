@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readCourse, readBetween, check, joinable, toCourse, asEvent, forSignup, type StoredCourse, type StoredBetween } from './kurs.ts';
+import { readCourse, readBetween, check, joinable, toCourse, readMore, asEvent, forSignup, type StoredCourse, type StoredBetween } from './kurs.ts';
 import { factFields } from './deler.ts';
 
 const home = { name: 'Kulturkammeret', address: '', map: 'https://kart.example/kk' };
@@ -72,6 +72,14 @@ test('elsewhere on the site: a button to the course, and the course in Kalender,
   assert.equal(asEvent(k({ course: { ...course, signup: 'closed' } }))!.link, 'Les om kurset');
   assert.equal(asEvent(k({}, false)), null);
   assert.equal(asEvent(b({})), null);
+});
+
+test("Hjem's Kurs section links on to the course page only when its button doesn't already lead there", () => {
+  assert.equal(readMore(null), null);   // /kurs/ shows nothing
+  assert.equal(readMore(k({})), null);   // the button is "Meld deg på", to the course page
+  assert.equal(readMore(k({ course: { ...course, signup: 'full' } })), null);
+  assert.deepEqual(readMore(k({ course: { ...course, signup: 'closed' } })), { text: 'Les om kurset', href: '/kurs/' });
+  assert.deepEqual(readMore(b({})), { text: 'Les mer om kursene', href: '/kurs/' });
 });
 
 test('a mistake in a form stops the build only when /kurs/ shows that page; the hidden page lists it instead', () => {

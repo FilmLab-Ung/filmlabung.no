@@ -1,9 +1,11 @@
 ---
 // Kurs, as a darkroom: red safelight from below, the five steps of a course as prints pegged on a drying line (Prints.astro).
 // With a published course (src/lib/kurs.ts) it names the course and its dates, and while the course can still be joined the
-// button leads to the course page. Otherwise the button leads to the short form (src/pages/neste-kurs.astro).
+// button leads to the course page. Otherwise the button leads to the short form (src/pages/neste-kurs.astro), and while /kurs/ shows
+// a page (the page between courses, or a course that is closed) a link leads on to it.
 import Prints from './Prints.astro';
-import { kurs, joinable, toCourse } from '../lib/kurs';
+import { kurs, joinable, toCourse, readMore, shown } from '../lib/kurs';
+const more = readMore(shown);
 ---
 <section class="kurs" id="kurs" aria-labelledby="h-kurs">
   <div class="wrap in">
@@ -22,6 +24,7 @@ import { kurs, joinable, toCourse } from '../lib/kurs';
         {joinable(kurs)
           ? <a class="btn" href="/kurs/">{toCourse(kurs).text} <span aria-hidden="true">→</span></a>
           : <a class="btn" href="/neste-kurs/">Gi meg beskjed om neste kurs <span aria-hidden="true">→</span></a>}
+        {more && <a class="lk" href={more.href}>{more.text}</a>}
         <a class="lk" href="#studio">{kurs.published ? 'Eller kom på Åpent studio' : 'Kom på Åpent studio i mellomtiden'}</a>
       </div>
     </div>

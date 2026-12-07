@@ -51,6 +51,10 @@ const found = Astro.url.pathname !== '/404/';   // the "not found" page shows at
   <Font cssVariable="--display" preload={[{ weight: 900 }]} />
   <Font cssVariable="--body" />
   <slot name="head" />
+  <!-- The page fade's switch (the fade itself: "Changing page" in global.css), written into the page rather than the stylesheet.
+       Chrome cancels the fade if the new page's look is worked out once without it, and a page's script that measures the page
+       does that before the stylesheet has arrived (Hjem's films, Kalender), so those pages often just appeared (DECISIONS.md, 2026-12-07). -->
+  <style is:inline>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
   <!-- Safety net for the page change: if its fade is still running 1.5 s after the new page shows, end it, so nobody is left
        looking at a half-finished page change (a heavier effect froze an iPhone, 2026-11-19). Inline in the head so it listens
        before the first frame. -->

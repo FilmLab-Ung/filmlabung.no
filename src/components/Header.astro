@@ -5,8 +5,10 @@
 // "Kurs" (Hjem's Kurs section in site.json) leads to the course page once the switch shows one of its pages.
 // One menu list serves both sizes. Desktop: a row in the header. Phone: the browser's own pop-up panel
 // (the "popover" attribute), which opens from the three-line button, closes on Escape or a tap outside,
-// and works without any script.
+// and works without any script. At the bottom of the phone panel, our pages on other sites (Social.astro), as the footer is far
+// down on Hjem; not in the desktop row, which is for getting around the site and "Bli med".
 import symbol from '../assets/symbol.svg';
+import Social from './Social.astro';
 import site from '../data/site.json';
 import { kurs, joinable, menuLink } from '../lib/kurs';
 
@@ -25,6 +27,7 @@ const menu = site.menu.map(item => item.href === '/#kurs' ? { ...item, href: men
           <li><a href={href} aria-current={href === here ? 'page' : undefined}>{text}</a></li>
         ))}
       </ul>
+      <Social />
     </nav>
     <a class="btn" href={joinable(kurs) ? '/kurs/' : '/neste-kurs/'}>Bli med</a>
     <button class="menu" type="button" popovertarget="meny" aria-label="Meny"><span></span><span></span><span></span></button>
@@ -69,11 +72,12 @@ const menu = site.menu.map(item => item.href === '/#kurs' ? { ...item, href: men
   .bar:has(.nav:popover-open) .menu span:nth-child(2) { opacity: 0; }
   .bar:has(.nav:popover-open) .menu span:nth-child(3) { translate: 0 -7px; rotate: -45deg; }
 
-  /* Phone: the menu is a full-screen panel under the header */
+  /* Phone: the menu is a full-screen panel under the header, the row of rings at its bottom (above an iPhone's home bar) */
   @media (max-width: 899px) {
     .nav { position: fixed; inset: calc(var(--bar) + env(safe-area-inset-top, 0px) + 1px) 0 0; width: auto; height: auto; margin: 0; border: 0;
-      padding: 12px var(--gr) 40px var(--gl); background: var(--black); color: var(--white); overflow-y: auto; overscroll-behavior: contain; }
-    .nav:popover-open { opacity: 1; transition: opacity .15s; }
+      padding: 12px var(--gr) calc(40px + env(safe-area-inset-bottom, 0px)) var(--gl); background: var(--black); color: var(--white); overflow-y: auto; overscroll-behavior: contain; }
+    .nav:popover-open { display: flex; flex-direction: column; opacity: 1; transition: opacity .15s; }   /* only while open: "display" on .nav would show it shut too */
+    .nav :global(.social) { margin-top: auto; padding-top: 32px; }
     @starting-style { .nav:popover-open { opacity: 0; } }
     .nav li { border-bottom: 1px solid var(--line); }
     .nav a { display: block; padding: .28em 0 .2em; font-weight: 900; font-size: min(16vw, 5.5rem); line-height: 1; letter-spacing: .005em; }
@@ -84,6 +88,7 @@ const menu = site.menu.map(item => item.href === '/#kurs' ? { ...item, href: men
   @media (min-width: 900px) {
     .nav { display: block; position: static; width: auto; height: auto; margin: 0 8px 0 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
     .nav ul { display: flex; gap: 30px; }
+    .nav :global(.social) { display: none; }
     .nav a { position: relative; display: block; font-weight: 600; font-size: .9375rem; line-height: 1; letter-spacing: .06em; }
     /* Pointing at a link: orange viewfinder corners snap in around it */
     .nav a::before { content: ""; position: absolute; inset: -9px -8px; opacity: 0; scale: 1.25; pointer-events: none;

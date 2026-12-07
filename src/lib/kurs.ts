@@ -133,6 +133,9 @@ export function check(page: Page | null) {
 // Elsewhere on the site (Hjem, the header), a published course that can still be joined is a button that leads to its page
 export const joinable = (k: Page) => k.kind === 'course' && k.published && k.signup.state !== 'closed';
 export const toCourse = (k: Page) => ({ text: k.signup.state === 'full' ? 'Sett meg på venteliste' : 'Meld deg på', href: '/kurs/' });
+// Hjem's Kurs section: a link on to the course page while /kurs/ shows a page (shown) and the section's button leads elsewhere
+export const readMore = (shown: Page | null) =>
+  shown && !joinable(shown) ? { text: shown.kind === 'course' ? 'Les om kurset' : 'Les mer om kursene', href: '/kurs/' } : null;
 
 // The course a sign-up is for, as the sign-up form shows it and the server code reads it (src/lib/pamelding.ts): from the course
 // form, never from what the page sends, which a visitor can change. name: as the e-mail names it, "Vinterkurs 2027,
