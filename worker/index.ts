@@ -124,17 +124,33 @@ async function form(request: Request, env: Env, { page, mail }: typeof FORMS[str
   if (request.method !== 'POST') return go(page);
 
   // Turned away: a form sent from another site; more than 10 sends a minute from one address (a whole school can share one);
-  // anything far bigger than our form. The limit lets the form through if the counter can't be reached.
+  // anything far bigger than our form (formOf). The limit lets the form through if the counter can't be reached.
   const origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) return go(FAILED);
   const ip = request.headers.get('CF-Connecting-IP') ?? '';
   if (!await env.GRENSE.limit({ key: ip }).then(r => r.success, () => true)) return go(FAILED);
-  if (Number(request.headers.get('Content-Length')) > 20_000) return go(FAILED);
 
-  const sent = await request.formData().then(data => mail(data, new Date()), () => null);
+  const data = await formOf(request).catch(() => null);
+  const sent = data && await mail(data, new Date());
   if (sent === 'trap') return go(THANKS);   // a robot: it is shown the thank-you page, and nothing is sent
   if (!sent) return go(FAILED);
   return go(await send(env, sent) ? THANKS : FAILED);
+}
+
+// What a form sent, read only up to 20 kB, far more than either of ours ever is: null if there is more, or if it isn't a form.
+// The bytes are counted as they arrive, as a request can leave out its size (Content-Length) or state a wrong one: the size it
+// states was all that was checked until an outside review (2026-12-06) found that a request without one got through.
+const MOST = 20_000;
+async function formOf(request: Request): Promise<FormData | null> {
+  const chunks: Uint8Array[] = [], reader = request.body?.getReader();
+  let size = 0;
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((size += value.byteLength) > MOST) { await reader.cancel(); return null; }
+    chunks.push(value);
+  }
+  return new Response(new Blob(chunks), { headers: { 'Content-Type': request.headers.get('Content-Type') ?? '' } }).formData().catch(() => null);
 }
 
 async function notice(request: Request, env: Env): Promise<Response> {
