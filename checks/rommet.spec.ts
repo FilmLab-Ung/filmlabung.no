@@ -977,10 +977,10 @@ test.describe(() => {
 });
 
 // The bar on one line on a PC from 1280 px (module E10), its buttons' words shown where there is room (from 1500 px; the earlier
-// versions' from 1600 px): every group of it side by side, at the widths where a word comes or the name narrows
+// versions' from 1640 px): every group of it side by side, at the widths where a word comes or the name narrows
 test('on a PC the bar is one line, from 1280 px up, with every word shown where there is room for it', async ({ page }) => {
   await open(page);
-  for (const width of [1280, 1399, 1400, 1499, 1500, 1519, 1599, 1600, 1920]) {
+  for (const width of [1280, 1399, 1400, 1499, 1500, 1519, 1599, 1600, 1639, 1640, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     const middles = await page.locator('.bar > :is(.navn, .vis, .verk, .ut)').evaluateAll(groups => groups.map(g => { const r = g.getBoundingClientRect(); return r.top + r.height / 2; }));
     expect(Math.max(...middles) - Math.min(...middles), `${width} px`).toBeLessThan(20);
@@ -1964,4 +1964,16 @@ test('the panel made again as something arrives keeps the keyboard where it was:
   await page.keyboard.press('Enter');
   await expect(page.locator('#panel .ver')).toHaveCount(1);
   await expect(page.locator('#panel-title')).toBeFocused();
+});
+
+// "?" last of the tools (Christopher, 2026-12-07): on a phone 360 px wide, as the S23, they still fit one row
+test.describe(() => {
+  test.use({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+  test('on a phone 360 px wide the tools fit one row, «?» last', async ({ page }) => {
+    await open(page);
+    const tools = await page.locator('.verk > *').evaluateAll(b => b.map(x => ({ id: x.id, top: Math.round(x.getBoundingClientRect().top), right: x.getBoundingClientRect().right })));
+    expect(new Set(tools.map(t => t.top)).size, 'one row').toBe(1);
+    expect(tools.at(-1)!.id).toBe('hjelp');
+    expect(tools.at(-1)!.right, 'inside the screen').toBeLessThanOrEqual(360);
+  });
 });

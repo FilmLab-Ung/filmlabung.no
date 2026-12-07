@@ -79,10 +79,7 @@ const icons = {
 <body>
   <header class="bar" aria-label="Klipperommet">
     <div class="navn">
-      <div class="tittel">
-        <h1>Klipperommet</h1>
-        <button class="tbtn hjelp" type="button" id="hjelp" aria-expanded="false" aria-controls="panel" aria-label="Hjelp" title="Slik bruker du Klipperommet">?</button>
-      </div>
+      <h1>Klipperommet</h1>
       <p class="hvor" id="hvor"></p>
     </div>
     <div class="vis">
@@ -104,6 +101,7 @@ const icons = {
       <button class="tbtn" type="button" id="versjoner" aria-expanded="false" aria-controls="panel" title="Tidligere versjoner"><Fragment set:html={icons.versjoner} /><span class="ord">Tidligere versjoner</span></button>
       <button class="tbtn" type="button" id="oversikt" aria-haspopup="dialog" title="Oversikt"><Fragment set:html={icons.oversikt} /><span class="ord">Oversikt</span></button>
       <button class="tbtn" type="button" id="merkene" title="Skjul merkene"><Fragment set:html={icons.skjul} /><Fragment set:html={icons.vis} /><span class="ord">Skjul merkene</span></button>
+      <button class="tbtn ikon hjelp" type="button" id="hjelp" aria-expanded="false" aria-controls="panel" aria-label="Hjelp" title="Slik bruker du Klipperommet">?</button>
     </div>
     <div class="ut">
       <p class="utkast" id="utkast"></p>
@@ -177,20 +175,17 @@ const icons = {
     background: #000; color: var(--t-fg); font: 400 .9375rem/1.45 var(--t-font); }
 
   /* The earlier versions', the overview's and the marks' words show where there is room for them; elsewhere their pictures, with the
-     words for screen readers and on pointing, as Angre's and Gjør om's. The earlier versions' from 1600 px: with them, the bar takes
-     two lines up to 1519 px. */
+     words for screen readers and on pointing, as Angre's and Gjør om's. The earlier versions' from 1640 px: with them, the bar takes
+     two lines up to 1519 px, and since "?" joined the tools (2026-12-07) up to 1612 px. */
   @media (max-width: 1499px) { .ord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-  @media (max-width: 1599px) { #versjoner .ord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+  @media (max-width: 1639px) { #versjoner .ord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
   /* The bar. On a PC one line: the name and where a save goes; which page, how wide, the whole page's fields; the parts, Angre and Gjør
      om, the overview and the marks; and alone at the right, the line about the draft and Lagre. On a phone three short rows. */
   .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--t-bg); border-bottom: 1px solid var(--t-line);
     padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
   .navn { max-width: 14rem; margin-right: 8px; }
-  /* Narrower where room is short, so the bar stays one line on a PC from 1280 px (module E10), with room for "?" beside the name (E7b) */
-  @media (max-width: 1399px) { .navn { max-width: 12.625rem; } }
-  /* "?", the guide (module E7b), beside the name: small, as the name is the room's and not a tool */
-  .tittel { display: flex; align-items: center; gap: 6px; }
-  .tbtn.hjelp { min-width: 30px; min-height: 30px; padding: 0; font-size: 1rem; }
+  /* Narrower where room is short, so the bar stays one line on a PC from 1280 px with Lagre and Publiser both in it (module E10) */
+  @media (max-width: 1399px) { .navn { max-width: 10.5rem; } }
   .bar h1 { margin: 0; font: 900 1.75rem/.85 var(--display); text-transform: uppercase; letter-spacing: .01em; }
   .hvor { margin: 5px 0 0; color: var(--t-mute); font-size: .8125rem; line-height: 1.2; }
   .vis, .verk { display: flex; align-items: center; gap: 8px; }
@@ -235,10 +230,13 @@ const icons = {
   .tbtn[disabled], .tbtn[aria-disabled="true"] { opacity: .45; cursor: default; }
   .tbtn svg { flex: none; width: 18px; height: 18px; }
   .ikon, .verk > .tbtn:has(.ord) { min-width: 40px; padding: 0 11px; }
+  /* On a phone the tools a little narrower, so all of them, "?" last, fit one row from 360 px; narrower still, the row wraps */
+  @media (max-width: 699px) { .ikon, .verk > .tbtn:has(.ord) { min-width: 36px; padding: 0 8px; } .verk { flex-wrap: wrap; } }
   #gjor-om svg { scale: -1 1; }
   #merkene .vis-ikon, #merkene.av .skjul-ikon { display: none; }
   #merkene.av .vis-ikon { display: block; }
   #merkene.av { background: var(--t-fg); border-color: var(--t-fg); color: #0B0B0B; }   /* the marks hidden: lit, as a panel's button is while open */
+  .hjelp { font-size: 1.0625rem; }   /* "?", the guide (module E7b), last of the tools (Christopher, 2026-12-07) */
   .save { position: relative; isolation: isolate; min-height: 42px; padding: 0 22px; border: 0; background: none; color: #0B0B0B;
     font: 600 .9375rem/1 var(--t-font); white-space: nowrap; cursor: pointer; }
   .save::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px)); background: var(--t-acc); }
