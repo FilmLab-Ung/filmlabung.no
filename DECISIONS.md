@@ -2,6 +2,10 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: Outside the age group, a line in the e-mail, never turned away
+
+Christopher's decision (point 2 of the outside code review: "information, not a rule"; "no one turned away. Rawad does whatever he wants with age after getting the email"), and his go. The course's age group (13–20) was checked nowhere. Now the server code reads it from the course's "Alder" as Bilge writes it, counts the young person's age on the course's first day (his pick: a 12-year-old who is 13 when it starts fits), and, outside it, adds a line under the e-mail's heading: "Merk: 21 år når kurset starter, utenfor aldersgruppen for kurset (13–20 år)." The words were Claude's, approved by him; "når kurset starter" added since the age is counted then, while the e-mail's birth date line shows the age on the day it is sent. Nothing changes on the page, and nothing is refused. An "Alder" without two ages, or no first day yet (only a draft), gives no line. Checks: `src/lib/pamelding.test.ts` (12 now and 13 on the first day: no line; 21 on the first day: the line; 12 on the first day: the line, still sent; texts that give no ages), proven to fail with the line switched off; tried in Cloudflare's tool on the Mac with the real course. `node checks/uendret.ts main`: all 468 public files the same.
+
 ## 2026-12-07: The type check, and its 46 errors fixed
 
 Christopher's go ("execute", point 4 of the outside code review, after the count: 46 errors in 152 files). `astro check` (TypeScript's check of the code, the pages and the checks) now runs first in `npm run check`, and on GitHub (`@astrojs/check` and `typescript` added as tools for the Mac and GitHub only; no existing package changed version). The 46, all fixed, none changing what the site does (`node checks/uendret.ts main`: all 468 public files the same):
