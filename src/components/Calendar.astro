@@ -48,9 +48,11 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
     <h2 class="lbl" id="h-past">Tidligere arrangementer</h2>
     <ol aria-labelledby="h-past" set:html={was} />
   </div>
-  <!-- An event's picture, opened large on top of the page. Escape, the cross or a tap outside closes it. -->
+  <!-- An event's picture, opened large on top of the page. Escape, the cross or a tap outside closes it. From "Tidligere
+       arrangementer", with the event's name, dates and text beside it (.cap). -->
   <dialog class="big" closedby="any" aria-label="Bilde">
     <img alt="">
+    <div class="cap" hidden><h2></h2><p class="when"></p><p class="txt"></p></div>
     <form method="dialog"><button class="ctl" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.4L6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12z"/></svg></button></form>
   </dialog>
 </section>
@@ -85,6 +87,11 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
     if (!pic || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
     Object.assign(big.querySelector('img')!, { src: pic.href, alt: pic.querySelector('img')!.alt });
+    // A card under "Tidligere arrangementer" carries its text: shown with its name and dates, and the view named after it
+    const card = pic.dataset.text === undefined ? null : pic.closest('li')!, cap = big.querySelector<HTMLElement>('.cap')!;
+    cap.hidden = !card;
+    if (card) [cap.children[0].textContent, cap.children[1].textContent, cap.children[2].textContent] = [card.querySelector('h3')!.textContent, card.querySelector('time')!.textContent, pic.dataset.text!];
+    big.setAttribute('aria-label', card?.querySelector('h3')!.textContent ?? 'Bilde');
     big.showModal();
   };
   list.addEventListener('click', e => {
@@ -207,6 +214,14 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   .big::backdrop { background: rgb(11 11 11 / .88); }
   .big img { width: auto; max-width: min(92vw, 640px); max-height: 88svh; }
   .big .ctl { top: 8px; right: 8px; }
+  /* With its words (a card under "Tidligere arrangementer"): under the picture on a phone, beside it on a PC; the view scrolls if the
+     text is long */
+  .big:has(.cap:not([hidden])) { max-height: 94svh; overflow: auto; }
+  .big:has(.cap:not([hidden])) img { max-height: 60svh; }
+  .big .cap { max-width: min(92vw, 640px); padding-top: 16px; }
+  .big .cap h2 { margin: 0; font: 800 1.75rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+  .big .cap .when { margin-top: 8px; font: 800 1rem/1 var(--display); text-transform: uppercase; color: var(--orange); }
+  .big .cap .txt { margin-top: 14px; white-space: pre-line; }
 
   @media (min-width: 640px) { .earlier ol { grid-template-columns: repeat(3, 1fr); column-gap: 24px; } }
   @media (min-width: 900px) {
@@ -218,6 +233,9 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
     .side { position: sticky; top: calc(var(--bar) + 24px); }   /* the grid stays in view while the list scrolls */
     .days :global(> li) { grid-template-columns: 96px 1fr; }
     .earlier { margin-top: 96px; }
+    .big:has(.cap:not([hidden]))[open] { display: flex; align-items: flex-end; gap: 32px; }
+    .big:has(.cap:not([hidden])) img { max-height: 88svh; }
+    .big .cap { width: 320px; flex: none; padding: 56px 0 0; }   /* clear of the cross */
   }
   @media (min-width: 1200px) { .earlier ol { grid-template-columns: repeat(6, 1fr); } }
 </style>

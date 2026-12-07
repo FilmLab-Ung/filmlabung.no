@@ -79,12 +79,13 @@ export function soon(data: Activities, now = new Date(), live = true) {
 
 // Under the month, "Tidligere arrangementer", so newcomers see what we do: the latest six events and courses that are over, each its
 // picture, name and dates ('' when there are none). Only those with a picture: it makes one worth showing (a day the studio is open as
-// usual, such as "Åpent på julaften", has none). The picture opens large, as in the list. With the year: '1. des 2026'.
+// usual, such as "Åpent på julaften", has none). The picture opens large with the name, dates and the event's text (a course's short
+// line), which the link carries (data-text), as the card has no room for it (Christopher, 2026-12-07). With the year: '1. des 2026'.
 export const PAST = 6;
 export function earlier(data: Activities, { images }: Links, now = new Date()) {
   const today = key(now), over = data.events.filter(e => (e.end ?? e.start) < today && e.image);
   return over.sort((a, b) => b.start.localeCompare(a.start)).slice(0, PAST).map(e => { const pic = images[e.image!];
-    return `<li>${pic ? `<a class="pic" href="${pic.big}"><img src="${pic.small}" width="${pic.w}" height="${pic.h}" alt="${esc(e.alt ?? '')}" loading="lazy" decoding="async"><span class="sr"> Vis større</span></a>` : ''}`
+    return `<li>${pic ? `<a class="pic" href="${pic.big}" data-text="${esc(e.text)}"><img src="${pic.small}" width="${pic.w}" height="${pic.h}" alt="${esc(e.alt ?? '')}" loading="lazy" decoding="async"><span class="sr"> Vis større</span></a>` : ''}`
       + `<h3>${esc(e.title)}</h3><p><time datetime="${e.start}">${dates(e)} ${day(e.end ?? e.start).getFullYear()}</time></p></li>`; }).join('');
 }
 
