@@ -17,7 +17,8 @@ Needs Node 22.23.4 or newer.
 | `npm run build` | Build the finished site: the files into `dist/client/`, the server code into `dist/server/` |
 | `npm run preview` | Build, then serve it the way Cloudflare will, server code included. The short form only pretends to send: the e-mail is printed in the terminal |
 | `npm run preview -- --ip 0.0.0.0` | The same, reachable from a phone on the same wifi, at the address printed under "Ready on" (`http://<the Mac's address>:8787`). Over plain http the phone hides "Send til en venn", which needs a secure address |
-| `npm run check` | Build, then run every automatic check (below). About a minute and a half |
+| `npm run check` | The type check, then build and run every automatic check (below). About a minute and a half |
+| `npm run typecheck` | Only the type check (below, "The type check"). About 5 seconds |
 | `npm run deploy` | Run every check, then upload to Cloudflare. Nothing is uploaded if a check fails (needs `npx wrangler login` once). GitHub does the same by itself at every push to `main`, once it has been given the keys ("The editing tool") |
 | `npm test` | Only the date logic (which days Åpent studio is open, what a calendar month shows) and the short form's rules |
 | `node checks/uendret.ts` | Build main and this version, each from scratch, and compare every file the two put online. A few minutes. For a change that should leave the public site as it is ("Klipperommet" below) |
@@ -95,7 +96,9 @@ To see a page without the effects: switch on "Reduce motion" in the computer's o
 
 ## The automatic checks
 
-`npm run check` builds the site and tests the built pages in Chrome (the one installed on the machine), served the way Cloudflare serves them. `npm run deploy` runs it first, and GitHub runs it at every push. A new page is checked without being added anywhere.
+`npm run check` checks the code's types, builds the site and tests the built pages in Chrome (the one installed on the machine), served the way Cloudflare serves them. `npm run deploy` runs it first, and GitHub runs it at every push (the type check only when the push changes code: below). A new page is checked without being added anywhere.
+
+**The type check.** `npm run typecheck` (`astro check`) reads all the code, the pages and the checks included, and fails when a value is used as something it isn't (text where a number belongs, a field that may be missing): mistakes found before anything runs. It also reads the content files the code imports, and works out their shape from what is in them now. The editing tool and Klipperommet leave an empty field out of the file, so a save can change that shape and upset the type check with nothing wrong on the site (tried 2026-12-07: ten such errors with fields emptied, every page fine). So on GitHub it runs only when a push changes code: a push of texts and photos alone (`src/data/`, `src/assets/`) skips it, as does "Start fra en mal" (`.github/workflows/sjekk.yml`, step "Typesjekk"), and the saves are held by the other checks, as before. On the Mac, `npm run check` always runs it: if a saved text has upset it, make the code expect what the tools save (an optional field, `?`), not the text. Old browser features the room needs on purpose (`document.write`, `execCommand`, `caretRangeFromPoint`) show as hints, which don't fail it.
 
 **On GitHub, a second try.** A check that fails there is run once more before the run stops (`retries` in `playwright.config.ts`): GitHub's machines are slower than the Mac, and a long check can fail there on timing alone, which would stop a save. One that passes the second time is listed as "flaky" in the run's log; one that fails twice stops the run, as any failed check does. On the Mac a check that fails fails at once.
 
