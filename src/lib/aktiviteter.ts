@@ -5,6 +5,8 @@
 //           "replacesStudio": true (no Åpent studio on the event's days: the event is there in its place),
 //           "image": "/src/assets/kalender/julefest_2026.jpg" (a picture, shown in Kalender) with "alt" (what the picture shows, in words).
 //           The published course (src/lib/kurs.ts) joins the events by itself, with "href" (its own page) and "link" (the button's words).
+//           Kept when they are over: the latest with a picture are Kalender's "Tidligere arrangementer" (kalender.ts). A course is added to
+//           them by itself the night after its last day (src/lib/kursslutt.ts).
 //   closed: periods Åpent studio is shut, e.g. { "start": "2026-12-21", "end": "2027-01-03", "why": "juleferie" } ("why" is optional)
 // Norwegian public holidays are worked out here, so the site never shows "open" on those days even if nobody enters them.
 // Dates are plain calendar days ('YYYY-MM-DD'), read in the visitor's own time zone.

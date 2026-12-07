@@ -77,6 +77,17 @@ export function soon(data: Activities, now = new Date(), live = true) {
     return `<li><a${live ? ` href="#d-${e.start < today ? today : e.start}"` : ''}><span><time datetime="${e.start}">${date}</time>${e.time ? ` · ${esc(e.time)}` : ''}</span><b>${esc(e.title)}</b></a></li>`; }).join('');
 }
 
+// Under the month, "Tidligere arrangementer", so newcomers see what we do: the latest six events and courses that are over, each its
+// picture, name and dates ('' when there are none). Only those with a picture: it makes one worth showing (a day the studio is open as
+// usual, such as "Åpent på julaften", has none). The picture opens large, as in the list. With the year: '1. des 2026'.
+export const PAST = 6;
+export function earlier(data: Activities, { images }: Links, now = new Date()) {
+  const today = key(now), over = data.events.filter(e => (e.end ?? e.start) < today && e.image);
+  return over.sort((a, b) => b.start.localeCompare(a.start)).slice(0, PAST).map(e => { const pic = images[e.image!];
+    return `<li>${pic ? `<a class="pic" href="${pic.big}"><img src="${pic.small}" width="${pic.w}" height="${pic.h}" alt="${esc(e.alt ?? '')}" loading="lazy" decoding="async"><span class="sr"> Vis større</span></a>` : ''}`
+      + `<h3>${esc(e.title)}</h3><p><time datetime="${e.start}">${dates(e)} ${day(e.end ?? e.start).getFullYear()}</time></p></li>`; }).join('');
+}
+
 // The HTML of a month: the heading, the grid's squares and the list's rows (the classes are styled in src/components/Calendar.astro).
 // When the rest of this month is empty, the list offers the next month; that button stays hidden until the script in
 // Calendar.astro is there to make it work.

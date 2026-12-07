@@ -1240,7 +1240,7 @@ content:
             options: { min: 0, max: 24 }
       - name: events
         label: Kurs og arrangementer
-        description: "Vises i kalenderen og under «Hva skjer» på forsiden, fra de legges inn til de er over."
+        description: "Vises i kalenderen og under «Hva skjer» på forsiden, fra de legges inn til de er over. Etterpå vises de seks siste med bilde under «Tidligere arrangementer» nederst i kalenderen, så ikke slett gamle arrangementer. Et kurs kommer hit av seg selv når det er over."
         type: object
         list:
           collapsible:
@@ -1317,7 +1317,7 @@ content:
     fields:
       - name: show
         label: filmlabung.no/kurs/ viser
-        description: "Ingenting ennå: det finnes ingen kursside, og «Kurs» i menyen går til Kurs på forsiden. Siden mellom kursene: siden fra «Kurssiden: mellom kursene», og «Kurs» i menyen går dit. Kurset: siden fra «Kurssiden: kurset»; kurset kommer da også i kalenderen, og knappene på forsiden leder dit."
+        description: "Ingenting ennå: det finnes ingen kursside, og «Kurs» i menyen går til Kurs på forsiden. Siden mellom kursene: siden fra «Kurssiden: mellom kursene», og «Kurs» i menyen går dit. Kurset: siden fra «Kurssiden: kurset»; kurset kommer da også i kalenderen, og knappene på forsiden leder dit. Natten etter kursets siste dag bytter nettsiden selv til Siden mellom kursene."
         type: select
         required: true
         options:

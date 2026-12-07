@@ -7,6 +7,7 @@
 // (README, "The films"); /klipperommet… is the on-page editor, drawn by Astro on request, behind its door, and "not found" while
 // it is switched off (README, "Klipperommet").
 // Any other address goes on to the built pages, which answer with the "not found" page.
+// And each night, with no address: is the course on /kurs/ over? Then the page between courses goes up (README, "When a course is over").
 import { readForm, emailFor } from '../src/lib/skjema.ts';
 import { readSignup, emailFor as signupEmail } from '../src/lib/pamelding.ts';
 import { readReport, noticeFor } from '../src/lib/varsel.ts';
@@ -39,6 +40,8 @@ interface Env {
   ACCESS_TEAM?: string;     // the door: our team at Cloudflare Access and its application's AUD tag (wrangler.jsonc),
   ACCESS_AUD?: string;
   REDAKTORER?: string;      // and who may come in, by address, with the name a save is signed with (a secret)
+  GITHUB_APP?: string;      // the key Klipperommet saves with, which the nightly check uses too (src/lib/github.ts)
+  GITHUB_NOKKEL?: string;
 }
 interface Context { waitUntil(promise: Promise<unknown>): void }   // what Cloudflare hands each request besides (for Astro)
 
@@ -50,6 +53,13 @@ export default {
     if (pathname.startsWith('/video/')) return film(request, env);
     if (pathname === '/klipperommet' || pathname.startsWith('/klipperommet/')) return editor(request, env, ctx);
     return site(request, env, ctx);
+  },
+  // Each night (wrangler.jsonc, "triggers"): src/lib/kursslutt.ts, with Klipperommet's key. A run that fails is marked failed in
+  // Cloudflare's list of the Worker's runs, and the next one asks again.
+  async scheduled(_: unknown, env: Env): Promise<void> {
+    const [{ afterCourse, VIA, NAME }, { read, commit }] = await Promise.all([import('../src/lib/kursslutt.ts'), import('../src/lib/github.ts')]);
+    const app = { id: env.GITHUB_APP, key: env.GITHUB_NOKKEL };
+    console.log(`The nightly check: ${await afterCourse({ read: file => read(app, file), commit: (changes, note) => commit(app, { changes, name: NAME, via: VIA, note }) })}`);
   },
 };
 

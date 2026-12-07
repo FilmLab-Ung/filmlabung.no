@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { month, html, soon } from './kalender.ts';
+import { month, html, soon, earlier } from './kalender.ts';
 import type { Activities } from './aktiviteter.ts';
 
 const data: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [], closed: [] };
@@ -89,4 +89,22 @@ test('the events still to come are listed whatever the month, soonest first, eac
   assert.doesNotMatch(soon(all, mon, false), /href/);   // the page as built: no links, the rows of other months are not there yet
   assert.match(soon(all, new Date(2027, 1, 24, 9)), /^<li><a href="#d-2027-02-24">/);   // half-way through the course: its row is on today
   assert.equal(soon(data, mon), '');
+});
+
+// "Tidligere arrangementer": what is over, latest first, at most six, only those with a picture (a day the studio is open as usual has none)
+test('the events that are over: latest first, six at most, only with a picture, each its picture, name and dates with the year', () => {
+  const links = { email: 'post@example.no', images: Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'fest'].map(n => [`${n}.jpg`, { small: `/${n}-s.webp`, big: `/${n}-b.webp`, w: 480, h: 684 }])) };
+  const at = (start: string, title: string, image?: string, end?: string) => ({ start, title, text: '', ...(end ? { end } : {}), ...(image ? { image, alt: `${title} <plakat>` } : {}) });
+  const events = [at('2026-12-01', 'Julefest', 'fest.jpg'), at('2026-12-24', 'Åpent på julaften'), at('2027-02-22', 'Vinterkurs 2027', 'a.jpg', '2027-02-26'),
+    at('2026-10-05', 'Høstkurs', 'b.jpg', '2026-10-09'), at('2026-06-01', 'Sommerfest', 'c.jpg'), at('2026-04-01', 'Påske', 'd.jpg'),
+    at('2026-03-01', 'Mars', 'e.jpg'), at('2026-02-01', 'Februar', 'f.jpg'), at('2026-01-01', 'Januar', 'g.jpg')];
+  const titles = (h: string) => [...h.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]);
+  // On 27 February 2027: the course just over comes first; "Åpent på julaften" has no picture; the seventh latest is left out
+  const h = earlier({ ...data, events }, links, new Date(2027, 1, 27, 9));
+  assert.deepEqual(titles(h), ['Vinterkurs 2027', 'Julefest', 'Høstkurs', 'Sommerfest', 'Påske', 'Mars']);
+  assert.match(h, /<li><a class="pic" href="\/a-b\.webp"><img src="\/a-s\.webp" width="480" height="684" alt="Vinterkurs 2027 &#60;plakat&#62;" loading="lazy" decoding="async"><span class="sr"> Vis større<\/span><\/a><h3>Vinterkurs 2027<\/h3><p><time datetime="2027-02-22">22\.–26\. feb 2027<\/time><\/p><\/li>/);
+  assert.match(h, /<time datetime="2026-12-01">1\. des 2026<\/time>/);
+  // On the course's last day it is not over yet; before anything is over there is nothing
+  assert.deepEqual(titles(earlier({ ...data, events }, links, new Date(2027, 1, 26, 23))).slice(0, 1), ['Julefest']);
+  assert.equal(earlier({ ...data, events: [at('2027-02-22', 'Vinterkurs 2027', 'a.jpg')] }, links, new Date(2027, 1, 22, 9)), '');
 });

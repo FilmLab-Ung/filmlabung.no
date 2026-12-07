@@ -39,3 +39,48 @@ test('a form far bigger than ours is turned away, whatever size it says it is, a
   assert.equal(mail.length, before);
   assert.equal((await send(ola({ x: 'a'.repeat(15_000) }))).headers.get('Location'), SENT);   // under 20 kB: sent
 });
+
+// The nightly run (README, "When a course is over"), with a course that ended yesterday: the server code reads the files from GitHub
+// with Klipperommet's key and saves the switch and the course's place among the events as one commit, named for the notice. GitHub
+// is played (as in src/lib/github.test.ts), with what the code asks for; the rules are tested in src/lib/kursslutt.test.ts.
+test('each night, a course that ended yesterday: /kurs/ switched to the page between courses, through GitHub', async () => {
+  const { generateKeyPairSync } = await import('node:crypto'), { readFileSync } = await import('node:fs'), { today } = await import('../src/lib/kursslutt.ts');
+  const key = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } }).privateKey;
+  const [y, m, d] = today(new Date()).split('-').map(Number), yesterday = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+  const course = JSON.parse(readFileSync('checks/ovingssider/kurs.json', 'utf8'));
+  course.course = { ...course.course, start: yesterday, end: '' };
+  const files: Record<string, object> = { 'src/data/kurssiden.json': { show: 'course' }, 'src/data/kurs.json': course,
+    'src/data/mellom-kursene.json': JSON.parse(readFileSync('checks/ovingssider/mellom-kursene.json', 'utf8')),
+    'src/data/aktiviteter.json': { studio: { days: ['tirsdag'], from: 14, to: 18 }, events: [] } };
+  const REPO = 'https://api.github.com/repos/FilmLab-Ung/filmlabung.no', asked: { what: string; body: Record<string, unknown> }[] = [];
+  const sha = (file: string) => file.length.toString(16).padStart(40, '0');
+  const answers: Record<string, (url: string) => Response> = {
+    [`GET ${REPO}/installation`]: () => Response.json({ id: 7 }),
+    'POST https://api.github.com/app/installations/7/access_tokens': () => Response.json({ token: 'ghs_nokkel', expires_at: new Date(Date.now() + 3600_000).toISOString() }),
+    [`GET ${REPO}/branches/main`]: () => Response.json({ commit: { sha: 'h'.repeat(40), commit: { tree: { sha: 't'.repeat(40) } } } }),
+    [`POST ${REPO}/git/trees`]: () => Response.json({ sha: 'n'.repeat(40) }),
+    [`POST ${REPO}/git/commits`]: () => Response.json({ sha: 'm'.repeat(40) }),
+    [`PATCH ${REPO}/git/refs/heads/main`]: () => Response.json({}),
+  };
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const what = `${init.method ?? 'GET'} ${url}`, file = url.match(/\/contents\/(.+)\?ref=/)?.[1];
+    asked.push({ what, body: init.body ? JSON.parse(String(init.body)) : {} });
+    if (file) return Response.json({ content: Buffer.from(`${JSON.stringify(files[file], null, 2)}\n`).toString('base64'), sha: sha(file) });
+    return answers[what]?.(url) ?? new Response(null, { status: 404 });
+  }) as typeof fetch;
+  try {
+    await worker.scheduled({}, { ...env, GITHUB_APP: 'Iv23litest', GITHUB_NOKKEL: key } as never);
+  } finally { globalThis.fetch = real; }
+  const tree = asked.find(a => a.what === `POST ${REPO}/git/trees`)!.body.tree as { path: string; content: string }[];
+  const made = asked.find(a => a.what === `POST ${REPO}/git/commits`)!.body;
+  assert.deepEqual(tree.map(t => t.path), ['src/data/kurssiden.json', 'src/data/aktiviteter.json']);
+  assert.deepEqual(JSON.parse(tree[0].content), { show: 'between' });
+  assert.deepEqual(JSON.parse(tree[1].content).events.map((e: { title: string; start: string }) => [e.title, e.start]), [['Vinterkurs 2027', yesterday]]);
+  assert.match(String(made.message), /^Update src\/data\/kurssiden\.json \(via the nightly check\)\n\nKurset «Vinterkurs 2027» \(.+\) er over\./);
+  assert.deepEqual(made.author, { name: 'FilmLab Ung nettside', email: 'klipperommet@nettside.filmlabung.no' });
+});
+
+test('each night, without the key (the copy on the Mac): nothing is saved, and the run is marked failed', async () => {
+  await assert.rejects(worker.scheduled({}, env as never), /no GitHub App/);
+});

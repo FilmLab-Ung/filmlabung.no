@@ -33,6 +33,13 @@ test("a draft saved in Klipperommet is named by its page's form", () => {
   assert.deepEqual([report.form, report.who], ['Kurssiden: kurset (utkast)', 'Bilge']);
 });
 
+// The nightly check's own save when a course is over (kursslutt.ts): if the checks stop it, the finished course stays up, so post@ hears
+test("the nightly check's save gets the notice too, named by the switch's form", () => {
+  const report = reportFrom(run({ message: 'Update src/data/kurssiden.json (via the nightly check)\n\nKurset «Vinterkurs 2027» (22.–26. februar) er over.',
+    author: 'FilmLab Ung nettside', forms: { 'src/data/kurssiden.json': 'Kurssiden: hva vises' } }))!;
+  assert.deepEqual([report.kind, report.form, report.who], ['annet', 'Kurssiden: hva vises', 'FilmLab Ung nettside']);
+});
+
 test('a deleted picture is a change in Media', () => {
   assert.equal(reportFrom(run({ message: 'Delete src/assets/team/rawad.jpg (via Pages CMS)' }))!.form, 'Media');
 });

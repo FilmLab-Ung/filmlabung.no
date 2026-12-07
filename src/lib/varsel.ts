@@ -31,9 +31,10 @@ export interface Run {
   forms: Record<string, string>;               // content file → the form's name in the editing tool (.pages.yml)
 }
 
-// null: not a save from the editing tool, or from Klipperommet (its saves are named the same way, with its own name: src/lib/github.ts)
+// null: not a save from the editing tool, from Klipperommet or from the nightly check when a course is over (theirs are named the same
+// way, each with its own name: src/lib/github.ts, kursslutt.ts)
 export function reportFrom(run: Run): Report | null {
-  const saved = run.message.match(/^(?:Create|Update|Delete) (\S+) \(via (?:Pages CMS|Klipperommet)\)/);
+  const saved = run.message.match(/^(?:Create|Update|Delete) (\S+) \(via (?:Pages CMS|Klipperommet|the nightly check)\)/);
   if (!saved) return null;
   // A page's draft saved in Klipperommet (src/data/utkast/, module E10) by its page's form: "Kurssiden: kurset (utkast)"
   const file = saved[1], draft = file.replace('src/data/utkast/', 'src/data/');

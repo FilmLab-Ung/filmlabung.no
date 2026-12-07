@@ -84,17 +84,19 @@ export async function read(app: App, file: string, fetcher: Fetch = fetch, now =
 // Content files saved on main as one commit. Each change names a file and the version it must still be at ('': it must not be there),
 // and what becomes of it: its new text, null to take it away, or nothing: only held to its version. If any has been saved since the
 // draft began, nothing is saved ('utdatert'). Otherwise the commit, named the way the notice to post@ knows it (src/lib/varsel.ts) by
-// the first file it changes, saying what was done ("Lagret", "Publisert") and signed with the editor's name; and each file written,
-// with its new version. In git's own steps (a tree, a commit, main moved on to it), and as main only moves forward: if anything was
-// saved on main in between, it starts again and looks at the versions anew.
+// the first file it changes and what made it (via), saying what was done ("Lagret", "Publisert") and signed with the editor's name;
+// and each file written, with its new version. In git's own steps (a tree, a commit, main moved on to it), and as main only moves
+// forward: if anything was saved on main in between, it starts again and looks at the versions anew. The nightly check
+// (kursslutt.ts) saves the same way, with a name and words of its own (via, note).
 export interface Change { file: string; version: string; text?: string | null }
-export async function commit(app: App, { changes, said, name }: { changes: Change[]; said: string; name: string },
+export async function commit(app: App, { changes, said, name, via = 'Klipperommet', note = `${said} av ${name} i Klipperommet.` }:
+  { changes: Change[]; said?: string; name: string; via?: string; note?: string },
   fetcher: Fetch = fetch, now = Date.now()): Promise<{ commit: string; versions: Record<string, string> } | 'utdatert'> {
   // What changes: a file written, or one that is there taken away (one that isn't there is only held to not being there)
   const made = changes.filter(c => typeof c.text === 'string' || (c.text === null && c.version));
   if (!made.length) throw new Error('A commit with nothing in it');
   const first = made[0], verb = first.text === null ? 'Delete' : first.version ? 'Update' : 'Create';
-  const message = `${verb} ${first.file} (via Klipperommet)\n\n${said} av ${name} i Klipperommet.`;
+  const message = `${verb} ${first.file} (via ${via})\n\n${note}`;
   for (let tries = 0; tries < 3; tries++) {
     const { commit: head } = await answered(await call(app, '/branches/main', fetcher, now), 'main could not be read');
     const versions = await Promise.all(changes.map(c => read(app, c.file, fetcher, now, head.sha).then(f => f?.version ?? '')));

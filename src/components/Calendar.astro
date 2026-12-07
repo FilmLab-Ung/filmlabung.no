@@ -3,6 +3,7 @@
 // A month grid for the overview, and under it (beside it on wide screens) the same month as a list. The list does the real
 // work on phones: a grid square is too small to hold words.
 // Above the month: the courses and events still to come, whatever month they are in, so nobody has to leaf forward to find them.
+// Under it: "Tidligere arrangementer", the latest that are over, so newcomers see what we do.
 // The month is worked out in src/lib/kalender.ts, from the facts in src/data/aktiviteter.json and the published course
 // (src/lib/kurs.ts, handed to the script as data-kurs). The page arrives with the month the site was built in; the script then
 // shows the visitor's own month and today, and switches on the arrows.
@@ -10,7 +11,7 @@ import { withCourse } from '../lib/innhold';
 import { kurs, asEvent } from '../lib/kurs';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
 import { getImage } from 'astro:assets';
-import { month, html, soon, type Links } from '../lib/kalender';
+import { month, html, soon, earlier, type Links } from '../lib/kalender';
 import { file } from '../lib/bilder';
 import site from '../data/site.json';
 
@@ -22,7 +23,7 @@ for (const { image } of akt.events) if (image) {
   const src = file(image), small = await getImage({ src, width: 480 }), big = await getImage({ src, width: Math.min(src.width, 1200) });
   links.images[image] = { small: small.src, big: big.src, w: small.attributes.width, h: small.attributes.height };
 }
-const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built), links), ahead = soon(akt, built, false);
+const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMonth(), built), links), ahead = soon(akt, built, false), was = earlier(akt, links, built);
 ---
 <section class="wrap kal">
   <h1 class="hl">Kalender</h1>
@@ -43,6 +44,10 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
     </div>
     <ol class="days" aria-label="Dag for dag" data-links={JSON.stringify(links)} data-kurs={course && JSON.stringify(course)} set:html={m.list} />
   </div>
+  <div class="earlier" hidden={!was}>
+    <h2 class="lbl" id="h-past">Tidligere arrangementer</h2>
+    <ol aria-labelledby="h-past" set:html={was} />
+  </div>
   <!-- An event's picture, opened large on top of the page. Escape, the cross or a tap outside closes it. -->
   <dialog class="big" closedby="any" aria-label="Bilde">
     <img alt="">
@@ -52,10 +57,10 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
 
 <script>
   import { withCourse } from '../lib/innhold';
-  import { month, html, soon } from '../lib/kalender';
+  import { month, html, soon, earlier } from '../lib/kalender';
 
   const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;
-  const head = $('#h-month'), coming = $('.soon'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next'), big = $('.big') as HTMLDialogElement;
+  const head = $('#h-month'), coming = $('.soon'), done = $('.earlier'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next'), big = $('.big') as HTMLDialogElement;
   const links = JSON.parse(list.dataset.links!), akt = withCourse(JSON.parse(list.dataset.kurs ?? 'null'));
   const now = new Date(), LAST = 12;   // this month and the twelve after it
   // How many months from now a linked day is (#d-2027-02-22); null when the link names no day
@@ -74,17 +79,20 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   const step = (n: number) => { if (ahead + n >= 0 && ahead + n <= LAST) { ahead += n; show(); } };
   prev.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
+  // An event's picture: open the large one on top of the page, not as a page of its own ("open in a new tab" still works)
+  const enlarge = (e: MouseEvent) => {
+    const pic = (e.target as Element).closest<HTMLAnchorElement>('.pic');
+    if (!pic || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    Object.assign(big.querySelector('img')!, { src: pic.href, alt: pic.querySelector('img')!.alt });
+    big.showModal();
+  };
   list.addEventListener('click', e => {
-    const at = e.target as Element, pic = at.closest<HTMLAnchorElement>('.pic');
     // "Se desember →" is gone once December shows: hand the keyboard's place to the right arrow, without scrolling up to it
-    if (at.closest('button')) { step(1); next.focus({ preventScroll: true }); }
-    // An event's picture: open the large one on top of the page, not as a page of its own ("open in a new tab" still works)
-    else if (pic && !e.metaKey && !e.ctrlKey) {
-      e.preventDefault();
-      Object.assign(big.querySelector('img')!, { src: pic.href, alt: pic.querySelector('img')!.alt });
-      big.showModal();
-    }
+    if ((e.target as Element).closest('button')) { step(1); next.focus({ preventScroll: true }); }
+    else enlarge(e);
   });
+  done.addEventListener('click', enlarge);
   // The events still to come, on the visitor's own date and now with links: turn to the event's month, then go to its row
   const rows = soon(akt, now);
   coming.querySelector('ol')!.innerHTML = rows; coming.hidden = !rows;
@@ -92,6 +100,9 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
     const a = (e.target as Element).closest('a');
     if (a) { e.preventDefault(); ahead = monthsTo(a.hash)!; show(); location.replace(a.hash); }
   });
+  // What is over, on the visitor's own date: an event moves here the day after it, with no new build
+  const was = earlier(akt, links, now);
+  done.querySelector('ol')!.innerHTML = was; done.hidden = !was;
   show();
   // The linked day's row did not exist when the browser first looked for it: ask it to go there again
   if (linked !== null) location.replace(location.hash);
@@ -178,12 +189,26 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   }
   .days :global(button) { padding: 0; background: none; border: 0; cursor: pointer; }
 
+  /* Under the month, what is over: every picture in the same upright frame, held at its top so a poster's title stays (the whole
+     picture opens large), its name and dates under it, level across the row (subgrid). Two, three or six across, so the six
+     fill whole rows. The rows are made in src/lib/kalender.ts, hence :global. */
+  .earlier { margin-top: 56px; }
+  .earlier h2 { margin: 0 0 16px; }
+  .earlier ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 16px; }
+  .earlier :global(li) { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+  .earlier :global(.pic) { cursor: zoom-in; }
+  .earlier :global(img) { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+  .earlier :global(h3) { margin: 12px 0 0; font: 800 1.25rem/1.05 var(--display); text-transform: uppercase; letter-spacing: .02em; hyphens: auto; overflow-wrap: anywhere; }
+  .earlier :global(p) { margin-top: 6px; }
+  .earlier :global(time) { font: 800 .9375rem/1 var(--display); text-transform: uppercase; color: var(--orange); }
+
   /* An event's picture opened large: as big as the screen allows, on a darkened page */
   .big { max-width: none; max-height: none; padding: 0; border: 0; background: none; }   /* the picture sets the size (below), not the browser's own limits */
   .big::backdrop { background: rgb(11 11 11 / .88); }
   .big img { width: auto; max-width: min(92vw, 640px); max-height: 88svh; }
   .big .ctl { top: 8px; right: 8px; }
 
+  @media (min-width: 640px) { .earlier ol { grid-template-columns: repeat(3, 1fr); column-gap: 24px; } }
   @media (min-width: 900px) {
     .kal { padding-block: 64px 112px; }
     .hl { font-size: 5.5rem; }
@@ -192,5 +217,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
     .layout { grid-template-columns: minmax(360px, 440px) 1fr; gap: 64px; align-items: start; }
     .side { position: sticky; top: calc(var(--bar) + 24px); }   /* the grid stays in view while the list scrolls */
     .days :global(> li) { grid-template-columns: 96px 1fr; }
+    .earlier { margin-top: 96px; }
   }
+  @media (min-width: 1200px) { .earlier ol { grid-template-columns: repeat(6, 1fr); } }
 </style>
