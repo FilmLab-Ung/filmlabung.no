@@ -22,7 +22,7 @@ export const MESSAGES = {
 } as const;
 export type Field = keyof typeof MESSAGES;
 
-export const MAX = { navn: 60, adresse: 150, tlf: SHORT.tlf, epost: SHORT.epost, kurs: 120 };
+export const MAX = { navn: 60, adresse: 150, tlf: SHORT.tlf, epost: SHORT.epost };
 export const ADULT = 18, PHOTOS_ALONE = 15;   // under 18: a guardian signs too; under 15: a guardian signs the photo consent
 
 // What the form holds, as typed. The birth date is three boxes (easier to type than a date picker).
@@ -56,16 +56,23 @@ export function wrong(v: Values, today: Date): Field[] {
   return (Object.keys(MESSAGES) as Field[]).filter(f => !ok[f]);
 }
 
+// The course a sign-up is for, from the course form (forSignup in kurs.ts): name, "Vinterkurs 2027, 22.–26. februar"; waiting:
+// it is full; open: it can be joined. Handed in by the server code, never read from what the page sends, which a visitor can change.
+export interface Course { name: string; waiting: boolean; open: boolean }
+
 export interface Signup extends Values {
   born: Date;
-  course: string;     // the course as the page names it, "Vinterkurs 2027, 22.–26. februar" (a hidden field)
+  course: string;     // the course's name, "Vinterkurs 2027, 22.–26. februar"
   waiting: boolean;   // the course is full: a place on the waiting list
   test: boolean;      // sent from the hidden preview page, so not a real sign-up
+  closed: boolean;    // sent while the course couldn't be joined (not published, or sign-up closed): maybe not a real sign-up
 }
 
 // What was sent, tidied: spaces trimmed and lines joined. 'trap': the field only robots fill in is not empty. null: a rule is
 // broken. A guardian's details are kept only for someone under 18: nothing is collected that isn't needed.
-export function readSignup(data: FormData, today: Date): Signup | 'trap' | null {
+// The course, and whether it is full or can be joined, come from the course form (course). The page sends only one field of its
+// own besides what was typed, the preview copy's TEST mark: it can only mark a sign-up as a test, never make one look real.
+export function readSignup(data: FormData, today: Date, course: Course): Signup | 'trap' | null {
   const get = (name: string) => String(data.get(name) ?? '').trim(), line = (name: string) => get(name).replace(/\s+/g, ' ');
   if (get('nettside')) return 'trap';
   const v: Values = {
@@ -73,10 +80,11 @@ export function readSignup(data: FormData, today: Date): Signup | 'trap' | null 
     tlf: line('tlf'), epost: get('epost'), fnavn: line('fnavn'), ftlf: line('ftlf'),
     regler: get('regler') === 'ja', fregler: get('fregler') === 'ja', bilder: get('bilder'),
   };
-  const course = line('kurs'), b = born(v, today);
-  if (!b || !course || course.length > MAX.kurs || wrong(v, today).length) return null;
+  const b = born(v, today);
+  if (!b || !course.name || wrong(v, today).length) return null;
   const minor = age(b, today) < ADULT;
-  return { ...v, ...(minor ? {} : { fnavn: '', ftlf: '', fregler: false }), born: b, course, waiting: get('liste') === 'venteliste', test: get('test') === 'ja' };
+  return { ...v, ...(minor ? {} : { fnavn: '', ftlf: '', fregler: false }), born: b,
+    course: course.name, waiting: course.waiting, test: get('test') === 'ja', closed: !course.open };
 }
 
 // The e-mail to post@, laid out to be printed and signed at the office. Its Reply-To is the young person, so "Svar" answers them.
@@ -89,10 +97,11 @@ export function emailFor(s: Signup, sent: Date) {
     from: FROM,
     to: TO,
     replyTo: { email: s.epost, name },
-    subject: `${s.test ? 'TEST fra forhåndsvisningen – ' : ''}${what}: ${s.course}: ${name}`,
+    subject: `${s.test ? 'TEST fra forhåndsvisningen – ' : s.closed ? 'OBS, kurset er ikke åpent – ' : ''}${what}: ${s.course}: ${name}`,
     text: [
       `${what.toUpperCase()}: ${s.course}`,
-      ...(s.test ? ['TEST, sendt fra forhåndsvisningen av påmeldingen. Ikke en ekte påmelding.'] : []),
+      ...(s.test ? ['TEST, sendt fra forhåndsvisningen av påmeldingen. Ikke en ekte påmelding.']
+        : s.closed ? ['OBS: Kurset var ikke åpent for påmelding da dette ble sendt (ikke publisert, eller påmeldingen stengt). Kan være en test, eller fra noen som hadde skjemaet åpent fra før.'] : []),
       '',
       'DELTAKER',
       `Navn: ${name}`, `Fødselsdato: ${day(s.born)} (${years} år)`, `Adresse: ${s.adresse}`, `Telefon: ${s.tlf}`, `E-post: ${s.epost}`,

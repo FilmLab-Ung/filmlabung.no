@@ -10,12 +10,12 @@
 // at the office, and the tick covers the guidelines shown here.
 import Base from '../../layouts/Base.astro';
 import { MAX } from '../../lib/pamelding';
-import type { readCourse } from '../../lib/kurs';
+import { forSignup, type readCourse } from '../../lib/kurs';
 
 interface Props { page: ReturnType<typeof readCourse>; preview: boolean }
 const { page, preview } = Astro.props, waiting = page.signup.state === 'full';
 const facts = [page.dates, page.time && `kl. ${page.time}`, page.place.name, page.price].filter(Boolean).join(' · ');
-const course = [page.name, page.dates].filter(Boolean).join(', ');   // as the e-mail names it: "Vinterkurs 2027, 22.–26. februar"
+const course = forSignup(page).name;                                 // as the e-mail names it: "Vinterkurs 2027, 22.–26. februar"
 const longest = Math.max(page.title.longest, 'Meld'.length);         // the headline shrinks to fit its longest word on a phone
 const person = [['fornavn', 'Fornavn', 'given-name'], ['etternavn', 'Etternavn', 'family-name']] as const;
 const contact = [['tlf', 'Telefonnummer', 'tel', 'tel', MAX.tlf], ['epost', 'E-postadresse', 'email', 'email', MAX.epost]] as const;
@@ -31,8 +31,6 @@ const contact = [['tlf', 'Telefonnummer', 'tel', 'tel', MAX.tlf], ['epost', 'E-p
     </div>
 
     <form id="form" action="/skjema/pamelding" method="post">
-      <input type="hidden" name="kurs" value={course}>
-      {waiting && <input type="hidden" name="liste" value="venteliste">}
       {preview && <input type="hidden" name="test" value="ja">}
 
       <fieldset>

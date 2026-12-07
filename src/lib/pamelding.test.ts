@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { born, age, wrong, readSignup, emailFor, MESSAGES, type Values } from './pamelding.ts';
+import { born, age, wrong, readSignup, emailFor, MESSAGES, type Values, type Course } from './pamelding.ts';
 
 const today = new Date('2026-12-02T12:00:00Z');
 const adult: Values = {
@@ -10,12 +10,13 @@ const adult: Values = {
 };
 const at = (years: number) => ({ ...adult, aar: String(2026 - years) });   // born 27 March: this many years old on 2 December 2026
 const guardian = { fnavn: 'Kari Nordmann', ftlf: '900 00 001', fregler: true };
-const sent = (v: Values, extra: Record<string, string> = {}) => {
+// The course as the server code hands it in (forSignup in kurs.ts): published, sign-up open
+const open: Course = { name: 'Vinterkurs 2027, 22.–26. februar', waiting: false, open: true };
+const sent = (v: Values, extra: Record<string, string> = {}, course = open) => {
   const data = new FormData();
   for (const [k, x] of Object.entries(v)) if (x !== false && x !== '') data.set(k, x === true ? 'ja' : String(x));
-  data.set('kurs', 'Vinterkurs 2027, 22.–26. februar');
   for (const [k, x] of Object.entries(extra)) data.set(k, x);
-  return readSignup(data, today);
+  return readSignup(data, today, course);
 };
 
 test('the birth date: three boxes that make a real day in the past', () => {
@@ -54,8 +55,7 @@ test('what was sent is tidied, and a guardian is kept only under 18', () => {
   assert.equal(minor.fnavn, 'Kari Nordmann');
   assert.equal(sent({ ...at(14) }), null);                                     // no guardian
   assert.equal(sent({ ...adult, ...{ regler: false } }), null);                 // the rules not accepted
-  assert.equal(sent(adult, { kurs: '' }), null);                               // no course
-  assert.equal(sent(adult, { kurs: 'x'.repeat(121) }), null);
+  assert.equal(sent(adult, {}, { ...open, name: '' }), null);                  // no course
   assert.equal(sent(adult, { nettside: 'http://spam.example' }), 'trap');
 });
 
@@ -80,11 +80,33 @@ test('the e-mail: to post@, answered to the young person, printed with what appl
   assert.match(grown, /Deltaker: _+ {3}Dato: _+/);
 });
 
-test('a waiting list and a test from the preview say so', () => {
-  const w = emailFor(sent(adult, { liste: 'venteliste' }) as never, today);
+test('a waiting list, a test from the preview and a course that can\'t be joined say so', () => {
+  const w = emailFor(sent(adult, {}, { ...open, waiting: true }) as never, today);
   assert.equal(w.subject, 'Venteliste: Vinterkurs 2027, 22.–26. februar: Ola Nordmann');
   assert.match(w.text, /^VENTELISTE:/);
   const t = emailFor(sent(adult, { test: 'ja' }) as never, today);
   assert.match(t.subject, /^TEST fra forhåndsvisningen – Påmelding:/);
   assert.match(t.text, /Ikke en ekte påmelding/);
+  const c = emailFor(sent(adult, {}, { ...open, open: false }) as never, today);
+  assert.match(c.subject, /^OBS, kurset er ikke åpent – Påmelding:/);
+  assert.match(c.text, /^PÅMELDING: Vinterkurs 2027, 22\.–26\. februar\nOBS: Kurset var ikke åpent for påmelding/);
+  const both = emailFor(sent(adult, { test: 'ja' }, { ...open, open: false }) as never, today);   // the preview before publishing
+  assert.match(both.subject, /^TEST fra forhåndsvisningen – /);
+  assert.doesNotMatch(both.text, /OBS/);
+});
+
+// What the page sends can be changed by anyone who knows how (outside review, 2026-12-06): the course, the waiting list and the
+// TEST mark once came from it
+test('what the page sends can\'t change the course, the waiting list, or make a sign-up look real', () => {
+  const forged = { kurs: 'Gratis iPhone til alle', liste: 'venteliste' };
+  const s = sent(adult, forged);
+  assert.ok(s && s !== 'trap');
+  assert.deepEqual([s.course, s.waiting, s.test, s.closed], ['Vinterkurs 2027, 22.–26. februar', false, false, false]);
+  assert.equal(emailFor(s, today).subject, 'Påmelding: Vinterkurs 2027, 22.–26. februar: Ola Nordmann');
+  const full = sent(adult, { liste: 'nei' }, { ...open, waiting: true });   // full: on the waiting list, whatever is sent
+  assert.ok(full && full !== 'trap' && full.waiting);
+  // The preview's TEST mark left out while the course can't be joined: still marked
+  const unmarked = sent(adult, {}, { ...open, open: false });
+  assert.ok(unmarked && unmarked !== 'trap');
+  assert.deepEqual([unmarked.test, unmarked.closed], [false, true]);
 });

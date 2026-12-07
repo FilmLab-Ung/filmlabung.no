@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readCourse, readBetween, check, joinable, toCourse, asEvent, type StoredCourse, type StoredBetween } from './kurs.ts';
+import { readCourse, readBetween, check, joinable, toCourse, asEvent, forSignup, type StoredCourse, type StoredBetween } from './kurs.ts';
 import { factFields } from './deler.ts';
 
 const home = { name: 'Kulturkammeret', map: 'https://kart.example/kk' };
@@ -39,6 +39,12 @@ test('signing up: open, full, closed', () => {
   assert.equal(full.href, '/kurs/pamelding/');   // the same form, for the waiting list
   const closed = k({ course: { ...course, signup: 'closed' } });
   assert.deepEqual([closed.signup.text, closed.signup.href], ['Gi meg beskjed om neste kurs', '/neste-kurs/']);
+  // The course a sign-up is for, as the server code reads it: from the course form, not from the page
+  assert.deepEqual(forSignup(k({})), { name: 'Vinterkurs 2027, 22.–26. februar', waiting: false, open: true });
+  assert.deepEqual(forSignup(k({ course: { ...course, signup: 'full' } })), { name: 'Vinterkurs 2027, 22.–26. februar', waiting: true, open: true });
+  assert.equal(forSignup(closed).open, false);
+  assert.equal(forSignup(k({}, false)).open, false);   // not published
+  assert.equal(forSignup(k({ course: { ...course, start: undefined } }, false)).name, 'Vinterkurs 2027');   // no dates yet
 });
 
 test('the page between courses: no dates and no sign-up, a button to be told about the next course', () => {

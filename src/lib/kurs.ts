@@ -7,7 +7,8 @@
 //   src/data/kurs.json            the course page: the course's facts, its top, its look and its parts.
 // The parts under the first screen ("sections") are read by readParts (deler.ts), the same for both pages.
 // Both pages can always be seen at the hidden addresses under /kurs/forhandsvisning/, whatever the switch says (the sandbox).
-// For the build only. Never import this in a script that runs in the browser: it would carry a draft to every visitor.
+// For the build, and the server code's sign-up (worker/index.ts). Never import this in a script that runs in the browser: it
+// would carry a draft to every visitor.
 // Tested in kurs.test.ts.
 import storedShow from '../data/kurssiden.json' with { type: 'json' };
 import storedBetween from '../data/mellom-kursene.json' with { type: 'json' };
@@ -130,6 +131,12 @@ export function check(page: Page | null) {
 export const joinable = (k: Page) => k.kind === 'course' && k.published && k.signup.state !== 'closed';
 export const toCourse = (k: Page) => ({ text: k.signup.state === 'full' ? 'Sett meg på venteliste' : 'Meld deg på', href: '/kurs/' });
 
+// The course a sign-up is for, as the sign-up form shows it and the server code reads it (src/lib/pamelding.ts): from the course
+// form, never from what the page sends, which a visitor can change. name: as the e-mail names it, "Vinterkurs 2027,
+// 22.–26. februar"; waiting: full, so a sign-up is for the waiting list; open: it can be joined (published, and open or full).
+export const forSignup = (k: ReturnType<typeof readCourse>) =>
+  ({ name: [k.name, k.dates].filter(Boolean).join(', '), waiting: k.signup.state === 'full', open: joinable(k) });
+
 // The course as one of the events in Kalender and among Hjem's tickets, while it is published: its dates are entered once, in its form
 export const asEvent = (k: Page): Event | null => k.kind === 'course' && k.published
   ? { start: k.start, end: k.end, title: k.name, text: k.lead, ...(k.time ? { time: k.time } : {}), replacesStudio: k.replacesStudio,
@@ -147,5 +154,7 @@ export const between = readBetween(storedBetween as StoredBetween, show === 'bet
 // What /kurs/ shows; null: nothing, and the page is not built
 export const shown = show === 'course' ? kurs : show === 'between' ? between : null;
 check(shown);
+// The course the sign-up form's sends are for (worker/index.ts)
+export const signupCourse = forSignup(kurs);
 // The menu's "Kurs": the course page once it shows something, otherwise Hjem's Kurs section, as before the page existed
 export const menuLink = shown ? '/kurs/' : '/#kurs';

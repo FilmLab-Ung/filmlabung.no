@@ -11,7 +11,7 @@
     "build": "astro build",
     "preview": "astro build && wrangler dev",
     "deploy": "npm run check && wrangler deploy",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\" \"worker/*.test.ts\"",
     "check": "astro build && npm test && playwright test"
   },
   "dependencies": {

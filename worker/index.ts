@@ -15,12 +15,17 @@ import { who } from '../src/lib/tilgang.ts';
 type Email = ReturnType<typeof emailFor> | ReturnType<typeof signupEmail> | ReturnType<typeof noticeFor>;
 
 // The two forms, by their sending address: the page each is on (its pages after Send are takk/ and ikke-sendt/ under it), and
-// what a send becomes: the e-mail, 'trap' (a robot filled in the hidden field) or null (a rule is broken)
+// what a send becomes: the e-mail, 'trap' (a robot filled in the hidden field) or null (a rule is broken). A sign-up is for the
+// course in the course form as this code was built with it (the site and this code are built and uploaded together); the course
+// pages' code is loaded only then, as Astro is for the editor, so the other addresses here never carry it
 type Sent = Email | 'trap' | null;
 const then = <T>(read: T | 'trap' | null, email: (filled: T) => Email): Sent => read === 'trap' || read === null ? read : email(read);
-const FORMS: Record<string, { page: string; mail(data: FormData, now: Date): Sent }> = {
+const FORMS: Record<string, { page: string; mail(data: FormData, now: Date): Sent | Promise<Sent> }> = {
   '/skjema/neste-kurs': { page: '/neste-kurs/', mail: (data, now) => then(readForm(data), f => emailFor(f, now)) },
-  '/skjema/pamelding': { page: '/kurs/pamelding/', mail: (data, now) => then(readSignup(data, now), s => signupEmail(s, now)) },
+  '/skjema/pamelding': { page: '/kurs/pamelding/', mail: async (data, now) => {
+    const { signupCourse } = await import('../src/lib/kurs.ts');
+    return then(readSignup(data, now, signupCourse), s => signupEmail(s, now));
+  } },
 };
 // What Cloudflare hands this code (wrangler.jsonc)
 interface Env {
