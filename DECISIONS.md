@@ -2,6 +2,22 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-07: Subtitles for the UKM film only, as sung, with an off switch
+
+Christopher's go ("yes just ukm"), after Claude found that two films already carry subtitles. Details: README, "Subtitles".
+
+| Decided | Why |
+|---|---|
+| Subtitles only for UKM-reklame | Fiskebolle and Et fordømt liv have the young people's own subtitles in the picture, covering every spoken line (checked frame by frame): a second set would sit on top. The door film is music only; the top film has no sound. Christopher's call |
+| Their own subtitles left exactly as they are, typos included | It is their film ("it's art", Christopher) |
+| The words as sung, not standard bokmål; no second bokmål version for now | Christopher's call. A bokmål version would double the reading and the upkeep; the file format takes a second version later without changes to the player (Claude's advice, taken) |
+| Shown from the start, turned off with the player's own button | Christopher asked for on/off. On from the start, like the text the other two films always show; the browser's own player already has the button, so nothing new to build or keep up (Claude) |
+| The file beside the film's still (`src/assets/film/slug.vtt`), found by its name; no new field in `filmer.json` | `filmer.json` is a Pages CMS form: a field the form doesn't know could be lost at a save there. The still's folder works the same way already (Claude) |
+| The script sets the subtitles on as well as marking them "default" | Safari leaves a track added by script off otherwise (found in Safari's engine) (Claude) |
+| The draft from the Norwegian speech model (`nb-whisper-large`), read through by Christopher | The general model wrote one made-up line over and over on these films (Claude) |
+
+Checks: new in `checks/filmer.spec.ts`: the UKM film shows its subtitles on Hjem and in Film fra oss; Fiskebolle gets none; proven to fail without the code. Tried by script in Chrome (PC and phone) and Safari's engine: the line at 6.6 s showing. Not tried by script: Safari's own button (its engine doesn't open it).
+
 ## 2026-12-07: When a course is over, /kurs/ switches by itself; "Tidligere arrangementer" in Kalender
 
 Christopher's go ("execute next session 2 and 4"), on Claude's design, which he had approved in principle the same day. Details: README, "When a course is over" and "Adding an event or a closed period".

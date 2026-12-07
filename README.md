@@ -446,6 +446,7 @@ The films are files in `public/video/` (made as in "Adding a film"). To play one
    ```
    `-crf` sets the quality (lower = better and bigger); `-maxrate` caps the busiest scenes; `2Bk` means twice B (`-maxrate 12400k` for 6200). Watch the loops at phone size before using them. A long, busy film loses quality to the 25 MB limit; Fiskebolle (2½ minutes) is the case today (DECISIONS, "Film quality").
 3. Put a still picture in `src/assets/film/min_film.jpg`, and add the film to `src/data/filmer.json` with that name as its `slug`. `director` is optional.
+4. Only if the film has speech or song with no text in its picture: subtitles, `src/assets/film/min_film.vtt` (see "Subtitles", below).
 
 Today's files were made this way on 2026-11-17 from the originals in the project's media folder (`VIDEO_FOTO/ORIGINAL_VIDEO/`), except the whole Fiskebolle, which is still the copy from 2026-11-15. Whole films: `ukm_reklame` B 6300, `fordomt_liv` B 1560. Loops: `fiskebolle` START 102.019, LENGTH 8.008, X 0.5; `fordomt_liv` 24.024, 4.004, X 0.45 (keeps the plate and the subtitle); `ukm_reklame` 0, 8.008, X 0.5. The small loops (`_loop_liten`) were made 2026-12-02 with the same START and LENGTH. The top film (made 2026-11-19) is `VIDEO_FOTO/TOPVIDEO.mp4`, the team's own (4K, 50 frames a second), repeated whole: the logo opening in colour, everything from the first cut (2.62 s) in black and white with a little more contrast, at 25 frames a second (every second frame):
 ```sh
@@ -460,6 +461,24 @@ VF="select='not(mod(n\,2))',setpts=N/25/TB,trim=start=2.64,crop=1216:2160:'if(lt
 ffmpeg -i TOPVIDEO.mp4 -an -vf "$VF" -r 25 $X264 -crf 22 -maxrate 2.5M -bufsize 5M public/video/intro_mobil.mp4
 ```
 A new top film needs its own cut times and left edges: look at each shot's first, middle and last frame through an upright window before choosing. The upright cut's first frame, `src/assets/film/intro_mobil.jpg`, fills the box until the film starts, so it must be made again with the cut: `ffmpeg -ss 2.64 -i TOPVIDEO.mp4 -frames:v 1 -vf "crop=1216:2160:2272:0,scale=720:1280:flags=lanczos,eq=saturation=0:contrast=1.12" -q:v 2 src/assets/film/intro_mobil.jpg` (the first shot's start and left edge).
+
+## Subtitles
+
+A film whose words aren't written in its picture has subtitles: a text file beside its still, `src/assets/film/slug.vtt`, in the WebVTT format (the first line `WEBVTT`, then for each line a blank line, its time and its words). Today only `ukm_reklame` (the song): Fiskebolle and Et fordømt liv carry the young people's own subtitles in the picture, left as they are, and the door film and the top film have no speech. The words are written as they are sung or spoken, not tidied into standard bokmål (Christopher, 2026-12-07).
+
+```
+WEBVTT
+
+00:00:05.820 --> 00:00:07.480
+Sammen er vi bedre.
+```
+
+The time is hours:minutes:seconds.thousandths, from the film's start; two lines at most, about 40 characters each. When a film has the file, "Se hele filmen" (on Hjem and in a course page's Film fra oss) shows the subtitles from the start, and the player's own button turns them off: in Chrome under ⋮ → Teksting, in Safari among its player's own buttons. The film file without scripts, opened on its own, has none. A draft can be made on the Mac with the Norwegian speech model (`nb-whisper-large`, in `~/.cache/whisper-models/`), then read through against the film; it hears song worse than speech:
+```sh
+ffmpeg -i public/video/min_film.mp4 -ar 16000 -ac 1 -c:a pcm_s16le /tmp/lyd.wav
+whisper-cli -m ~/.cache/whisper-models/nb-whisper-large.bin -l no -bs 5 -f /tmp/lyd.wav -ovtt -of utkast
+```
+(The general model, `ggml-large-v3-turbo`, wrote one made-up line over and over for these films: don't use it for them.) `checks/filmer.spec.ts` checks that a film with the file shows them and one without gets none.
 
 ## Adding an event or a closed period
 
