@@ -62,10 +62,14 @@ const subtitles = import.meta.glob<string>('../assets/film/*.vtt', { eager: true
 
 <script>
   const strips = [...document.querySelectorAll<HTMLElement>('.strip')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const check = (box: HTMLElement) => box.dispatchEvent(new Event('loopcheck'));   // tells the film's silent loop to look again (LoopControl.astro)
 
   // "Se hele filmen": the whole film, with sound and the browser's own controls, takes over the film's screen. "Lukk" brings the text back.
   // The film pauses if the visitor scrolls away from it.
+  // If the film's screen isn't wholly in view when the button is pressed (the last film scrolls on up the page, the others can have the
+  // next film sliding over them), the page first glides to where the screen stands whole (3. below); it jumps for visitors who ask for
+  // less motion.
   // The phone's back button closes the film instead of leaving the page: opening a film adds one step to the browser's history
   // (same address), and going back over that step closes it and returns to where "Se hele filmen" was tapped. "Lukk" closes it where
   // it is and takes the same step back, so the history is left as it was found. The scrolling is done here, not by the browser
@@ -81,14 +85,15 @@ const subtitles = import.meta.glob<string>('../assets/film/*.vtt', { eager: true
       e.preventDefault();
       if (shut) shut();   // another film already open: it closes, and its history step is reused
       else { history.scrollRestoration = 'manual'; history.pushState({ film: true }, ''); }
-      const y = scrollY;
+      const y = scrollY, to = place(strips.indexOf(box));
+      if (Math.abs(to - y) > 1) scrollTo({ top: to, behavior: still ? 'instant' : 'smooth' });
       film = Object.assign(document.createElement('video'), { className: 'full', src: link.href, controls: true, autoplay: true, playsInline: true });
       film.setAttribute('aria-label', box.querySelector('h3')!.textContent!);
       // Subtitles, if the film has them: shown from the start (Safari leaves a track added this way off unless told), and the player's
       // own button turns them off
       if (link.dataset.subtitles) film.append(Object.assign(document.createElement('track'), { kind: 'subtitles', srclang: 'nb', label: 'Norsk', src: link.dataset.subtitles, default: true }));
       if (film.textTracks[0]) film.textTracks[0].mode = 'showing';
-      box.append(film); set(true); close.focus();
+      box.append(film); set(true); close.focus({ preventScroll: true });
       shut = back => { film?.remove(); film = shut = undefined; set(false); link.focus({ preventScroll: true }); if (back) scrollTo({ top: y }); };
     });
     close.addEventListener('click', () => { shut?.(); if (history.state?.film) history.back(); });
@@ -114,13 +119,17 @@ const subtitles = import.meta.glob<string>('../assets/film/*.vtt', { eager: true
   // 3. The keyboard can reach a film's buttons while the film is hidden under another. Bring that film to the front: scroll to its own
   //    place in the page (a pinned film reports where it is pinned, so its place is worked out by adding up the films above it).
   //    The stage ends where film 1 has been covered by film 2, which is where film 2 stands on top; the rest follows from that.
+  //    "Se hele filmen" uses the same place.
   const stage = document.querySelector<HTMLElement>('.stage')!;
+  const place = (i: number) => {
+    const second = stage.getBoundingClientRect().bottom + scrollY + (strips[1] ? parseFloat(getComputedStyle(strips[1]).marginTop) : 0);
+    const top = i ? strips.slice(1, i).reduce((y, s) => y + s.offsetHeight, second) : second - strips[0].offsetHeight;
+    return top + over(strips[i]) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  };
   document.getElementById('filmer')!.addEventListener('focusin', e => {
     const at = e.target as HTMLElement, i = strips.indexOf(at.closest<HTMLElement>('.strip')!);
     if (i < 0 || !at.matches(':focus-visible')) return;
-    const second = stage.getBoundingClientRect().bottom + scrollY + (strips[1] ? parseFloat(getComputedStyle(strips[1]).marginTop) : 0);
-    const top = i ? strips.slice(1, i).reduce((y, s) => y + s.offsetHeight, second) : second - strips[0].offsetHeight;
-    scrollTo({ top: top + over(strips[i]) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) });
+    scrollTo({ top: place(i) });
   });
 </script>
 

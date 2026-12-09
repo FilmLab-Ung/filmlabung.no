@@ -49,3 +49,21 @@ test('a film without subtitles gets none', async ({ page }) => {
   await expect(part.locator('video.full')).toHaveCount(1);
   await expect(part.locator('video.full track')).toHaveCount(0);
 });
+
+// "Se hele filmen" pressed when the film's screen is partly off the top (the last film scrolls on up the page): the page first glides
+// to where the screen stands whole, so the film doesn't start half out of view (Christopher, 2026-12-09). On a computer and a phone.
+for (const [size, viewport] of [['computer', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]] as const) {
+  test(`a film opened partly off the screen is brought wholly into view first (${size})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    const part = page.locator('.strip:has(#h-ukm_reklame)');
+    // Scroll until the line after the films stands 60% down the screen: the last film's top has then left the screen, its button not
+    await page.locator('.elsewhere').evaluate(el => scrollBy(0, el.getBoundingClientRect().top - innerHeight * .6));
+    const bar = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+    expect((await part.boundingBox())!.y).toBeLessThan(bar - 100);
+    await part.locator('.watch').click();
+    const film = part.locator('video.full');
+    await expect.poll(async () => { const b = (await film.boundingBox())!; return [Math.round(b.y - bar), Math.round(b.y + b.height) <= viewport.height]; })
+      .toEqual([0, true]);
+  });
+}
