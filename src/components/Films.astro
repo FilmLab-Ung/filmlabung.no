@@ -9,13 +9,9 @@
 // A film with speech and no text in its picture has subtitles: a fifth file beside its still (src/assets/film/slug.vtt), shown
 // in the whole film from the start, with the browser's own button to turn them off (README, "Subtitles").
 // The films are stacked: each stays put under the header while the next slides up over it (not for visitors who ask for less motion).
-// After the last film, one line on where to find more (Social.astro): most of the young people's films are on YouTube, and right after
-// watching is when a visitor wants more. Outside the stack, so the last film leaves the screen whole. The line names YouTube, Instagram
-// and TikTok: change it here if those leave the list in the editing tool.
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import LoopControl from './LoopControl.astro';
-import Social from './Social.astro';
 import films from '../data/filmer.json';
 
 const stills = import.meta.glob<ImageMetadata>('../assets/film/*.jpg', { eager: true, import: 'default' });
@@ -55,10 +51,6 @@ const subtitles = import.meta.glob<string>('../assets/film/*.vtt', { eager: true
     );
   })}
 </section>
-<div class="wrap elsewhere">
-  <p>Flere filmer på YouTube, og mer fra studio på Instagram og TikTok.</p>
-  <Social />
-</div>
 
 <script>
   const strips = [...document.querySelectorAll<HTMLElement>('.strip')];
@@ -160,10 +152,6 @@ const subtitles = import.meta.glob<string>('../assets/film/*.vtt', { eager: true
   .watch svg { width: 12px; height: 12px; fill: currentColor; }
   .strip :global(.toggle), .close { top: 16px; right: var(--gr); }
 
-  /* Where to find more: under the films on phones, the rings beside the line on wide screens */
-  .elsewhere { display: grid; gap: 20px; padding-block: 44px 52px; }
-  .elsewhere p { max-width: 30ch; font: 800 1.25rem/1.15 var(--display); text-transform: uppercase; letter-spacing: .05em; }
-
   /* Watching the whole film: it fits inside the screen, everything else steps aside */
   .strip :global(.full) { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; background: #000; }
   [data-full] :is(.txt, .loop), [data-full] :global(.toggle), [data-full]::after { display: none; }
@@ -183,8 +171,6 @@ const subtitles = import.meta.glob<string>('../assets/film/*.vtt', { eager: true
     .desc { font-size: 1.0625rem; max-width: 44ch; }
     .watch { font-size: 1.0625rem; padding: 1em 1.3em; }
     .strip :global(.toggle), .close { top: 24px; }
-    .elsewhere { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding-block: 56px; }
-    .elsewhere p { max-width: none; font-size: 1.75rem; }
   }
 
   /* The title sequence: one continuous scene, driven only by how far the visitor has scrolled (stop and it stops, scroll back and it runs

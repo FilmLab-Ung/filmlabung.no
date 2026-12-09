@@ -57,8 +57,8 @@ for (const [size, viewport] of [['computer', { width: 1280, height: 720 }], ['ph
     await page.setViewportSize(viewport);
     await page.goto('/');
     const part = page.locator('.strip:has(#h-ukm_reklame)');
-    // Scroll until the line after the films stands 60% down the screen: the last film's top has then left the screen, its button not
-    await page.locator('.elsewhere').evaluate(el => scrollBy(0, el.getBoundingClientRect().top - innerHeight * .6));
+    // Scroll until the end of the films stands 60% down the screen: the last film's top has then left the screen, its button not
+    await page.locator('#filmer').evaluate(el => scrollBy(0, el.getBoundingClientRect().bottom - innerHeight * .6));
     const bar = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
     expect((await part.boundingBox())!.y).toBeLessThan(bar - 100);
     await part.locator('.watch').click();
