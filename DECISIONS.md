@@ -2,6 +2,14 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-09: The UKM subtitles corrected, a film brought into view before it plays, the line after the films taken out
+
+| Decided | Why |
+|---|---|
+| Four lines of the UKM subtitles replaced with the words as sung | Christopher's read of the speech model's draft (2026-12-09); "yeah" kept, as he left it |
+| "Se hele filmen" with the film's screen partly out of view: the page glides to where the screen stands whole, then the film plays; a jump for visitors who ask for less motion. Lukk's focus no longer scrolls | The last film scrolls on up the page, so its button could be pressed with half the screen gone, and the film started half out of view (Christopher). The focus on Lukk scrolled the page too and would cancel the glide. A short glide was his and Claude's pick |
+| The line after the films on Hjem ("Flere filmer på YouTube …") and its rings taken out; this replaces that row of 2026-12-07 | Its reason was wrong: most of the young people's films are on hard drives, not on YouTube (Christopher). The rings stay in the footer and the phone menu |
+
 ## 2026-12-07: Small polishes: the VHS pause button, rings in the phone menu, a line after the films, "Les mer om kursene", the page fade in Chrome
 
 Christopher's list for the polish session ("execute small polishes"); one branch, his look before merge.
