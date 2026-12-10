@@ -1064,7 +1064,7 @@ test('a draft saved from another machine meanwhile: Lagre is refused, and she ke
 
 // Module E11, the earlier versions ("Tidligere versjoner"). This copy reads nothing from GitHub, so the server's answer is played here:
 // the list as src/lib/versjoner.ts makes it (its tests: versjoner.test.ts; GitHub's side: github.test.ts).
-type Version = { commit: string; tid: string; av: string; sa: string; hvor: string; utkast: boolean; tekst: string | null };
+type Version = { commit: string; tid: string; av: string; sa: string; hvor: string; utkast: boolean; stoppet?: boolean; tekst: string | null };
 const version = (n: number, tid: string, tekst: string | null, more: Partial<Version> = {}): Version =>
   ({ commit: String(n).repeat(40), tid, av: 'Bilge', sa: 'Lagret', hvor: 'Klipperommet', utkast: false, tekst, ...more });
 // The practice page with its first part's headline, and its parts, as they were
