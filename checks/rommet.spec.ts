@@ -32,7 +32,7 @@ import { dist, PRACTICE, blob, practised } from './pages';
 import { unquote } from '../src/lib/sitat';
 
 const ROOM = 'http://localhost:4398/klipperommet/';
-// The two pages the room is handed here: practice pages of their own, never the live content files, which change with every real edit
+// The pages the room is handed here: practice pages of their own, never the live content files, which change with every real edit
 // (checks/pages.ts, PRACTICE). Every page these checks open gets them; given() below changes them further.
 const FILES = PRACTICE;
 test.beforeEach(({ context }) => context.route(ROOM, route => practised(route)));
@@ -45,7 +45,7 @@ async function open(page: Page, side: keyof typeof FILES = 'kurset') {
   await page.goto(ROOM);
   await settled(page);
   if (side !== 'kurset') {
-    await page.locator('#side label', { hasText: 'Mellom kursene' }).click();
+    await page.locator('#side').selectOption(side);
     await settled(page);
   }
 }
@@ -1266,7 +1266,7 @@ async function next(page: Page, act: () => Promise<unknown>) {
 const chip = (page: Page, words: string) => page.locator('#panel .chip', { hasText: new RegExp(`^${words}$`) }).click();
 // Another page in the room, without loading the room again
 const side = async (page: Page, name: string) => {
-  await page.locator('#side label', { hasText: name }).click();
+  await page.locator('#side').selectOption({ label: name });
   await settled(page);
 };
 
@@ -1380,7 +1380,7 @@ test('a page put together from parts kept also runs on its own, in a new frame: 
   await settled(page);
   // Away and back: a new frame, with the page put together from the parts kept, written into it whole
   await side(page, 'Mellom kursene');
-  const back = await next(page, () => page.locator('#side label', { hasText: 'Kurset' }).click());
+  const back = await next(page, () => page.locator('#side').selectOption('kurset'));
   expect(back.parts, 'every part kept').toEqual(back.prints);
   await settled(page);
   const f = await frame(page);
@@ -2273,4 +2273,83 @@ test.describe(() => {
     expect(tools.at(-1)!.id).toBe('hjelp');
     expect(tools.at(-1)!.right, 'inside the screen').toBeLessThanOrEqual(360);
   });
+});
+
+// Om oss in the room (README, "Om oss in the room"): a page without parts, always shown on the site
+test('Om oss: picked in the list of pages, loaded as its file, drawn as it is written, with nothing about parts', async ({ page }) => {
+  const sent: Buffer[] = [];
+  page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
+  await given(page, d => { d.saving = true; });
+  await open(page);
+  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss']);
+  await page.locator('#side').selectOption('om-oss');
+  await settled(page);
+  expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'as loaded').toBe(true);
+  await expect(page.locator('#hvor')).toHaveText('Om oss vises for alle på filmlabung.no/om-oss/');
+  await expect(page.locator('#publiser')).toBeVisible();
+  await expect(page.locator('#delene'), 'no parts to list').toBeHidden();
+  const inFrame = page.frameLocator('#siden');
+  await expect(inFrame.locator('.km-merke, main > .strip')).toHaveCount(0);
+  await expect(inFrame.locator('.person h3')).toHaveText(['Øve Prøvesen', 'Prøve Maria Øvingsdal']);
+
+  // A click on the page opens its fields, the form's own; a change is drawn, and only the section it is in is put in anew
+  await inFrame.locator('.person h3').first().click();
+  await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+  const f = await frame(page);
+  await f.evaluate(() => document.querySelectorAll<HTMLElement & { kept?: boolean }>('main > *').forEach(el => { el.kept = true; }));
+  await field(page, ['mission']).fill('Et nytt oppdrag.');
+  await settled(page);
+  await expect(inFrame.locator('.scr p').first()).toHaveText('Et nytt oppdrag.');
+  expect(await f.evaluate(() => [...document.querySelectorAll<HTMLElement & { kept?: boolean }>('main > *')].map(el => !!el.kept))).toEqual([false, true, true, true]);
+  await page.locator('#angre').click();
+  await settled(page);
+  expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'and back').toBe(true);
+
+  // A course page again: Delene is back
+  await page.locator('#side').selectOption('kurset');
+  await settled(page);
+  await expect(page.locator('#delene')).toBeVisible();
+});
+
+test('Om oss: a person added without a portrait is said, and the page stays as it was; a phone number the form refuses is said at the field', async ({ page }) => {
+  await open(page, 'om-oss');
+  await page.locator('#hele').click();
+  await page.locator('#panel [data-add="team"]').click();
+  await field(page, ['team', 2, 'name']).fill('Ny Person');
+  await expect(page.locator('#status')).toHaveText('Siden kan ikke vises slik den er nå: portrettet til Ny Person mangler.');
+  await expect(page.frameLocator('#siden').locator('.person')).toHaveCount(2);
+  await field(page, ['team', 2, 'phone']).fill('12 34');
+  await expect(page.locator('#panel .fld', { has: page.locator('[data-path="team.2.phone"]') })).toContainText('Åtte sifre, uten +47 (mellomrom går fint).');
+  await page.locator('#panel [data-remove="team.2"]').click();
+  await settled(page);
+  await expect(page.locator('#status')).toBeEmpty();
+});
+
+test('Om oss: Lagre keeps a draft, Publiser shows the overview first and then puts it on the page, each said with its own address', async ({ page }) => {
+  const saves: { til: string; side: string }[] = [];
+  await given(page, d => { d.saving = true; });
+  await page.route('**/klipperommet/lagre', async route => {
+    const { til, side } = route.request().postDataJSON();
+    saves.push({ til, side });
+    await route.fulfill({ json: { commit: String(saves.length).repeat(40), version: 'ab'[saves.length - 1].repeat(40), ...til === 'utkast' && { base: blob(readFileSync(FILES['om-oss'], 'utf8')), by: 'Bilge', saved: '2026-12-10T21:00:00Z' } } });
+  });
+  await page.route('**/klipperommet/sjekk?*', route => route.fulfill({ json: { sjekk: 'ferdig' } }));
+  await page.clock.install();
+  await open(page, 'om-oss');
+  await page.locator('#hele').click();
+  await field(page, ['vision']).fill('En ny visjon.');
+  await page.clock.runFor(500);
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(page.locator('#lagring')).toContainText('Utkastet er lagret, og vises ikke for alle før du trykker Publiser');
+  await page.clock.runFor(10_000);
+  await expect(page.locator('#lagring')).toHaveText('Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no/om-oss/forhandsvisning/');
+  await page.locator('#publiser').click();
+  await expect(page.locator('#ov-om')).toContainText('Slik blir Om oss på filmlabung.no/om-oss/, på en telefon.');
+  await expect(page.locator('#ov-kal'), 'no calendar picture').toBeHidden();
+  await page.locator('[data-godkjenn]').click();
+  await expect(page.locator('#lagring')).toContainText('Om oss er lagret. De automatiske sjekkene går nå');
+  await page.clock.runFor(10_000);
+  await expect(page.locator('#lagring')).toHaveText('Publisert ✓ Om oss er ute på filmlabung.no/om-oss/.');
+  expect(saves).toEqual([{ til: 'utkast', side: 'om-oss' }, { til: 'siden', side: 'om-oss' }]);
 });

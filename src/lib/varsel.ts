@@ -89,9 +89,9 @@ const REASONS: Record<Exclude<Kind, 'tung'>, (r: Report) => [string, string]> = 
   annet: () => ['En av de automatiske sjekkene stoppet endringen, men grunnen kan ikke sies enkelt her.',
     'Send denne e-posten til den som passer på koden.'],
 };
-// Where the change is now. The course pages are the ones Klipperommet saves: their earlier versions are there
+// Where the change is now. The earlier versions of the pages Klipperommet saves are there, however they were saved (lagring.ts, SIDES)
 const whereabouts = (r: Report) => r.aside
-  ? `Endringen er satt til side, så den neste som lagres, går ut som vanlig. Den er ikke borte: ${/^Kurssiden: (kurset|mellom kursene)/.test(r.form)
+  ? `Endringen er satt til side, så den neste som lagres, går ut som vanlig. Den er ikke borte: ${/^(Kurssiden: (kurset|mellom kursene)|Om oss)/.test(r.form)
     ? 'den ligger i Klipperommet under «Tidligere versjoner», merket «Ikke publisert».' : 'den som passer på koden, kan hente den fram igjen. I skjemaet står det som var der før.'}`
   : r.kind === 'opplasting' ? 'Endringen er lagret, og går ut sammen med den neste som lagres.'
   : 'Endringen ble ikke satt til side, så nye endringer kan også bli stoppet. Den som passer på koden, må se på det: send denne e-posten dit med en gang.';

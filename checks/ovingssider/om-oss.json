@@ -1,0 +1,49 @@
+{
+  "mission": "Et øvingsoppdrag, som bare sjekkene bruker.",
+  "vision": "En øvingsvisjon, som bare sjekkene bruker.",
+  "photo": {
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "focus": {
+      "x": 57,
+      "y": 62
+    }
+  },
+  "team": [
+    {
+      "name": "Øve Prøvesen",
+      "role": "Øver på roller · Kamera",
+      "email": "ove@example.com",
+      "text": "En øvingsperson med en kort tekst, som bare sjekkene bruker.",
+      "photo": "/src/assets/kursside/jente_kamera.jpg",
+      "face": {
+        "x": 46.6,
+        "y": 44.75,
+        "d": 20.5
+      },
+      "lit": "wide"
+    },
+    {
+      "name": "Prøve Maria Øvingsdal",
+      "role": "Øver på roller · Kamera",
+      "website": "https://www.example.com/",
+      "text": "En øvingsperson med en kort tekst, som bare sjekkene bruker.",
+      "photo": "/src/assets/kursside/jente_kamera.jpg",
+      "face": {
+        "x": 46.6,
+        "y": 44.75,
+        "d": 20.5
+      },
+      "lit": "medium"
+    }
+  ],
+  "board": [
+    {
+      "role": "Styreleder",
+      "name": "Test Testesen"
+    },
+    {
+      "role": "Styremedlem",
+      "name": "Prøve Prøvesen"
+    }
+  ]
+}

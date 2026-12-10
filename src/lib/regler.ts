@@ -9,6 +9,7 @@ export interface Field {
   name?: string; label?: string; description?: string; type?: string; component?: string; default?: unknown; required?: boolean;
   fields?: Field[]; blocks?: Field[];
   list?: boolean | { min?: number; max?: number; collapsible?: { collapsed?: boolean; summary?: string } };
+  pattern?: { regex: string; message?: string };
   options?: { maxlength?: number; min?: number; max?: number; path?: string; values?: ({ value: string; label?: string } | string)[] };
 }
 export interface Config { components: Record<string, Field>; content: (Field & { path?: string })[] }
@@ -41,6 +42,7 @@ export interface Break { path: Path; en: string; no: string }
 const empty = (v: unknown) => v === undefined || v === null || v === '';
 
 // Everything the tool would refuse to save in a value of this field: a choice it doesn't offer, a word or number past its limits,
+// words not written as the form asks (a phone number, a web address),
 // a required field empty, too many or too few items in a list, a kind of part it doesn't have, or a field it doesn't know (a typo
 // in a template would be a field the form never shows). An empty list means the form would save it.
 export function breaks(value: unknown, field: Field, path: Path = []): Break[] {
@@ -78,5 +80,6 @@ export function breaks(value: unknown, field: Field, path: Path = []): Break[] {
   }
   if (typeof value !== 'string') return no('not text', 'Skal være tekst.');
   const most = field.options?.maxlength;
-  return most && value.length > most ? no(`over ${most} characters`, `Høyst ${most} tegn (nå ${value.length}).`) : [];
+  if (most && value.length > most) return no(`over ${most} characters`, `Høyst ${most} tegn (nå ${value.length}).`);
+  return field.pattern && !new RegExp(field.pattern.regex).test(value) ? no(`not ${field.pattern.regex}`, `${field.pattern.message ?? 'Ikke skrevet slik det skal'}.`) : [];
 }

@@ -1,6 +1,6 @@
 // A photo uploaded in Klipperommet (module E6; README, "Photos in the room"): what an upload must pass before it goes to GitHub. The
 // server's side of it (src/pages/klipperommet/last-opp.ts). The room has already made the photo anew as a JPG (its photos.ts), so a
-// JPG is all that is taken. It goes into a folder a photo field in the two course forms uploads to (`path` in .pages.yml), under a
+// JPG is all that is taken. It goes into a folder a photo field in the forms of its pages uploads to (`path` in .pages.yml), under a
 // plain name (no spaces, no æøå, as the editing tool names its uploads), and never over a photo that is there: a name taken gets a
 // number. The answers carry Norwegian words for the room to show. Tested in opplasting.test.ts.
 import { resolve, type Config, type Field } from './regler.ts';
@@ -17,7 +17,7 @@ export interface Uploader {
 }
 const no = (status: number, melding: string): Answer => ({ status, body: { melding } });
 
-// The folders the course forms' photo fields upload to: a field's own (options.path), or the media folder's when it names none
+// The folders those forms' photo fields upload to: a field's own (options.path), or the media folder's when it names none
 export function folders(config: Config & { media?: { input: string }[] }) {
   const found = new Set<string>(), walk = (f: Field) => {
     if (f.type === 'image') found.add(f.options?.path ?? config.media?.[0]?.input ?? 'src/assets');

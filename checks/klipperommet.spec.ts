@@ -15,6 +15,7 @@ const PAGES = [   // each page the editor draws, the content file its draft is a
   { side: 'kurset', draft: 'src/data/kurs.json', hidden: '/kurs/forhandsvisning/kurset/' },
   { side: 'mellom-kursene', draft: 'src/data/mellom-kursene.json', hidden: '/kurs/forhandsvisning/mellom-kursene/' },
   { side: 'alle-delene', draft: 'src/data/katalog.json', hidden: '/kurs/forhandsvisning/alle-delene/' },
+  { side: 'om-oss', draft: 'src/data/om-oss.json', hidden: '/om-oss/' },   // the page visitors see: its hidden page is only its draft's
 ];
 const json = { 'Content-Type': 'application/json' };
 // Every address of Klipperommet's: the room (with and without the slash), its drawings, Lagre and the checks after it, its list of
@@ -27,10 +28,10 @@ const draw = (side: string, draft: string) => fetch(`${ON}/klipperommet/${side}/
 // on request ("/klipperommet/bilde?href=%2F_astro%2Fplakat_0521.V5pUf5d4.jpg&w=800&…")
 const ORIGINAL = /\/klipperommet\/bilde\?href=%2F_astro%2F([^"&\s,]+?\.[\w-]{8})\.\w+(?:&amp;[^"\s,]*)?/g;
 const photosAside = (html: string) => html.replace(ORIGINAL, 'foto:$1').replace(/\/_astro\/([^"/\s,]+?\.[\w-]{8})_[\w-]+\.\w+/g, 'foto:$1');
-// The page's own address, how its styles are packed (the built pages share files; the page drawn on request has one of its own), and
+// The page's own address (also the menu's mark on the page she is on), how its styles are packed (the built pages share files; the page drawn on request has one of its own), and
 // the field each word says it comes from, which only the room's drawing says (module E8a; src/lib/deler.ts, felt)
 const head = (html: string) => html
-  .replace(/ data-felt="[^"]*"/g, '')
+  .replace(/ data-felt="[^"]*"| aria-current="page"/g, '')
   .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, '$1=""')
   .replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css">|<style>[^<]*<\/style>/g, '');
 
@@ -139,6 +140,7 @@ async function opened(page: Page, url: string) {
   await page.evaluate(() => {
     for (const part of document.querySelectorAll<HTMLElement>('.s')) part.style.contentVisibility = 'visible';
     for (const folded of document.querySelectorAll('details')) folded.open = true;
+    document.querySelector('[aria-current="page"]')?.removeAttribute('aria-current');   // its own address, as above
     return document.body.offsetHeight;   // laid out now, so the fonts it needs are asked for before the wait below
   });
   await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loaded');

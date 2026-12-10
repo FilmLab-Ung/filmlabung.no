@@ -21,8 +21,8 @@ function github(there: string[] = [], refuse = false) {
   return { uploaded, asked, uploader };
 }
 
-test("photos go only where the course forms' photo fields upload to", () => {
-  assert.deepEqual([...folders(config)], [FOLDER]);
+test("photos go only where the photo fields of the pages Klipperommet saves upload to", () => {
+  assert.deepEqual([...folders(config)], [FOLDER, 'src/assets', 'src/assets/team']);
 });
 
 test('a photo is uploaded under a plain name, in its folder, as it was sent', async () => {
@@ -53,7 +53,7 @@ test('plain names, as the editing tool makes them: no spaces, no æøå, nothing
 });
 
 test('any other folder: refused, nothing uploaded', async () => {
-  for (const mappe of ['src/assets', 'src/assets/stotte', 'src/data', 'src/assets/kursside/', 'src/assets/kursside/../../data', 'public', '', undefined, 3]) {
+  for (const mappe of ['src/assets/film', 'src/assets/stotte', 'src/data', 'src/assets/kursside/', 'src/assets/kursside/../../data', 'public', '', undefined, 3]) {
     const { uploaded, uploader } = github();
     assert.equal((await lastOpp({ mappe, navn: 'x.jpg', innhold: PHOTO }, config, uploader)).status, 404, String(mappe));
     assert.deepEqual(uploaded, []);

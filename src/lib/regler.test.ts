@@ -31,9 +31,9 @@ test('a whole form is one group of fields, as its content file is one object', (
 // real edit, and only this first check reads them
 const PRACTICE = 'checks/ovingssider/kurs.json';
 
-test('the content files the course pages are drawn from keep to their forms, and so do the practice pages', () => {
+test('the content files of the pages Klipperommet edits keep to their forms, and so do the practice pages', () => {
   for (const [name, file] of [['kurs', 'src/data/kurs.json'], ['mellom-kursene', 'src/data/mellom-kursene.json'],
-    ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json']])
+    ['om-oss', 'src/data/om-oss.json'], ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json'], ['om-oss', 'checks/ovingssider/om-oss.json']])
     assert.deepEqual(why(JSON.parse(readFileSync(file, 'utf8')), form(config, name)), [], file);
 });
 
@@ -60,4 +60,14 @@ test('what the tool would refuse is found, where it is, in English and Norwegian
   ]);
   // Left out or stored empty, an optional field is fine: the tool does both
   assert.deepEqual(why({ ...JSON.parse(readFileSync(PRACTICE, 'utf8')), top: { look: 'sign', image: '/a.jpg', alt: 'A', sign: { head: null } } }, kurs), []);
+});
+
+test('words the form asks to be written a certain way: a phone number, a web address', () => {
+  const about = form(config, 'om-oss'), draft = JSON.parse(readFileSync('checks/ovingssider/om-oss.json', 'utf8'));
+  Object.assign(draft.team[0], { phone: '+47 465 88 809', website: 'www.navn.no' });
+  assert.deepEqual(breaks(draft, about).map(b => `${b.path.join('.')}: ${b.no}`), [
+    'team.0.phone: Åtte sifre, uten +47 (mellomrom går fint).', 'team.0.website: Hele adressen, som begynner med https://.']);
+  Object.assign(draft.team[0], { phone: '465 88 809', website: 'https://www.navn.no/' });
+  Object.assign(draft.team[1], { phone: '', website: '' });   // emptied in the room: stored as ""
+  assert.deepEqual(why(draft, about), []);
 });

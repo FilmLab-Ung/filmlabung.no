@@ -155,3 +155,18 @@ test('saved elsewhere since: refused by GitHub, and the room is handed the page 
   const drafted = await lagre({ side: 'kurset', text: KURS, base: BASE, til: 'utkast' }, config, 'course', github(true, file).saver, WHO);
   assert.deepEqual(drafted.body.utkast, { text: '{\n  "course": {\n    "name": "Sommerkurs"\n  }\n}\n', version: DRAFT, base: 'e'.repeat(40), by: 'Christopher', saved: WHO.at });
 });
+
+test('Om oss, which visitors always see: Lagre keeps a draft of its own, Publiser puts it on the page, whatever /kurs/ shows', async () => {
+  const text = readFileSync('checks/ovingssider/om-oss.json', 'utf8'), sent = { side: 'om-oss', text, base: BASE, utkast: '' };
+  const drafted = github(), published = github();
+  assert.equal((await lagre({ ...sent, til: 'utkast' }, config, 'none', drafted.saver, WHO)).status, 200);
+  assert.deepEqual(drafted.saved.map(s => [s.said, ...s.changes.map(c => c.file)]), [['Lagret som utkast', 'src/data/om-oss.json', 'src/data/utkast/om-oss.json']]);
+  assert.equal(drafted.saved[0].changes[0].text, undefined, 'the page itself only held to its version');
+  assert.equal((await lagre({ ...sent, til: 'siden' }, config, 'none', published.saver, WHO)).status, 200);
+  assert.deepEqual(published.saved, [{ said: 'Publisert', changes: [{ file: 'src/data/om-oss.json', version: BASE, text }, { file: 'src/data/utkast/om-oss.json', version: '', text: null }] }]);
+  // Held to its form, as the course pages are
+  const nameless = JSON.parse(text);
+  nameless.team[0].name = '';
+  const answer = await lagre({ ...sent, text: JSON.stringify(nameless), til: 'utkast' }, config, 'none', github().saver, WHO);
+  assert.deepEqual([answer.status, answer.body.feil], [422, [{ path: ['team', 0, 'name'], no: 'Må fylles ut.' }]]);
+});

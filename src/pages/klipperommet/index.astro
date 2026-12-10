@@ -13,12 +13,13 @@ import { env } from 'cloudflare:workers';
 import { Font } from 'astro:assets';
 import config from '../../../.pages.yml';
 import { form } from '../../lib/regler';
-import { TEMPLATES, type Form } from '../../lib/maler';
-import { SIDES, opened } from '../../lib/lagring';
+import { TEMPLATES } from '../../lib/maler';
+import { SIDES, opened, isShown, type SideName } from '../../lib/lagring';
 import { read, versionOf } from '../../lib/github';
 import kurssiden from '../../data/kurssiden.json';
 import course from '../../data/kurs.json?raw';
 import between from '../../data/mellom-kursene.json?raw';
+import about from '../../data/om-oss.json?raw';
 import { compiledContent as welcomeText } from '../../components/klipperommet/velkommen.md';
 import { compiledContent as guideText } from '../../components/klipperommet/veiledning.md';
 
@@ -27,27 +28,33 @@ if (Astro.request.method !== 'GET') return new Response(null, { status: 405, hea
 Astro.response.headers.set('Cache-Control', 'no-store');
 
 const saving = env.KLIPPEROMMET === 'on', app = { id: env.GITHUB_APP, key: env.GITHUB_NOKKEL };
-// The files the site was built from: the two pages, and their drafts, if any was saved when it was built
+// The pages, by the room's name for each: the name in the bar, the file the site was built from, and its addresses: where visitors see
+// it, and its hidden pages, of the page as saved (a page not shown) and of its draft. In the order of the bar's list.
+const COURSE = (side: string) => ({ address: '/kurs/', hidden: `/kurs/forhandsvisning/${side}/`, preview: `/kurs/forhandsvisning/utkast-${side}/` });
+const PAGES = [
+  { side: 'kurset', name: 'Kurset', built: course, ...COURSE('kurset') },
+  { side: 'mellom-kursene', name: 'Mellom kursene', built: between, ...COURSE('mellom-kursene') },
+  { side: 'om-oss', name: 'Om oss', built: about, address: '/om-oss/', hidden: '/om-oss/', preview: '/om-oss/forhandsvisning/' },
+] satisfies { side: SideName; [k: string]: string }[];
+// Each with its draft, if any was saved when the site was built
 const drafts = import.meta.glob<string>('../../data/utkast/*.json', { eager: true, query: '?raw', import: 'default' });
 const built = async (text?: string) => text === undefined ? null : { text, version: await versionOf(text) };
-const files = await Promise.all(saving
-  ? [SIDES.kurset.file, SIDES.kurset.draft, SIDES['mellom-kursene'].file, SIDES['mellom-kursene'].draft].map(file => read(app, file))
-  : [course, drafts['../../data/utkast/kurs.json'], between, drafts['../../data/utkast/mellom-kursene.json']].map(built)).catch(error => {
+const files = await Promise.all(PAGES.map(p => Promise.all(saving ? [read(app, SIDES[p.side].file), read(app, SIDES[p.side].draft)]
+  : [built(p.built), built(drafts[SIDES[p.side].draft.replace('src/', '../../')])]))).catch(error => {
   console.error(`Klipperommet: the pages could not be read from GitHub. ${error.message}`);
   return null;
 });
-if (!files?.[0] || !files[2]) return new Response('Klipperommet fikk ikke hentet sidene fra GitHub akkurat nå. Last inn siden på nytt om litt.',
+if (!files?.every(([file]) => file)) return new Response('Klipperommet fikk ikke hentet sidene fra GitHub akkurat nå. Last inn siden på nytt om litt.',
   { status: 502, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
-// The two pages, by their drawing address, with their files, their drafts and forms (the forms' names in .pages.yml, as in maler.ts),
-// the templates for each form, by the names the form's button uses, and whether /kurs/ shows the page now ("Kurssiden: hva vises"):
-// then Lagre keeps her work in the page's draft and Publiser puts it live; otherwise Lagre saves the page, seen on its hidden page
-type File = { text: string; version: string };
-const page = (side: keyof typeof SIDES, name: string, { text, version }: File, draft: File | null, id: Form) => ({
-  side, name, text, version, utkast: draft && opened(draft), form: form(config, id), shown: kurssiden.show === SIDES[side].shown,
-  hidden: `/kurs/forhandsvisning/${side}/`,
-  templates: Object.entries(TEMPLATES).filter(([, t]) => t.for === id).map(([key, t]) => ({ id: key, name: t.name, about: t.about, sections: t.sections })) });
-const sides = [page('kurset', 'Kurset', files[0], files[1], 'kurs'), page('mellom-kursene', 'Mellom kursene', files[2], files[3], 'mellom-kursene')];
+// Handed to the room: each page with its file, its draft and its form (the forms' names in .pages.yml, as in maler.ts), the templates for
+// the form, by the names the form's button uses, and whether visitors see it now (a course page: "Kurssiden: hva vises"): then Lagre
+// keeps her work in the page's draft and Publiser puts it live; otherwise Lagre saves the page, seen on its hidden page
+const sides = PAGES.map(({ side, name, address, hidden, preview }, i) => {
+  const [file, draft] = files[i], id = SIDES[side].form;
+  return { side, name, address, hidden, preview, ...file!, utkast: draft && opened(draft), form: form(config, id), shown: isShown(side, kurssiden.show),
+    templates: Object.entries(TEMPLATES).filter(([, t]) => t.for === id).map(([key, t]) => ({ id: key, name: t.name, about: t.about, sections: t.sections })) };
+});
 const start = kurssiden.show === 'course' ? 'kurset' : 'mellom-kursene';   // the page /kurs/ shows, otherwise the page between
 // courses, the one up most of the year (Christopher, 2026-12-07)
 // For the room's script, in the page: "<" written so that nothing in a file can end the script early
@@ -84,10 +91,9 @@ const icons = {
       <p class="hvor" id="hvor"></p>
     </div>
     <div class="vis">
-      <fieldset class="seg" id="side">
-        <legend class="sr">Siden</legend>
-        {sides.map(s => <label><input type="radio" name="side" value={s.side} checked={s.side === start}>{s.name}</label>)}
-      </fieldset>
+      <label class="velg-side"><span class="sr">Siden</span>
+        <select id="side" autocomplete="off">{sides.map(s => <option value={s.side} selected={s.side === start}>{s.name}</option>)}</select>
+      </label>
       <fieldset class="seg wide" id="bredde">
         <legend class="sr">Vis siden som</legend>
         <label><input type="radio" name="bredde" value="mobil" checked>Mobil</label>
@@ -204,6 +210,11 @@ const icons = {
   .seg label:has(:checked) { background: var(--t-fg); color: #0B0B0B; }
   .seg label:has(:focus-visible) { outline: 3px solid var(--t-acc); outline-offset: 2px; }
   .seg input, .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  /* The page she works on, in a list: the browser's own, as the site has more pages than a row of buttons has room for */
+  .velg-side { position: relative; }
+  .velg-side select { appearance: none; min-height: 40px; padding: 8px 34px 8px 12px; border: 1px solid var(--t-fg); border-radius: 2px; background: var(--t-fg); color: #0B0B0B;
+    font: 600 .9375rem/1.45 var(--t-font); cursor: pointer; }
+  .velg-side::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid #0B0B0B; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
   .wide { display: none; }   /* on a phone the page is shown at the phone's own width */
   @media (min-width: 700px) { .wide { display: flex; } }
   /* The line about the draft and Lagre go together, at the right, also when the bar is too narrow for one line */

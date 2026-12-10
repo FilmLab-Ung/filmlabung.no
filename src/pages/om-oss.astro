@@ -8,11 +8,13 @@ import Supporters from '../components/Supporters.astro';
 import { about, type About } from '../lib/om-oss';
 import site from '../data/site.json';
 
-interface Props { om?: About }   // a draft, from Klipperommet (src/pages/klipperommet/[side].astro); left out, the page as saved
+// om: a draft, from Klipperommet: drawn on request (klipperommet/[side].astro), or at its hidden address (om-oss/[utkast].astro), which
+// has a strip across the top, in the slot. Left out, the page as saved.
+interface Props { om?: About }
 const { om = about } = Astro.props;
 ---
-<Base title="Om oss" description="Hvem som står bak FilmLab Ung i Arendal: oppdraget vårt, de voksne du møter i studio, styret og de som støtter oss.">
-  <Mission {om} />
+<Base title="Om oss" description="Hvem som står bak FilmLab Ung i Arendal: oppdraget vårt, de voksne du møter i studio, styret og de som støtter oss." noindex={Astro.slots.has('strip')}>
+  <slot name="strip" /><Mission {om} />
   <Team {om} />
   <Board {om} />
   <Supporters title="Samarbeid og støttespillere">

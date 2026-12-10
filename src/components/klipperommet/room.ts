@@ -1,4 +1,4 @@
-// Klipperommet, the room (modules E3 and E4; README, "Klipperommet"): the course page, or the page between courses, in a frame at
+// Klipperommet, the room (modules E3 and E4; README, "Klipperommet"): the course page, the page between courses, or Om oss, in a frame at
 // phone or PC width, drawn by the site's own parts from a draft; a mark on each part (K1), which opens that part's fields in the
 // panel; "Hele siden" for the page's own (its facts, its top, its colour and headings); and "Delene" for the parts themselves: add
 // one from the gallery, move, hide and remove them, or start from a template, tried first. Angre and Gjør om go back and forth
@@ -8,7 +8,8 @@
 // GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live. A save the
 // checks stop is not her job to mend: the page stays as it was, her work is her draft again, and a message says so, at once or the
 // next time she opens the room (stopped).
-// Module E10: while /kurs/ shows the page, Lagre saves her work in the page's draft of its own on GitHub, which follows her to any
+// Om oss has no parts to add or move (README, "Om oss in the room"): everything on it is in "Hele siden", and "Delene" is hidden.
+// Module E10: while visitors see the page, Lagre saves her work in the page's draft of its own on GitHub, which follows her to any
 // machine and only its hidden page shows; Publiser puts it live.
 // Photos are picked from the site's own, or uploaded, and a photo's focus point set by tapping it (module E6, photos.ts).
 // Module E7a: the overview of the whole page, which is also the last look before Publiser; the marks hidden to see the page as visitors
@@ -32,10 +33,10 @@ import marks from './marks.css?inline';
 
 // From the page (index.astro): each page the room edits, its content file's text and version, its draft of its own on GitHub if it has
 // one (src/lib/lagring.ts: the page laid out as a content file, the draft file's version, the page's version it began from, who saved it
-// and when), its form, its templates, whether /kurs/ shows it (Publiser then puts it live) and its hidden page's address; and whether
-// this copy saves (the one on the Mac doesn't)
+// and when), its form, its templates, whether visitors see it (Publiser then puts it live), and its addresses: where they do, and its
+// hidden pages, as saved and of its draft; and whether this copy saves (the one on the Mac doesn't)
 interface Draft { text: string; version: string; base: string; by: string; saved: string }
-interface Side { side: string; name: string; text: string; version: string; utkast: Draft | null; form: Field; templates: Template[]; shown: boolean; hidden: string }
+interface Side { side: string; name: string; text: string; version: string; utkast: Draft | null; form: Field; templates: Template[]; shown: boolean; address: string; hidden: string; preview: string }
 const data: { start: string; saving: boolean; sides: Side[] } = JSON.parse(document.getElementById('sidene')!.textContent!);
 
 // What is open in the panel: a part (its number in the form's list), the whole page, the parts' list, gallery or templates, the
@@ -76,7 +77,8 @@ const pages = data.sides.map(s => {
     versions: null as Listed | { melding: string } | null };
 });
 let page = pages.find(p => p.side === data.start) ?? pages[0];
-const parts = (p = page) => p.form.fields!.find(f => f.name === 'sections')!;   // "Delene på siden"
+// The kinds of part "Delene på siden" offers; null: a page without parts (Om oss)
+const kinds = (p = page) => p.form.fields!.find(f => f.name === 'sections')?.blocks ?? null;
 const sections = (): Record<string, unknown>[] => page.draft.sections ?? [];
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -126,8 +128,8 @@ function drawn(drawing: Drawing | null, side: string) {
     const next = prepare(drawing.html);
     // A mistake the page can't be drawn with (no name, a photo without a description): the hidden page's list of what is missing
     // is said here, and the page as it was stays in the frame until it is put right. An earlier version can have one too.
-    const other = instead() !== null && drawing.text === instead();
-    if (live && !next.querySelector('.course')) tell(`${other && looking ? 'Denne versjonen kan ikke vises' : 'Siden kan ikke vises slik den er nå'}: ${[...next.querySelectorAll('.note li')].map(li => li.textContent).join('; ')}.`);
+    const other = instead() !== null && drawing.text === instead(), lacking = next.querySelector('main > .note');
+    if (live && lacking) tell(`${other && looking ? 'Denne versjonen kan ikke vises' : 'Siden kan ikke vises slik den er nå'}: ${[...lacking.querySelectorAll('li')].map(li => li.textContent).join('; ')}.`);
     else {
       tell('');
       showsTried = other;
@@ -164,7 +166,7 @@ function load(next: Document, parts: number[]) {
     doc.addEventListener('pointerout', e => { if (!e.relatedTarget && !writing) doc.querySelector('body > .km-navn')?.remove(); });   // out of the page
     doc.addEventListener('submit', e => e.preventDefault());
     doc.addEventListener('keydown', keys);
-    if (doc.querySelector('.course')) live = framed(doc, next);
+    if (!doc.querySelector('main > .note')) live = framed(doc, next);
     paintWatch = new (doc.defaultView as typeof window).ResizeObserver(clearOfPaint);
     shown = parts;
     mark();
@@ -194,7 +196,7 @@ function toast(words: string) {
 // be found again (K1). No marks on a template being tried: that page is only to be looked at.
 let open: View = null;
 const partOn = (n: number) => frameDoc().querySelector(`.km-merke[data-n="${n}"]`)?.parentElement ?? null;
-const kind = (n: number) => kindOf(sections()[n - 1], parts().blocks!);
+const kind = (n: number) => kindOf(sections()[n - 1], kinds() ?? []);
 function mark() {
   const doc = frameDoc(), course = doc.querySelector('.course');
   doc.documentElement.classList.toggle('km-prove', showsTried);   // nothing to click on a template tried, so nothing lights up (marks.css)
@@ -289,7 +291,7 @@ function clicked(e: MouseEvent) {
   if (target.closest('.course > :is(.poster, .sign, .top)')) {
     if (open !== 'page') show('page');
     reveal('top');
-  }
+  } else if (!kinds() && target.closest('main') && open !== 'page') show('page');
 }
 // Module E8a: the field a word on the page comes from. Each word from a field says which in the room's drawing (data-felt;
 // src/lib/deler.ts, felt): in a part, its place there ("items.0.question"), after which comes the part's number from its mark; a field
@@ -562,7 +564,7 @@ function render() {
   // The page's name over the heading, spaced out as the site's small labels (over the guide, which is for every page, "Hjelp")
   const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '', over = page.name) =>
     `<div class="panel-h"><div><span class="over">${esc(over)}</span><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
-  const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = parts().blocks!;
+  const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = kinds() ?? [];
   if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections']);
   else if (open === 'parts') panel.innerHTML = heading('Delene på siden', 'Trykk på en del for å endre den. Dra i ⋮⋮, eller trykk ↑ ↓, for å flytte den.')
     + list(sections(), blocks)
@@ -604,7 +606,7 @@ function close(focus = true) {
   expanded();
   mark();
   if (!focus) return;
-  (was === 'page' ? whole : was === 'versjoner' ? versionsButton : was === 'hjelp' ? helpButton : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : all)
+  (was === 'page' ? whole : was === 'versjoner' ? versionsButton : was === 'hjelp' ? helpButton : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : kinds() ? all : whole)
     ?.focus({ preventScroll: true });
 }
 
@@ -626,7 +628,7 @@ function changed(later = false) {
 }
 // Angre, Gjør om, Lagre and Publiser say when there is nothing to undo, redo, save or publish, and stay where they are for the keyboard
 const unsaved = (p = page) => JSON.stringify(p.draft) !== p.saved;
-// Where Lagre puts her work: while /kurs/ shows the page, in its draft (module E10); otherwise the page itself, seen on its hidden page
+// Where Lagre puts her work: while visitors see the page, in its draft (module E10); otherwise the page itself, seen on its hidden page
 const lagre = (p = page): To => p.shown ? 'utkast' : 'siden';
 // Something to save there: what she changed; or, to the page, also a draft saved before and not yet put on it
 const pending = (to: To, p = page) => unsaved(p) || (to === 'siden' && !!p.utkast);
@@ -654,7 +656,7 @@ function undo(way: 'undo' | 'redo') {
   mark();
   changed();
   if (s.field) reveal(s.field);
-  if (view === 'page') frameDoc().defaultView?.scrollTo(0, 0);   // the whole page's fields show at its top
+  if (view === 'page' && kinds()) frameDoc().defaultView?.scrollTo(0, 0);   // a course page's own fields show at its top
   toast(`${way === 'undo' ? 'Angret' : 'Gjort om'}: ${s.what}.`);
 }
 // Where Angre or Gjør om changed something in the panel: the field (or the list, or its item) scrolled to, the item it is in opened, and
@@ -815,7 +817,7 @@ function fieldAt(path: Path): Field {
 // The parts: added from the gallery, at the end of the list as in the form, with its panel open; moved one place or dragged;
 // removed, with Angre to bring it back instead of a question first
 function add(name: string, look: string) {
-  const block = parts().blocks!.find(b => b.name === name)!, part: Record<string, unknown> = { _block: name, ...fresh(block) };
+  const block = kinds()!.find(b => b.name === name)!, part: Record<string, unknown> = { _block: name, ...fresh(block) };
   if (look) part.look = look;
   const n = sections().length + 1;
   step(`La til ${block.label}`, 'add', n);
@@ -897,7 +899,7 @@ async function fetchList(p: typeof page, more = false) {
   if ('melding' in got) {
     if (had) toast(got.melding); else p.versions = got;
   } else {
-    p.versions = listed([...had?.list ?? [], ...got.versjoner], got, part => kindOf(part as never, parts(p).blocks!),
+    p.versions = listed([...had?.list ?? [], ...got.versjoner], got, part => kindOf(part as never, kinds(p) ?? []),
       name => p.form.fields!.find(f => f.name === name)?.label);
   }
   if (p !== page || open !== 'versjoner' || looking) return;
@@ -953,7 +955,7 @@ warning.addEventListener('click', e => {
   page.known = knowing(undefined, [], []);
   if (button.dataset.nytt === undefined) {
     remember();
-    return all.focus();
+    return (kinds() ? all : whole).focus();
   }
   step('Begynte fra den lagrede siden');
   page.draft = JSON.parse(page.utkast?.base === page.version ? page.utkast.text : page.text);
@@ -968,7 +970,7 @@ warning.addEventListener('click', e => {
 // place of the version it began from (src/pages/klipperommet/lagre.ts). Then the status line follows the automatic checks until the
 // save is live, or stopped (post@ gets the notice). Saved elsewhere since: nothing is overwritten, the room is handed what is saved
 // now, and the warning lets her choose. Her draft is kept in the browser until the save is through.
-// Where it goes (module E10, To): the page itself ('siden'), or the page's draft on GitHub ('utkast'). While /kurs/ shows the page,
+// Where it goes (module E10, To): the page itself ('siden'), or the page's draft on GitHub ('utkast'). While visitors see the page,
 // Lagre saves the draft, and Publiser the page, which puts it live: the overview comes first, with the choice (approved), and the draft
 // on GitHub goes with it.
 type To = 'siden' | 'utkast';
@@ -1047,8 +1049,8 @@ async function follow(p: typeof page, opening = false) {
     settled(p);
     p.known = knowing(undefined, [], []);
     remember(p);
-    if (!opening) report(s.to === 'utkast' ? `Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no/kurs/forhandsvisning/utkast-${p.side}/`
-      : p.shown ? `Publisert ✓ ${p.name} er ute på filmlabung.no/kurs/.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok');
+    if (!opening) report(s.to === 'utkast' ? `Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.preview}`
+      : p.shown ? `Publisert ✓ ${p.name} er ute på filmlabung.no${p.address}.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok');
     return;
   }
   if (state?.sjekk === 'stoppet') return stopped(p);
@@ -1103,7 +1105,7 @@ const PHONE = { width: 390, height: 700 };   // a phone's screen with the browse
 async function overview(publish: boolean) {
   $('#ov-tittel').textContent = publish ? 'Se over siden før den publiseres' : 'Oversikt';
   const about = $('#ov-om');
-  about.textContent = publish ? `Slik blir ${page.name} på filmlabung.no/kurs/, på en telefon. Er alt riktig?` : 'Hele siden slik en telefon viser den.';
+  about.textContent = publish ? `Slik blir ${page.name} på filmlabung.no${page.address}, på en telefon. Er alt riktig?` : 'Hele siden slik en telefon viser den.';
   $('#ov-valg').hidden = !publish;
   calendarCard();
   ov.querySelector<HTMLElement>('.panel-h [data-lukk]')!.hidden = publish;
@@ -1197,7 +1199,7 @@ whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
 helpButton.addEventListener('click', () => open === 'hjelp' ? close() : show('hjelp'));
 all.addEventListener('click', () => open === 'parts' || open === 'add' || open === 'maler' ? close() : show('parts'));
 $('#side').addEventListener('change', e => {
-  page = pages.find(p => p.side === (e.target as HTMLInputElement).value)!;
+  page = pages.find(p => p.side === (e.target as HTMLSelectElement).value)!;
   tried = looking = null;
   showsTried = false;
   typing = null;
@@ -1218,10 +1220,11 @@ function opened() {
   draw.now(page.side, text());
   buttons();
   warn();
-  // Publiser beside Lagre while /kurs/ shows the page (the overview comes first); under the name, which it is
+  // Publiser beside Lagre while visitors see the page (the overview comes first); under the name, which it is; Delene if it has parts
   publishButton.hidden = !page.shown;
+  all.hidden = !kinds();
   goesTo.textContent = !data.saving ? 'En prøve på denne maskinen: herfra lagres ingenting'
-    : page.shown ? `${page.name} vises for alle på filmlabung.no/kurs/` : `${page.name} vises ikke for alle ennå`;
+    : page.shown ? `${page.name} vises for alle på filmlabung.no${page.address}` : `${page.name} vises ikke for alle ennå`;
   if (page.restored && !page.warn) toast('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
   else if (page.fetched && !page.warn) toast(`Utkastet som ${page.utkast!.by || 'ble'} lagret ${when(page.utkast!.saved)}, er hentet fram.${page.shown ? ' Det er ikke publisert ennå.' : ''}`);
   page.restored = page.fetched = false;

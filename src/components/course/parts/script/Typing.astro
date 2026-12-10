@@ -61,6 +61,6 @@
   :global(.sheet .todo) { color: transparent; }
   /* The cursor, just after the last letter typed; it takes no room, so the line doesn't move as it blinks */
   :global(.sheet .cur .tx > :first-child)::after { content: "▍"; content: "▍" / ""; position: absolute; animation: blink 1s steps(1) infinite; }
-  :global(.skip) { position: relative; display: flex; width: fit-content; margin: 14px auto 0; }
+  :global(.ctl.skip) { position: relative; display: flex; width: fit-content; margin: 14px auto 0; }   /* not the site's own .skip, "Hopp til innholdet" */
   @keyframes blink { 50% { opacity: 0; } }
 </style>

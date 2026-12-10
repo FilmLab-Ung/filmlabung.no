@@ -1,15 +1,18 @@
-// Klipperommet's drafts of their own (module E10; src/lib/lagring.ts): a page's draft, saved from the room while /kurs/ shows the page,
-// and seen only on its hidden page, /kurs/forhandsvisning/utkast-<page>/, until it is published. Found when the site is built, by
+// Klipperommet's drafts of their own (module E10; src/lib/lagring.ts): a page's draft, saved from the room while visitors see the page,
+// and seen only on its hidden page, /kurs/forhandsvisning/utkast-<page>/ or /om-oss/forhandsvisning/, until it is published. Found when the site is built, by
 // Vite's import.meta.glob: for the build only, never in the browser or in a test run by Node.
 import { readCourse, readBetween, type StoredCourse, type StoredBetween } from './kurs.ts';
 import type { Draft } from './lagring.ts';
+import type { About } from './om-oss.ts';
 
 const files = import.meta.glob<Draft>('../data/utkast/*.json', { eager: true, import: 'default' });
 const NAMES = { kurset: { file: 'kurs', name: 'utkastet til kurset' }, 'mellom-kursene': { file: 'mellom-kursene', name: 'utkastet til siden mellom kursene' } };
 
-// The drafts there are, by the room's name for each page: the draft read as its page (never published), and what its hidden page calls it
+// The course pages' drafts there are, by the room's name for each page: the draft read as its page (never published), and what its hidden page calls it
 export const DRAFTS = Object.entries(NAMES).flatMap(([side, { file, name }]) => {
   const d = files[`../data/utkast/${file}.json`];
   if (!d) return [];
   return [{ side, name, page: side === 'kurset' ? readCourse(d.page as StoredCourse) : readBetween(d.page as StoredBetween) }];
 });
+// Om oss's draft, if there is one
+export const aboutDraft = files['../data/utkast/om-oss.json']?.page as About | undefined;

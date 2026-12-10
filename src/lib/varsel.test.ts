@@ -103,7 +103,8 @@ test('the e-mail says where the change is now: set aside, waiting for the next s
   const text = (changes: Partial<Run>, aside: boolean) => noticeFor(readReport(JSON.parse(JSON.stringify({ ...reportFrom(run(changes)), aside })))!).text;
   const course = { message: 'Update src/data/kurs.json (via Klipperommet)', forms: { 'src/data/kurs.json': 'Kurssiden: kurset' } };
   assert.match(text(course, true), /satt til side, så den neste som lagres, går ut som vanlig\. Den er ikke borte: den ligger i Klipperommet under «Tidligere versjoner», merket «Ikke publisert»\./);
-  assert.match(text({}, true), /satt til side.+I skjemaet står det som var der før\./);
+  assert.match(text({}, true), /satt til side.+den ligger i Klipperommet under «Tidligere versjoner»/);   // Om oss
+  assert.match(text({ message: 'Update src/data/stotte.json (via Pages CMS)', forms: { 'src/data/stotte.json': 'Støttespillere' } }, true), /satt til side.+I skjemaet står det som var der før\./);
   assert.match(text({ upload: 'failure' }, false), /Endringen er lagret, og går ut sammen med den neste som lagres\./);
   assert.match(text({}, false), /Endringen ble ikke satt til side, så nye endringer kan også bli stoppet\./);
   // A report from before saves were set aside says nothing of it

@@ -1,24 +1,27 @@
 // Lagre and Publiser in Klipperommet (README, "Klipperommet"): what a save from the room must pass before it goes to GitHub. The
 // server's side of it (src/pages/klipperommet/lagre.ts; the room checks the same before it sends). The browser is never trusted on its
-// own: the draft is checked here again by the form's rules (regler.ts), and a page that /kurs/ shows must be one that can be shown, as
+// own: the draft is checked here again by the form's rules (regler.ts), and a page that visitors see must be one that can be shown, as
 // the build would stop it otherwise. What is saved is the draft laid out as the editing tool lays out its files, whatever was sent.
-// Where a save goes (module E10): to the page itself ('siden'), which on a page /kurs/ shows is to publish it; or to the page's draft of
-// its own ('utkast'), a file beside it that only its hidden page shows, kept until it is published (the room saves there while /kurs/
-// shows the page). A save to the page takes the draft away in the same commit. The answers carry Norwegian words for the room to show.
+// Where a save goes (module E10): to the page itself ('siden'), which on a page visitors see is to publish it; or to the page's draft of
+// its own ('utkast'), a file beside it that only its hidden page shows, kept until it is published (the room saves there while visitors
+// see the page). A save to the page takes the draft away in the same commit. The answers carry Norwegian words for the room to show.
 // Tested in lagring.test.ts.
 import { breaks, form, type Config } from './regler.ts';
 import { readCourse, readBetween } from './kurs.ts';
 import type { StoredCourse, StoredBetween } from './kurs.ts';
 import type { Change } from './github.ts';
 
-// The pages Klipperommet saves: by the room's name for each, its content file, its draft's file, its form in .pages.yml, and what
-// "Kurssiden: hva vises" says when /kurs/ shows it
+// The pages Klipperommet saves: by the room's name for each, its content file, its draft's file, its form in .pages.yml, and when
+// visitors see it: a course page when "Kurssiden: hva vises" says so, any other always
 export const SIDES = {
   kurset: { file: 'src/data/kurs.json', draft: 'src/data/utkast/kurs.json', form: 'kurs', shown: 'course',
     problems: (d: object) => readCourse(d as StoredCourse, true).problems },
   'mellom-kursene': { file: 'src/data/mellom-kursene.json', draft: 'src/data/utkast/mellom-kursene.json', form: 'mellom-kursene', shown: 'between',
     problems: (d: object) => readBetween(d as StoredBetween, true).problems },
+  'om-oss': { file: 'src/data/om-oss.json', draft: 'src/data/utkast/om-oss.json', form: 'om-oss', shown: 'always', problems: () => [] },
 } as const;
+export type SideName = keyof typeof SIDES;
+export const isShown = (side: SideName, show: string) => SIDES[side].shown === 'always' || SIDES[side].shown === show;
 const MOST = 200_000;   // characters: the biggest content file the room saves is some 3,000
 const VERSION = /^[0-9a-f]{40}$/;
 
@@ -50,8 +53,8 @@ const no = (status: number, melding: string): Answer => ({ status, body: { meldi
 // editor's name, and the time now.
 export async function lagre(sent: unknown, config: Config, show: string, github: Saver, who: { name: string; at: string }): Promise<Answer> {
   const { side, text, base: from, utkast: fromDraft = '', til = 'siden', eller } = (sent ?? {}) as Record<string, unknown>;
-  const page = typeof side === 'string' && Object.hasOwn(SIDES, side) ? SIDES[side as keyof typeof SIDES] : null;
-  if (!page) return no(404, 'Klipperommet lagrer bare kurssidene.');
+  const page = typeof side === 'string' && Object.hasOwn(SIDES, side) ? SIDES[side as SideName] : null;
+  if (!page) return no(404, 'Klipperommet lagrer ikke denne siden.');
   const others = { side: list((eller as Known | undefined)?.side), utkast: list((eller as Known | undefined)?.utkast) };
   if (typeof text !== 'string' || text.length > MOST || typeof from !== 'string' || !VERSION.test(from) || !others.side || !others.utkast
     || typeof fromDraft !== 'string' || (fromDraft && !VERSION.test(fromDraft)) || (til !== 'siden' && til !== 'utkast')) {
@@ -63,7 +66,7 @@ export async function lagre(sent: unknown, config: Config, show: string, github:
 
   const broken = breaks(draft, form(config, page.form));
   if (broken.length) return { status: 422, body: { melding: `Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først.`, feil: broken.map(({ path, no }) => ({ path, no })) } };
-  const shown = show === page.shown, problems = til === 'siden' && shown ? page.problems(draft) : [];
+  const shown = isShown(side as SideName, show), problems = til === 'siden' && shown ? page.problems(draft) : [];
   if (problems.length) return no(422, `Ikke lagret: siden vises på filmlabung.no/kurs/, og slik den er nå, kan den ikke vises: ${problems.map(([, no]) => no).join('; ')}.`);
 
   let base = from, utkast = fromDraft;
