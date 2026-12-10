@@ -9,7 +9,10 @@
 import { Picture } from 'astro:assets';
 import type { ComponentProps } from 'astro/types';
 import { file, at } from '../lib/bilder';
-import om from '../data/om-oss.json';
+import { about, type About } from '../lib/om-oss';
+
+interface Props { om?: About }   // a draft, from Klipperommet; left out, the page as saved
+const { om = about } = Astro.props;
 
 // A texture behind text, darkened or washed in orange: it can be small and much harder compressed than a photo shown as it is
 const pic: ComponentProps<typeof Picture> = { src: file(om.photo.image), formats: ['avif', 'webp'], quality: 30, widths: [640, 960, 1440],

@@ -5,12 +5,16 @@ import Mission from '../components/Mission.astro';
 import Team from '../components/Team.astro';
 import Board from '../components/Board.astro';
 import Supporters from '../components/Supporters.astro';
+import { about, type About } from '../lib/om-oss';
 import site from '../data/site.json';
+
+interface Props { om?: About }   // a draft, from Klipperommet (src/pages/klipperommet/[side].astro); left out, the page as saved
+const { om = about } = Astro.props;
 ---
 <Base title="Om oss" description="Hvem som står bak FilmLab Ung i Arendal: oppdraget vårt, de voksne du møter i studio, styret og de som støtter oss.">
-  <Mission />
-  <Team />
-  <Board />
+  <Mission {om} />
+  <Team {om} />
+  <Board {om} />
   <Supporters title="Samarbeid og støttespillere">
     Vil du støtte FilmLab Ung eller samarbeide med oss? Ta kontakt på <a class="lk" href={`mailto:${site.email}`}>{site.email}</a>.
   </Supporters>

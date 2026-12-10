@@ -1,6 +1,9 @@
 ---
 // Om oss: Styret. Plain text on purpose: this is information people look up, not a design moment. Names: src/data/om-oss.json.
-import om from '../data/om-oss.json';
+import { about, type About } from '../lib/om-oss';
+
+interface Props { om?: About }   // a draft, from Klipperommet; left out, the page as saved
+const { om = about } = Astro.props;
 ---
 <section class="wrap board" aria-labelledby="h-styret">
   <h2 class="lbl" id="h-styret">Styret</h2>

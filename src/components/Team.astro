@@ -10,7 +10,10 @@
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { file } from '../lib/bilder';
-import om from '../data/om-oss.json';
+import { about, type About } from '../lib/om-oss';
+
+interface Props { om?: About }   // a draft, from Klipperommet; left out, the page as saved
+const { om = about } = Astro.props;
 
 // The three framings: how big the face is in the frame (T: eyes to chin, as a share of the frame's height) and where its centre sits
 const FRAMING = [{ T: .2665, tx: .43, ty: .406 }, { T: .426, tx: .388, ty: .546 }, { T: .64, tx: .332, ty: .612 }];
@@ -27,8 +30,7 @@ const crop = ({ width, height }: ImageMetadata, face: { x: number; y: number; d:
   return `--s:${s.toFixed(3)};--l:${clamp(tx - x * s, 1 - s).toFixed(3)};--t:${clamp(ty - y * s * hr, 1 - s * hr).toFixed(3)}`;
 };
 
-type Person = (typeof om.team)[number] & { email?: string; phone?: string; website?: string };   // the editing tool leaves out what is empty
-const people = (om.team as Person[]).map((p, i) => {
+const people = om.team.map((p, i) => {
   const photo = file(p.photo), lit = Math.max(0, NAMES.indexOf(p.lit));
   const [a, b] = [0, 1, 2].filter(k => k !== lit);
   // the lit frame in the middle, the other two framings mirrored either side, so no two neighbours are the same
