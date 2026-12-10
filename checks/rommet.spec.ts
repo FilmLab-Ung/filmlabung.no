@@ -1840,6 +1840,39 @@ test('on every kind of part, in every look, words typed in a field are typed on 
   expect(words.length - panel.length, 'fields typed on the page').toBeGreaterThan(80);
 });
 
+// Manus, "Skrives nå", types its page out by itself (script/Typing.astro), a line at a time: it ends when she types in one of the lines
+for (const { name, line } of [
+  { name: 'the line it is typing', line: 1 },
+  { name: 'a line it has not come to, still see-through', line: 3 },
+]) {
+  test(`Manus "Skrives nå" stops typing by itself when she types in ${name}: her words are seen, and stay as she typed them`, async ({ page }) => {
+    const manus = (JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[]).find(p => p._block === 'script' && p.look === 'typing')!;
+    const draft = { ...JSON.parse(KURS) as object, sections: [manus] };
+    await page.addInitScript(([key, kept]) => localStorage.setItem(key, kept),
+      ['klipperommet:kurset', JSON.stringify({ base: blob(KURS), text: `${JSON.stringify(draft, null, 2)}\n` })]);
+    await open(page);
+    const path = ['sections', 0, 'lines', line, 'text'], was = String(get(draft, path));
+    const sheet = page.frameLocator('#siden').locator('.sheet'), tx = sheet.locator(`[data-felt="lines.${line}.text"]`);
+    const skip = page.frameLocator('#siden').getByRole('button', { name: 'Vis hele manuset' });
+    await sheet.evaluate(e => e.scrollIntoView({ block: 'center' }));
+    // Its second line is being typed: a click at the start of hers
+    await expect.poll(() => sheet.locator('[data-felt="lines.1.text"] > :first-child').textContent()).not.toBe('');
+    await tx.click({ position: { x: 1, y: 8 } });
+    await expect(tx).toBeFocused();
+    await page.keyboard.type('Q');
+    await page.waitForTimeout(150);   // several of its steps
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('Nå: ');
+    await expect(field(page, path), 'a letter taken away is gone, and the cursor stays where she types').toHaveValue(`Nå: ${was}`);
+    expect(await tx.evaluate(e => [e, ...e.querySelectorAll('*')].filter(x => getComputedStyle(x).color === 'rgba(0, 0, 0, 0)').length), 'none of the line see-through').toBe(0);
+    // Were it still typing, it would put the old words back in every line as it ends, and her next letter would store them
+    await expect(skip).toHaveCount(0, { timeout: 15_000 });
+    await expect(tx).toHaveText(`Nå: ${was}`);
+    await page.keyboard.type('!');
+    await expect(field(page, path)).toHaveValue(`Nå: !${was}`);
+  });
+}
+
 test('a click on the page\'s own words round hers (a quote\'s «», "01" before a photo\'s name) types in hers, at the nearer end', async ({ page }) => {
   // The catalogue page's parts as her draft of the course page, as above
   const draft = { ...JSON.parse(KURS) as object, sections: JSON.parse(readFileSync('src/data/katalog.json', 'utf8')).sections as Part[] };

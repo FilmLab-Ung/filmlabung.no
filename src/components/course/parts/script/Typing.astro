@@ -2,7 +2,8 @@
 // Manus, look "Skrives nå": the page types itself, line by line, when it is scrolled to, as if someone were writing it now. Only the
 // script does this, and only for visitors who haven't asked for less motion: otherwise the page is simply there, written. The words
 // waiting to be typed are there all along, only see-through, so the page doesn't grow as it types and screen readers read it whole.
-// It stops while off the screen, and "Vis hele manuset" ends it at once (it runs for longer than five seconds: WCAG 2.2.2).
+// It stops while off the screen, and "Vis hele manuset" ends it at once (it runs for longer than five seconds: WCAG 2.2.2). So does
+// typing in one of its lines, in Klipperommet: it would otherwise type on in the line under her cursor.
 ---
 <part-typing><slot /></part-typing>
 
@@ -18,16 +19,17 @@
       const { signal } = this.#off = new AbortController();
       const sheet = this.querySelector<HTMLElement>('.sheet')!;
       const lines = [...sheet.querySelectorAll<HTMLElement>('.tx')].map(tx => {
-        const text = tx.textContent ?? '', done = document.createElement('span'), todo = document.createElement('span');
-        todo.className = 'todo'; todo.textContent = text; tx.replaceChildren(done, todo);
-        return { tx, text, done, todo };
+        const done = document.createElement('span'), todo = document.createElement('span');
+        todo.className = 'todo'; todo.textContent = tx.textContent; tx.replaceChildren(done, todo);
+        return { tx, done, todo };
       });
       const skip = Object.assign(document.createElement('button'), { type: 'button', className: 'ctl skip', textContent: 'Vis hele manuset' });
       sheet.after(skip);
       let k = 0, timer: ReturnType<typeof setTimeout> | undefined, on = false;
+      // The words waiting are shown where they stand, and none are written anew: they may be hers by now, with her cursor in them
       const end = () => {
         clearTimeout(timer); k = lines.length; skip.remove(); seen.disconnect();
-        for (const l of lines) l.tx.textContent = l.text;
+        for (const l of lines) l.todo.classList.remove('todo');
         sheet.querySelector('.cur')?.classList.remove('cur');
       };
       const step = () => {
@@ -46,6 +48,7 @@
       }, { threshold: .2 });
       seen.observe(sheet);
       skip.addEventListener('click', end, { signal });
+      sheet.addEventListener('focusin', end, { signal });   // only in Klipperommet: for visitors nothing on the page takes the focus
       signal.addEventListener('abort', end);   // removed, it leaves the page written, as without the script
     }
     disconnectedCallback() { this.#off?.abort(); }
