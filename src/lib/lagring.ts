@@ -36,18 +36,25 @@ export interface Saver {
   commit(changes: Change[], said: string): Promise<{ commit: string; versions: Record<string, string> } | 'utdatert'>;
   read(file: string): Promise<{ text: string; version: string } | null>;
 }
+// Versions of the page and of its draft file ('' : no draft)
+export interface Known { side: string[]; utkast: string[] }
+const list = (v: unknown) => v === undefined ? [] : Array.isArray(v) && v.length <= 50 && v.every(x => x === '' || typeof x === 'string' && VERSION.test(x)) ? v as string[] : null;
 export interface Answer { status: number; body: { melding?: string; [k: string]: unknown } }
 const no = (status: number, melding: string): Answer => ({ status, body: { melding } });
 
 // sent: what the room sent, read as JSON: the page, the draft (the content file's text), the version of the page it began from, the
 // version of the page's draft file it began from ('' : none), and where it goes ('siden' or 'utkast'; a room from before E10 sends
-// neither, and saves the page). show: what /kurs/ shows now ("Kurssiden: hva vises"). who: the editor's name, and the time now.
+// neither, and saves the page). eller: the other versions of the two her draft comes after, if any: a save of hers that the checks
+// stop is set aside (angre.ts), so main may be at the one before it again, or not yet. Whichever of them is there now is the one
+// replaced: she has seen them all, so nothing is saved over unseen. show: what /kurs/ shows now ("Kurssiden: hva vises"). who: the
+// editor's name, and the time now.
 export async function lagre(sent: unknown, config: Config, show: string, github: Saver, who: { name: string; at: string }): Promise<Answer> {
-  const { side, text, base, utkast = '', til = 'siden' } = (sent ?? {}) as Record<string, unknown>;
+  const { side, text, base: from, utkast: fromDraft = '', til = 'siden', eller } = (sent ?? {}) as Record<string, unknown>;
   const page = typeof side === 'string' && Object.hasOwn(SIDES, side) ? SIDES[side as keyof typeof SIDES] : null;
   if (!page) return no(404, 'Klipperommet lagrer bare kurssidene.');
-  if (typeof text !== 'string' || text.length > MOST || typeof base !== 'string' || !VERSION.test(base)
-    || typeof utkast !== 'string' || (utkast && !VERSION.test(utkast)) || (til !== 'siden' && til !== 'utkast')) {
+  const others = { side: list((eller as Known | undefined)?.side), utkast: list((eller as Known | undefined)?.utkast) };
+  if (typeof text !== 'string' || text.length > MOST || typeof from !== 'string' || !VERSION.test(from) || !others.side || !others.utkast
+    || typeof fromDraft !== 'string' || (fromDraft && !VERSION.test(fromDraft)) || (til !== 'siden' && til !== 'utkast')) {
     return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');
   }
   let draft: unknown;
@@ -59,6 +66,12 @@ export async function lagre(sent: unknown, config: Config, show: string, github:
   const shown = show === page.shown, problems = til === 'siden' && shown ? page.problems(draft) : [];
   if (problems.length) return no(422, `Ikke lagret: siden vises på filmlabung.no/kurs/, og slik den er nå, kan den ikke vises: ${problems.map(([, no]) => no).join('; ')}.`);
 
+  let base = from, utkast = fromDraft;
+  if (others.side.length || others.utkast.length) {
+    const [itself, drafted] = await Promise.all([github.read(page.file), github.read(page.draft)]);
+    if (itself && others.side.includes(itself.version)) base = itself.version;
+    if (others.utkast.includes(drafted?.version ?? '')) utkast = drafted?.version ?? '';
+  }
   // To the draft: the page is only held to the version the draft began from. To the page: the draft goes, if there is one.
   const saved = til === 'utkast'
     ? await github.commit([{ file: page.file, version: base },
@@ -66,7 +79,7 @@ export async function lagre(sent: unknown, config: Config, show: string, github:
     : await github.commit([{ file: page.file, version: base, text: `${JSON.stringify(draft, null, 2)}\n` }, { file: page.draft, version: utkast, text: null }],
       shown ? 'Publisert' : 'Lagret');
   if (saved !== 'utdatert') {
-    return { status: 200, body: til === 'utkast' ? { commit: saved.commit, version: saved.versions[page.draft], by: who.name, saved: who.at }
+    return { status: 200, body: til === 'utkast' ? { commit: saved.commit, version: saved.versions[page.draft], base, by: who.name, saved: who.at }
       : { commit: saved.commit, version: saved.versions[page.file] } };
   }
   // Saved elsewhere since the draft began (the page, or its draft): nothing is overwritten, and the room is handed both as saved now

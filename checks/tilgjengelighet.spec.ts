@@ -110,6 +110,9 @@ for (const [name, size] of Object.entries(sizes)) {
     await expect(page.locator('#velkommen')).toBeVisible();
     expect(await scan(page), 'the welcome open').toEqual([]);
     await page.keyboard.press('Escape');
+    await page.locator('#ikke-ute').evaluate((el: HTMLDialogElement) => el.showModal());
+    expect(await scan(page), 'the message that a save was stopped').toEqual([]);
+    await page.keyboard.press('Escape');
     await page.locator('#oversikt').click();
     await expect(page.locator('#ov iframe')).toHaveCount(1);
     expect(await scan(page), 'the overview open').toEqual([]);

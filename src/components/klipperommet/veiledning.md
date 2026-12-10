@@ -29,7 +29,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 ## Angre og gå tilbake
 
 - **Angre** og **Gjør om** (pilene) går fram og tilbake gjennom alt du har gjort.
-- **Tidligere versjoner** (klokka) viser hver lagring av siden. Trykk på en for å se siden slik den var, og på **Gå tilbake til denne** for å fortsette fra den.
+- **Tidligere versjoner** (klokka) viser hver lagring av siden. Trykk på en for å se siden slik den var, og på **Gå tilbake til denne** for å fortsette fra den. En lagring som ikke kom ut, er merket **Ikke publisert**.
 
 ## Se over
 
@@ -41,6 +41,6 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - Det du gjør, huskes på denne maskinen til du trykker **Lagre**.
 - Etter Lagre sjekkes siden. Etter et par minutter står det **Lagret ✓** under knappene, og du ser siden på forhåndsvisningen.
 - Når kurssiden er ute for alle, lagrer **Lagre** et utkast som bare dere ser, og **Publiser** legger det ut. Først ser du over hele siden.
-- Står det **Stoppet**, ble ingenting lagt ut, og siden er som før. Se e-posten til post@filmlabung.no.
+- Får du melding om at endringen ikke er publisert ennå, har du ikke gjort noe galt. Siden er som før, og arbeidet ditt er tatt vare på. Ta kontakt med nettsideansvarlig, så ordner det seg.
 - Har noen lagret siden et annet sted i mellomtiden, sier Klipperommet ifra i en gul boks, og du velger hva som skal gjelde.
 - Virker ikke Klipperommet, kan du bruke skjemaene i Pages CMS som før.

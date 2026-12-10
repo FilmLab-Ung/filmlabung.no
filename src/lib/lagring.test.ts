@@ -50,7 +50,7 @@ test('a room from before E10, which says nothing of drafts, saves the page as it
 test('to the draft: a file of its own, with the version of the page it began from, who saved it and when; the page itself only held to its version', async () => {
   const { saved, saver } = github(), text = edited(d => { d.course.lead = 'Bli med'; });
   const answer = await lagre({ side: 'kurset', text, base: BASE, utkast: '', til: 'utkast' }, config, 'course', saver, WHO);
-  assert.deepEqual(answer, { status: 200, body: { commit: 'd'.repeat(40), version: 'c'.repeat(40), by: 'Bilge', saved: WHO.at } });
+  assert.deepEqual(answer, { status: 200, body: { commit: 'd'.repeat(40), version: 'c'.repeat(40), base: BASE, by: 'Bilge', saved: WHO.at } });
   const [{ said, changes: [page, draft] }] = saved;
   assert.equal(said, 'Lagret som utkast');
   assert.deepEqual(page, { file: 'src/data/kurs.json', version: BASE });
@@ -120,6 +120,29 @@ test('a page /kurs/ shows must be one that can be shown; on its hidden page alon
   assert.equal((await lagre({ side: 'kurset', text, base: BASE }, config, 'between', hidden.saver, WHO)).status, 200, 'not shown: saved');
   const draft = github();
   assert.equal((await lagre({ side: 'kurset', text, base: BASE, til: 'utkast' }, config, 'course', draft.saver, WHO)).status, 200, 'a draft: saved');
+});
+
+// A save of hers the checks stopped is set aside: main is at the version before it again, or not yet. The stand-in's page is at e…, its
+// draft, if it has one, at DRAFT
+test('a save after one that was stopped replaces whichever version of hers main has now; one she has not seen is never replaced', async () => {
+  const NOW = 'e'.repeat(40), OTHER = 'a'.repeat(40), file = `${JSON.stringify({ base: NOW, by: 'Bilge', saved: WHO.at, page: {} })}\n`;
+  const held = async (sent: object, draft: string | null = null) => {
+    const { saved, saver } = github(false, draft), { status, body } = await lagre({ side: 'kurset', text: KURS, base: BASE, ...sent }, config, 'none', saver, WHO);
+    assert.equal(status, 200, JSON.stringify(body));
+    return saved[0].changes.map(c => c.version);
+  };
+  assert.deepEqual(await held({ eller: { side: [NOW, OTHER], utkast: [''] } }), [NOW, ''], 'undone: the version before hers');
+  assert.deepEqual(await held({ eller: { side: [OTHER], utkast: [''] } }), [BASE, ''], 'saved elsewhere: held to the one it began from, so GitHub refuses it');
+  assert.deepEqual(await held({ utkast: '', eller: { side: [], utkast: ['', DRAFT] } }, file), [BASE, DRAFT], 'the draft her save took away is back');
+  assert.deepEqual(await held({ utkast: OTHER, eller: { side: [], utkast: [''] } }), [BASE, ''], 'the draft she saved is gone again');
+  assert.deepEqual(await held({ utkast: '', eller: { side: [NOW], utkast: [''] } }, file), [NOW, ''], 'a draft somebody else has saved: not hers to replace');
+  // A draft says the version it was really saved on, so it isn't taken for one from before a change in the form
+  const { saved, saver } = github(), answer = await lagre({ side: 'kurset', text: KURS, base: BASE, til: 'utkast', eller: { side: [NOW], utkast: [] } }, config, 'course', saver, WHO);
+  assert.equal(answer.body.base, NOW);
+  assert.equal(JSON.parse(saved[0].changes[1].text!).base, NOW);
+  for (const eller of [{ side: 'main' }, { side: ['main'] }, { utkast: [3] }, { side: Array(51).fill(NOW) }]) {
+    assert.equal((await lagre({ side: 'kurset', text: KURS, base: BASE, eller }, config, 'none', github().saver, WHO)).status, 400, JSON.stringify(eller).slice(0, 60));
+  }
 });
 
 test('saved elsewhere since: refused by GitHub, and the room is handed the page and its draft as saved now', async () => {

@@ -6,8 +6,9 @@
 //              E10, a page and its draft can change together)
 //   checked()  what the automatic checks (.github/workflows/sjekk.yml) said about a save
 //   history()  a page's saves, each with the page as it was saved (module E11)
-// GitHub's REST API with fetch (its GraphQL API for history()), and Web Crypto for the app's signature: no package. Tested in
+// GitHub's REST API with fetch (its GraphQL API for the saves on main, one after another), and Web Crypto for the app's signature: no package. Tested in
 // github.test.ts.
+import { setAside } from './angre.ts';
 
 export const REPO = { owner: 'FilmLab-Ung', name: 'filmlabung.no' };
 const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
@@ -136,16 +137,54 @@ export async function upload(app: App, { file, content, name }: { file: string; 
   return { commit: commit.sha };
 }
 
-// What the checks said about a save (the job "sjekk" in sjekk.yml, which also puts it live on main):
-//   venter: not started yet; sjekkes: running; ferdig: passed, and live; stoppet: stopped, and post@ gets the notice;
-//   erstattet: stepped aside for a newer save, whose run checks this one too (sjekk.yml's concurrency)
+// What has become of a save (the job "sjekk" in sjekk.yml checks it, and puts it live on main):
+//   venter: not started yet; sjekkes: running; ferdig: passed, and live; stoppet: stopped, and not live: set aside (angre.ts), or
+//   waiting for whoever looks after the code; erstattet: stepped aside for a newer save, whose run, not done yet, checks this one too
+//   (sjekk.yml's concurrency)
+// Its own run says so, unless it was stopped or stepped aside: then what came after it on main does. Set aside, it is stopped whatever
+// came later; published with a later save, it is live; otherwise the newest run decides.
 export type Checked = 'venter' | 'sjekkes' | 'ferdig' | 'stoppet' | 'erstattet';
 export async function checked(app: App, commit: string, fetcher: Fetch = fetch, now = Date.now()): Promise<Checked> {
+  const run = await ranOn(app, commit, fetcher, now);
+  if (run !== 'stoppet' && run !== 'erstattet') return run;
+  // Not known what came after: its own run is the answer
+  const later = await after(app, commit, fetcher, now).catch(error => { console.error(`Klipperommet: ${error.message}`); return []; });
+  if (later.some(c => setAside(c.message).includes(commit))) return 'stoppet';
+  // Newest first: a save that went live took every one before it along. The undoing commits have no run
+  const runs: Checked[] = [];
+  for (const c of later.filter(c => !setAside(c.message).length).slice(0, 20)) {
+    const r = await ranOn(app, c.oid, fetcher, now);
+    if (r === 'ferdig') return 'ferdig';
+    runs.push(r);
+  }
+  return run === 'stoppet' || runs[0] === 'stoppet' ? 'stoppet' : 'erstattet';
+}
+async function ranOn(app: App, commit: string, fetcher: Fetch, now: number): Promise<Checked> {
   const { check_runs: runs } = await answered(await call(app, `/commits/${commit}/check-runs?check_name=sjekk`, fetcher, now), 'The checks could not be read');
   const run = runs?.[0];
   if (!run) return 'venter';
   if (run.status !== 'completed') return 'sjekkes';
   return run.conclusion === 'success' ? 'ferdig' : run.conclusion === 'cancelled' ? 'erstattet' : 'stoppet';
+}
+// The commits on main after a commit, newest first; none if it isn't among the last hundred (then its own run is all that is known).
+// Asked of GitHub's GraphQL API, which gives only what is asked for: its REST API hands some 5 kB with each.
+const AFTER = `query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { object(expression: "main") { ... on Commit { history(first: 100) { nodes { oid message } } } } }
+}`;
+async function after(app: App, commit: string, fetcher: Fetch, now: number): Promise<{ oid: string; message: string }[]> {
+  const main = await graphql(app, AFTER, {}, 'The saves after it', fetcher, now), list = main.history.nodes as { oid: string; message: string }[];
+  return list.slice(0, Math.max(0, list.findIndex(c => c.oid === commit)));
+}
+// A question to GitHub's GraphQL API about main. It answers one it can't answer with 200 all the same, and says why in "errors": only its
+// kind goes in the log
+async function graphql(app: App, query: string, variables: object, what: string, fetcher: Fetch, now: number) {
+  const answer = await fetcher('https://api.github.com/graphql', { method: 'POST',
+    headers: { 'User-Agent': AGENT, Authorization: `Bearer ${await token(app, fetcher, now)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables: { owner: REPO.owner, name: REPO.name, ...variables } }) });
+  const { data, errors } = await answered(answer, `${what} could not be read`);
+  const main = data?.repository?.object;
+  if (errors?.length || !main) throw new Error(`GitHub: ${what} could not be read (${errors?.[0]?.type ?? 'no main'})`);
+  return main;
 }
 
 // A page's saves (module E11): the commits on main that changed its content file, newest first, as git log lists them, from where an
@@ -171,13 +210,7 @@ const saved = (c: Found): Saved => ({ commit: c.oid, time: c.committedDate, name
   text: c.file?.object && !c.file.object.isTruncated && typeof c.file.object.text === 'string' ? c.file.object.text : null });
 export async function history(app: App, { file, draft, first, after }: { file: string; draft?: string; first: number; after?: string },
   fetcher: Fetch = fetch, now = Date.now()): Promise<{ page: (Saved & { cursor: string })[]; draft: Saved[] }> {
-  const answer = await fetcher('https://api.github.com/graphql', { method: 'POST',
-    headers: { 'User-Agent': AGENT, Authorization: `Bearer ${await token(app, fetcher, now)}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: HISTORY, variables: { owner: REPO.owner, name: REPO.name, file, draft: draft ?? file, first, after: after ?? null, drafts: !!draft } }) });
-  const { data, errors } = await answered(answer, 'The saves could not be read');
-  const main = data?.repository?.object;
-  // GraphQL answers a question it can't answer with 200 all the same, and says why in "errors": only its kind goes in the log
-  if (errors?.length || !main?.page) throw new Error(`GitHub: the saves could not be read (${errors?.[0]?.type ?? 'no main'})`);
+  const main = await graphql(app, HISTORY, { file, draft: draft ?? file, first, after: after ?? null, drafts: !!draft }, 'The saves', fetcher, now);
   return { page: (main.page.edges as { cursor: string; node: Found }[]).map(e => ({ ...saved(e.node), cursor: e.cursor })),
     draft: ((main.draft?.nodes ?? []) as Found[]).map(saved) };
 }

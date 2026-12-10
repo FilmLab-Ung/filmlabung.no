@@ -21,18 +21,20 @@ export async function fetchVersions(side: string, after?: string): Promise<Versi
 }
 
 // The versions with what changed in each: from the one under it in the list (for a save of the page itself, the page's own under it,
-// as a draft's saves lie among them), and for the last, from forrige. kind and label: names by the form (changes()).
+// as a draft's saves lie among them), and for the last, from forrige. One the checks stopped was set aside, so the save over it isn't
+// measured from it. kind and label: names by the form (changes()).
 export function listed(list: Version[], { forrige, eldre }: Omit<Versions, 'versjoner'>, kind: (part: unknown) => string, label: (field: string) => string | undefined): Listed {
   const read = (text: string | null) => { try { return text === null ? undefined : JSON.parse(text); } catch { return undefined; } };
   return { forrige, eldre, list: list.map((v, i) => {
-    const under = list.slice(i + 1).find(o => v.utkast || !o.utkast);
+    const under = list.slice(i + 1).find(o => (v.utkast || !o.utkast) && (v.stoppet || !o.stoppet));
     const was = under ? read(under.tekst) : forrige === null ? null : read(forrige), now = read(v.tekst);
     return { ...v, hva: was === undefined || now === undefined ? '' : changes(was, now, kind, label) };
   }) };
 }
 
-// What was done, as a stamp: "Publisert" in orange, "Lagret", a draft's save "Utkast", and "Endret i koden"
-const stamp = (v: Version) => v.utkast ? ['utkast', 'Utkast'] : v.sa === 'Publisert' ? ['publisert', 'Publisert'] : v.hvor ? ['lagret', 'Lagret'] : ['kode', 'Endret i koden'];
+// What was done, as a stamp: "Publisert" in orange, "Lagret", a draft's save "Utkast", and "Endret i koden"; or "Ikke publisert", for one
+// the checks stopped
+const stamp = (v: Version) => v.stoppet ? ['stoppet', 'Ikke publisert'] : v.utkast ? ['utkast', 'Utkast'] : v.sa === 'Publisert' ? ['publisert', 'Publisert'] : v.hvor ? ['lagret', 'Lagret'] : ['kode', 'Endret i koden'];
 // Who and where: "Bilge · Klipperommet", "christopherdepauw · skjemaet"; in the code, the name
 const who = (v: Version) => `${v.av || 'ukjent'}${v.hvor ? ` · ${v.hvor}` : ''}`;
 // What changed, a line for each kind of change: "Endret 1 · Tekst." "La til 4 · Sitat."
@@ -49,7 +51,7 @@ const playhead = (words = '') => `<div class="spill" aria-hidden="true">${words 
 // looked at.
 export function versionList(l: Listed, day: (iso: string) => string, clock: (iso: string) => string, now: string) {
   if (!l.list.length) return '<p>Ingen lagringer funnet.</p>';
-  const newest = l.list.findIndex(v => !v.utkast), days: [string, string[]][] = [];
+  const newest = l.list.findIndex(v => !v.utkast && !v.stoppet), days: [string, string[]][] = [];
   l.list.forEach((v, i) => {
     const item = `<li><button type="button" class="ver" data-versjon="${i}"${v.tekst === null ? ' disabled' : ''}>${save(v, clock, i === newest ? now : '')}</button></li>`;
     if (days.at(-1)?.[0] === day(v.tid)) days.at(-1)![1].push(item);

@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { versions, changes, MANY } from './versjoner.ts';
+import { undoMessage } from './angre.ts';
 import type { Saved } from './github.ts';
 
 const save = (n: number, time: string, message: string, text: string | null = `{"n": ${n}}`): Saved & { cursor: string } =>
@@ -20,7 +21,7 @@ test('each save says what was done and where: in the room, in the form, or in th
   assert.deepEqual(versjoner.map(v => [v.sa, v.hvor, v.av, v.utkast]), [
     ['Publisert', 'Klipperommet', 'Bilge', false], ['Lagret', 'Klipperommet', 'Bilge', false], ['Lagret', 'skjemaet', 'Bilge', false], ['Endret', '', 'Bilge', false],
   ]);
-  assert.deepEqual(versjoner[0], { commit: '1'.repeat(40), tid: '2026-12-05T16:16:00Z', av: 'Bilge', sa: 'Publisert', hvor: 'Klipperommet', utkast: false, tekst: '{"n": 1}' });
+  assert.deepEqual(versjoner[0], { commit: '1'.repeat(40), tid: '2026-12-05T16:16:00Z', av: 'Bilge', sa: 'Publisert', hvor: 'Klipperommet', utkast: false, stoppet: false, tekst: '{"n": 1}' });
 });
 
 test("the draft's saves, read as its page, merged in by time; only those since a draft was last taken away", () => {
@@ -45,6 +46,39 @@ test('a list of MANY, with where the next starts and the page before the last; t
   assert.equal(full.forrige, `{"n": ${MANY}}`);
   const last = versions({ page: found.slice(0, 3), draft: [] });
   assert.deepEqual([last.versjoner.length, last.eldre, last.forrige], [3, null, null]);
+});
+
+// GitHub's own commit that set stopped saves aside (angre.ts): never listed itself, and the saves it names said to be stopped
+const undo = (n: number, time: string, of: number[], text: string | null = '{"n": 0}') =>
+  save(n, time, undoMessage('a'.repeat(40), of.map(c => ({ sha: String(c % 10).repeat(40), subject: 'Update it', name: 'Bilge' }))), text);
+test('a save the checks stopped is said to be, and the commit that set it aside is not listed', () => {
+  const { versjoner } = versions({ page: [save(4, '2026-12-05T13:00:00Z', ROOM('Lagret')), undo(3, '2026-12-05T12:05:00Z', [2]), save(2, '2026-12-05T12:00:00Z', ROOM('Lagret')), save(1, '2026-12-04T12:00:00Z', ROOM('Lagret'))], draft: [] });
+  assert.deepEqual(versjoner.map(v => [v.commit[0], v.stoppet]), [['4', false], ['2', true], ['1', false]]);
+});
+
+test("a stopped Publiser didn't take the draft away: its saves are still listed; a stopped draft is too", () => {
+  const PUB = ROOM('Publisert'), DRAFTED = 'Update src/data/utkast/kurs.json (via Klipperommet)\n\nLagret som utkast av Bilge i Klipperommet.';
+  const published = versions({
+    page: [undo(3, '2026-12-05T12:05:00Z', [2]), save(2, '2026-12-05T12:00:00Z', PUB), save(1, '2026-12-03T12:00:00Z', PUB)],
+    draft: [undo(3, '2026-12-05T12:05:00Z', [2], draft({ n: 4 })), save(2, '2026-12-05T12:00:00Z', PUB, null), save(4, '2026-12-04T12:00:00Z', DRAFTED, draft({ n: 4 })), save(1, '2026-12-03T12:00:00Z', PUB, null), save(5, '2026-12-02T12:00:00Z', DRAFTED, draft({ n: 5 }))],
+  }).versjoner;
+  assert.deepEqual(published.map(v => [v.commit[0], v.utkast, v.stoppet]), [['2', false, true], ['4', true, false], ['1', false, false]]);
+  const drafted = versions({ page: [save(1, '2026-12-03T12:00:00Z', PUB)],
+    draft: [undo(3, '2026-12-05T12:05:00Z', [2], null), save(2, '2026-12-05T12:00:00Z', DRAFTED, draft({ n: 2 }))] }).versjoner;
+  assert.deepEqual(drafted.map(v => [v.commit[0], v.utkast, v.stoppet]), [['2', true, true], ['1', false, false]]);
+});
+
+test('a list never ends between stopped saves and the commit that set them aside, so the next one knows them too', () => {
+  const at = (i: number) => new Date(Date.parse('2026-12-05T12:00:00Z') - i * 60_000).toISOString();
+  // Newest first, MANY + 1 of them: the last two, and one more on the next list, stopped and set aside by the one before them
+  const id = (i: number) => i.toString(16).padStart(40, '0'), made = (i: number, s: Saved) => ({ ...s, commit: id(i), cursor: `c${i}` });
+  const found = Array.from({ length: MANY + 1 }, (_, i) => made(i, save(i, at(i), ROOM('Lagret'))));
+  found[MANY - 2] = made(MANY - 2, { ...found[0], time: at(MANY - 2), text: '{"n": "as before"}', message: undoMessage('a'.repeat(40), [MANY - 1, MANY, MANY + 1].map(i => ({ sha: id(i), subject: 'Update it', name: 'Bilge' }))) });
+  const { versjoner, eldre, forrige } = versions({ page: found, draft: [] });
+  assert.deepEqual([versjoner.length, versjoner.some(v => v.stoppet), eldre, forrige], [MANY - 2, false, `c${MANY - 3}`, '{"n": "as before"}']);
+  // A whole list of them still moves on
+  found[0] = made(0, { ...found[0], message: undoMessage('a'.repeat(40), found.slice(1).map(s => ({ sha: s.commit, subject: 'Update it', name: 'Bilge' }))) });
+  assert.equal(versions({ page: found, draft: [] }).eldre, `c${MANY - 1}`);
 });
 
 // The form's names, as the room has them

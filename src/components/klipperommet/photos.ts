@@ -5,9 +5,10 @@
 // An upload is made anew here first: at most 2400 pixels on its longest side, as a JPG, and without what a phone keeps in a photo
 // besides the picture (where and when it was taken: the repository is public). It is saved on GitHub at once (src/pages/klipperommet/
 // last-opp.ts), and the site has it after the next update, a couple of minutes later: only then can a page show it. Until then it waits
-// at the top of the list, and the room says when it is ready.
+// at the top of the list, and the room says when it is ready, or that it was stopped, also if she had left meanwhile (draft.ts, uploads).
 import type { Field, Path } from '../../lib/regler';
 import { esc, at, place, get } from './panel';
+import { uploads, keepUpload, forgetUpload } from './draft';
 
 interface Photo { image: string; src: string; srcset: string }
 const LIST = '/klipperommet/bilder.json', LONGEST = 2400, EVERY = 10_000;
@@ -67,11 +68,14 @@ export function tapped(e: MouseEvent, flate: HTMLElement) {
 interface Ask { to: string; folder: string; current: string; chosen(image: string): void; opener: HTMLElement }
 const dialog = document.getElementById('bilder') as HTMLDialogElement, list = document.getElementById('bilder-liste')!;
 const file = document.getElementById('opp-fil') as HTMLInputElement, status = document.getElementById('opp-status')!;
-let asked: Ask | null = null, ready: (image: string) => void = () => {};
+let asked: Ask | null = null, ready: (image: string) => void = () => {}, stopped: () => void = () => {};
 
-// saving: whether this copy saves (the one on the Mac doesn't); done: told when an upload is in the site
-export function setup(saving: boolean, done: (image: string) => void) {
+// saving: whether this copy saves (the one on the Mac doesn't); done: told when an upload is in the site; not: when the checks stopped one
+export function setup(saving: boolean, done: (image: string) => void, not: () => void) {
   ready = done;
+  stopped = not;
+  // Uploads from before the room was opened, not known to be in the site: looked for once the list is in
+  loaded.then(() => { for (const u of uploads()) watch(u.image, u.commit, Date.parse(u.at), true); });
   file.disabled = !saving;
   document.getElementById('opp-hjelp')!.textContent = saving
     ? 'Fra telefonen eller maskinen. Bildet lagres med en gang, og kan brukes på siden om et par minutter, når nettsiden er oppdatert.'
@@ -133,6 +137,7 @@ file.addEventListener('change', async () => {
     return say(body.melding ?? 'Ikke lastet opp: fikk ikke kontakt. Er du logget ut? Last inn siden på nytt; utkastet ditt er husket i denne nettleseren.', 'bad');
   }
   waiting.set(body.image, URL.createObjectURL(made));
+  keepUpload({ image: body.image, commit: body.commit, at: new Date().toISOString() });
   say(`Lastet opp ✓ ${name(body.image)} er lagret, og kan brukes om et par minutter, når nettsiden er oppdatert. Du kan jobbe videre imens.`, 'ok');
   show();
   setTimeout(() => watch(body.image, body.commit, Date.now()), EVERY);
@@ -162,13 +167,16 @@ const base64 = (made: Blob) => new Promise<string>((done, failed) => {
 
 // Until the site has it: the list of photos asked for every EVERY ms, for up to a quarter of an hour, and the checks after the upload
 // (src/pages/klipperommet/sjekk.ts) for whether they stopped it. Asking the list itself also finds it when a newer save took over
-// the checks (sjekk.yml's queue) and put both live.
-async function watch(image: string, commit: string, since: number) {
-  const newer = await fetchList();
+// the checks (sjekk.yml's queue) and put both live. opening: one from before the room was opened, for which it being in the site is no
+// news; and one given up on is looked for again at the next opening, for up to a week.
+async function watch(image: string, commit: string, since: number, opening = false) {
+  const newer = await fetchList(), local = waiting.get(image);
   if (newer?.some(p => p.image === image)) {
     listed = newer;
-    URL.revokeObjectURL(waiting.get(image)!);
+    if (local) URL.revokeObjectURL(local);
     waiting.delete(image);
+    forgetUpload(image);
+    if (opening) return;
     say(`${name(image)} er klart ✓`, 'ok');
     show();
     return ready(image);
@@ -176,9 +184,13 @@ async function watch(image: string, commit: string, since: number) {
   const checks = await fetch(`/klipperommet/sjekk?lagring=${commit}`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (checks?.sjekk === 'stoppet') {
     waiting.delete(image);
+    forgetUpload(image);
     show();
-    return say(`Stoppet: ${name(image)} kom ikke ut på nettsiden. Se e-posten til post@filmlabung.no.`, 'bad');
+    say(`Bildet ${name(image)} er ikke publisert ennå.`, 'bad');
+    return stopped();
   }
-  if (Date.now() - since > 15 * 60_000) return say(`${name(image)} tar lenger tid enn vanlig. Last inn siden på nytt om litt; da står det i listen.`);
+  const age = Date.now() - since;
+  if (age > 7 * 24 * 60 * 60_000) forgetUpload(image);
+  if (age > 20 * 60_000) return opening ? undefined : say(`${name(image)} tar lenger tid enn vanlig. Last inn siden på nytt om litt; da står det i listen.`);
   setTimeout(() => watch(image, commit, since), EVERY);
 }

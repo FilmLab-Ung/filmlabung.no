@@ -153,6 +153,11 @@ const icons = {
       <button class="tbtn" value="">Begynn</button>
     </form>
   </dialog>
+  <dialog class="ikke-ute" id="ikke-ute" aria-labelledby="ikke-ute-tittel" aria-describedby="ikke-ute-om">
+    <h2 id="ikke-ute-tittel" tabindex="-1">Endringen er ikke publisert ennå.</h2>
+    <p id="ikke-ute-om">Du har ikke gjort noe galt. Ta kontakt med nettsideansvarlig, så ordner det seg.</p>
+    <form method="dialog"><button class="save">Lukk</button></form>
+  </dialog>
   <template id="veiledning"><Fragment set:html={guide} /></template>
   <script type="application/json" id="sidene" set:html={data}></script>
 </body>
@@ -330,6 +335,7 @@ const icons = {
   .stamp.publisert { border-color: var(--t-acc); background: var(--t-acc); color: #0B0B0B; }
   .stamp.utkast { border-style: dashed; }
   .stamp.kode { border-color: var(--t-edge); color: var(--t-mute); }
+  .stamp.stoppet { border-color: var(--t-bad); color: var(--t-bad); }
   .ver .hva { display: grid; gap: 2px; font-size: .9375rem; line-height: 1.4; }
   .hvem { color: var(--t-mute); font-size: .8125rem; }
   .vlog + .help { margin: 4px 0 0; }
@@ -494,6 +500,12 @@ const icons = {
   .brev p:last-child { margin: 18px 0 0; font-weight: 600; }
   .velkommen .valg { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 24px 0 0; }
   @media (max-width: 699px) { .velkommen { padding: 24px 20px 20px; } .velkommen h2 { font-size: 2rem; } }
+  /* The message when the checks have stopped a save (README, "When a save is stopped"; its words Christopher's): calm, in plain letters, as
+     it is nothing she did */
+  .ikke-ute { width: min(440px, 100% - 32px); padding: 26px 28px 24px; border-top: 4px solid var(--t-acc); }
+  .ikke-ute h2 { margin: 0 0 10px; font: 600 1.25rem/1.3 var(--t-font); }
+  .ikke-ute h2:focus { outline: none; }
+  .ikke-ute p { margin: 0 0 22px; font-size: 1.0625rem; line-height: 1.5; }
   /* The guide (module E7b) in the panel: a section's name in the site's tall letters, as the gallery's kinds; its points as a list */
   .veiledning > p:first-child { margin: 14px 0 0; color: var(--t-mute); }
   .veiledning h3 { position: relative; margin: 22px 0 8px; padding: 2px 0 2px 12px; font: 900 1.25rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }

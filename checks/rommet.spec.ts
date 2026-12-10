@@ -16,6 +16,8 @@
 //   form is said so.
 // - the earlier versions (module E11): every save listed under its day, with what changed; one looked at on the page without changing anything, and
 //   made her draft again with Angre to take it back; older ones fetched; the draft's saves among them while /kurs/ shows the page.
+// - a save the checks stop: the message, once, at once or the next time she opens the room; her work her draft again, and saved once more
+//   without a warning, whether GitHub has set the stopped one aside yet or not.
 // - photos (module E6): picked from the site's own, in small copies, and drawn; the focus point tapped on the photo, the numbers, the
 //   crops and the page following; an upload made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), waiting
 //   until the site has it, and said when it is ready or stopped. GitHub's side is played here too; the server's is in
@@ -64,7 +66,8 @@ const saved = (page: Page, text: string) => given(page, d => Object.assign(d.sid
 // A drawing asked for: a POST to /klipperommet/<page>/ (Lagre's address has no slash at the end)
 const drawing = (r: Request) => r.method() === 'POST' && r.url().startsWith(ROOM) && r.url().endsWith('/');
 // The drafts this browser keeps (draft.ts), by their keys: everything the room keeps but the mark that the welcome was seen (welcome.ts)
-const keptDrafts = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'klipperommet:velkommen'));
+// and her saves not known to be live yet
+const keptDrafts = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'klipperommet:velkommen' && !k.endsWith(':lagret')));
 
 test('a page loaded and handed back unchanged is its content file, byte for byte; a change changes only its own line', async ({ page }) => {
   const sent: Buffer[] = [];
@@ -642,6 +645,10 @@ test('Publiser sends the draft with the version it began from, once she has seen
   expect(saves[1].base).toBe(SAVED.version);
 });
 
+// A save the checks stopped: the status line, and the message over the room
+const STOPPED = 'Endringen i Kurset er ikke publisert ennå. Siden er som før, og arbeidet ditt er tatt vare på her.';
+const notOut = (page: Page) => page.locator('#ikke-ute');
+
 test('a page /kurs/ does not show is saved for later; a save the checks stop, or a newer one takes over, is said', async ({ page }) => {
   await page.clock.install();
   await given(page, d => { d.saving = true; });
@@ -655,7 +662,8 @@ test('a page /kurs/ does not show is saved for later; a save the checks stop, or
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
   await settled(page);
   await page.locator('#lagre').click();
-  await after(page, 'Stoppet: endringen i Kurset ble ikke lagt ut, og siden er som før. Se e-posten til post@filmlabung.no.');
+  await after(page, STOPPED);
+  await notOut(page).getByRole('button', { name: 'Lukk' }).click();
   for (const [said, words] of [['ferdig', 'Lagret ✓ Kurset er sjekket, og ligger på forhåndsvisningen: filmlabung.no/kurs/forhandsvisning/kurset/'],
     ['erstattet', 'En nyere lagring kom rett etter. Den sjekkes nå, med denne.']]) {
     await page.unrouteAll({ behavior: 'wait' });
@@ -720,6 +728,217 @@ test('saved elsewhere since: Lagre is refused, the warning comes with the page a
   await settled(page);
   expect(drafts.at(-1)).toBe(elsewhere);
   await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+});
+
+// When a save is stopped (README). The checks say so some minutes after it; GitHub then puts the page back to what it was (.github/
+// angre.ts), so the room may find it either way. `later` is the page with the headline she gives it here.
+const later = (title = 'Lær å lage film') => { const d = JSON.parse(KURS); d.sections[0].title = title; return `${JSON.stringify(d, null, 2)}\n`; };
+const headline = (page: Page) => field(page, ['sections', 0, 'title']);
+// Saved, and the room left before the checks are done
+async function savedAndLeft(page: Page, set: (d: Data) => void = () => {}, answer: { json: object } = { json: { ...SAVED, version: blob(later()) } }) {
+  await given(page, d => { d.saving = true; set(d); });
+  const saves = await saving(page, answer);
+  await checks(page, 'sjekkes');
+  await open(page);
+  await part(page, 1);
+  await headline(page).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(status(page)).toContainText('De automatiske sjekkene går nå');
+  expect(await keptDrafts(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'wait' });
+  return saves;
+}
+
+test('a save the checks stop: the message says it is not her doing, once; her work is her draft again, kept, and can be saved once more', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; d.sides[0].shown = true; });
+  const saves = await saving(page), drafts = posted(page);
+  await checks(page, 'sjekkes', 'stoppet');
+  await open(page);
+  await part(page, 1);
+  await headline(page).fill('Lær å lage film');
+  await settled(page);
+  const mine = drafts.at(-1);
+  await page.locator('#publiser').click();
+  await page.getByRole('button', { name: 'Godkjenn og publiser' }).click();
+  await after(page, STOPPED);
+  await expect(notOut(page)).toBeVisible();
+  await expect(notOut(page).locator('h2')).toHaveText('Endringen er ikke publisert ennå.');
+  await expect(notOut(page).locator('h2')).toBeFocused();
+  await expect(notOut(page).locator('p')).toHaveText('Du har ikke gjort noe galt. Ta kontakt med nettsideansvarlig, så ordner det seg.');
+  await notOut(page).getByRole('button', { name: 'Lukk' }).click();
+  await expect(notOut(page)).toBeHidden();
+  expect(drafts.at(-1), 'the page still shows her work').toBe(mine);
+  await expect(page.locator('#panel-title')).toContainText('1 ·');
+  expect(await keptDrafts(page)).toEqual(['klipperommet:kurset']);
+  for (const button of ['#lagre', '#publiser']) await expect(page.locator(button)).toHaveAttribute('aria-disabled', 'false');
+  // Told once: opened again, the page as it was before, she has her draft, and no message or warning
+  await page.reload();
+  await settled(page);
+  expect(drafts.at(-1)).toBe(mine);
+  await expect(page.locator('#melding')).toHaveText('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
+  await expect(page.locator('#varsel')).toBeHidden();
+  await expect(notOut(page)).toBeHidden();
+  // Saved again, it says every version it comes after: the page as it was, if the stopped save has been set aside, or that save
+  await page.locator('#publiser').click();
+  await page.getByRole('button', { name: 'Godkjenn og publiser' }).click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect(saves[1]).toEqual({ side: 'kurset', text: mine, base: SAVED.version, utkast: '', til: 'siden', eller: { side: [blob(KURS), SAVED.version], utkast: [''] } });
+});
+
+test('stopped after she had left: told the next time she opens the room, with her work back on the page, and Angre to take it off; told once', async ({ page }) => {
+  const drafts = posted(page);
+  await savedAndLeft(page);
+  // GitHub has set it aside: the page is as it was before it
+  await given(page, d => { d.saving = true; });
+  const saves = await saving(page), asked = await checks(page, 'stoppet');
+  await page.reload();
+  await expect(notOut(page)).toBeVisible();
+  await settled(page);
+  await expect(status(page)).toHaveText(STOPPED);
+  expect(drafts.at(-1), 'her work is on the page').toBe(later());
+  await expect(page.locator('#varsel'), 'nobody else has saved it').toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#angre').click();
+  await settled(page);
+  expect(drafts.at(-1), 'Angre: the page as it is saved').toBe(KURS);
+  await page.locator('#gjor-om').click();
+  await settled(page);
+  expect(drafts.at(-1)).toBe(later());
+  // Opened once more: her draft kept, no second message, and nothing left to ask about
+  await page.reload();
+  await settled(page);
+  expect(drafts.at(-1)).toBe(later());
+  await expect(notOut(page)).toBeHidden();
+  expect(asked.times).toBe(1);
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(1);
+  expect(saves[0]).toMatchObject({ text: later(), base: blob(KURS), eller: { side: [blob(KURS), blob(later())], utkast: [''] } });
+});
+
+test('back while the checks run, or just as they stop it: the save followed on; what she changes meanwhile is kept', async ({ page }) => {
+  await page.clock.install();
+  const drafts = posted(page);
+  await savedAndLeft(page);
+  // Main still holds the stopped save when she is back
+  const there = (d: Data) => { d.saving = true; Object.assign(d.sides[0], { text: later(), version: blob(later()) }); };
+  await given(page, there);
+  await checks(page, 'sjekkes', 'stoppet');
+  await page.reload();
+  await settled(page);
+  await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar et par minutter …');
+  await part(page, 1);
+  await headline(page).fill('Lær å lage film sammen');
+  await settled(page);
+  await after(page, STOPPED);
+  await expect(notOut(page)).toBeVisible();
+  expect(drafts.at(-1)).toBe(later('Lær å lage film sammen'));
+  await expect(headline(page)).toHaveValue('Lær å lage film sammen');
+  // Opened again once it is set aside: no warning, her draft as she left it
+  await page.unrouteAll({ behavior: 'wait' });
+  await given(page, d => { d.saving = true; });
+  await page.reload();
+  await settled(page);
+  expect(drafts.at(-1)).toBe(later('Lær å lage film sammen'));
+  await expect(page.locator('#varsel')).toBeHidden();
+  await expect(notOut(page)).toBeHidden();
+  // And put out after all, as it was, by whoever looks after the code: nothing left to keep
+  await page.evaluate(text => { const k = JSON.parse(localStorage.getItem('klipperommet:kurset')!); localStorage.setItem('klipperommet:kurset', JSON.stringify({ ...k, text })); }, later());
+  await page.unrouteAll({ behavior: 'wait' });
+  await given(page, there);
+  await page.reload();
+  await settled(page);
+  await expect(page.locator('#lagre')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#varsel')).toBeHidden();
+});
+
+test('a save that went well after she had left is not announced, and nothing of it is kept', async ({ page }) => {
+  await savedAndLeft(page);
+  await given(page, d => { d.saving = true; Object.assign(d.sides[0], { text: later(), version: blob(later()) }); });
+  const asked = await checks(page, 'ferdig');
+  await page.reload();
+  await settled(page);
+  await expect.poll(() => asked.times).toBe(1);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage))).toEqual(['klipperommet:velkommen']);
+  await expect(status(page)).toHaveText('');
+  await expect(notOut(page)).toBeHidden();
+});
+
+test('stopped after she had left, and somebody else has saved the page since: her work is back, with the warning, and she chooses', async ({ page }) => {
+  const elsewhere = KURS.replace('"name": "Vinterkurs 2027"', '"name": "Sommerkurs 2027"'), drafts = posted(page);
+  await savedAndLeft(page);
+  await given(page, d => { d.saving = true; Object.assign(d.sides[0], { text: elsewhere, version: blob(elsewhere) }); });
+  const saves = await saving(page);
+  await checks(page, 'stoppet');
+  await page.reload();
+  await expect(notOut(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await settled(page);
+  expect(drafts.at(-1)).toBe(later());
+  await expect(page.locator('#varsel')).toBeVisible();
+  await page.locator('#varsel button', { hasText: 'Behold utkastet' }).click();
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(1);
+  expect(saves[0], 'she has seen it now: held to that version only').toEqual({ side: 'kurset', text: later(), base: blob(elsewhere), utkast: '', til: 'siden' });
+});
+
+test('two saves close together, the second stopped: the first steps aside and is followed on, and she is told', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; });
+  await saving(page);
+  await checks(page, 'erstattet', 'erstattet', 'stoppet');
+  await open(page);
+  await part(page, 1);
+  await headline(page).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await after(page, 'En nyere lagring kom rett etter. Den sjekkes nå, med denne.');
+  await after(page, STOPPED);
+  await expect(notOut(page)).toBeVisible();
+});
+
+test('a draft on GitHub the checks stop, and a Publiser that took it away: the draft there before is what is saved again', async ({ page }) => {
+  await page.clock.install();
+  const draft = onGitHub();
+  await given(page, d => { d.saving = true; Object.assign(d.sides[0], { shown: true, utkast: draft }); });
+  const saves = await saving(page, { json: { ...DRAFTED, version: 'a'.repeat(40) } });
+  await checks(page, 'stoppet');
+  await open(page);
+  await part(page, 1);
+  await headline(page).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(page.locator('#utkast')).toHaveText('Utkastet er lagret, ikke publisert');
+  await after(page, STOPPED);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#utkast'), 'her change is only here again').toHaveText('Utkastet huskes på denne maskinen');
+  await page.locator('#publiser').click();
+  await page.getByRole('button', { name: 'Godkjenn og publiser' }).click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect(saves[1]).toMatchObject({ til: 'siden', base: blob(KURS), eller: { side: [blob(KURS)], utkast: [draft.version, 'a'.repeat(40)] } });
+});
+
+test('the message comes while she types on the page: her words are kept', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; });
+  await saving(page);
+  await checks(page, 'stoppet');
+  await open(page);
+  await part(page, 1);
+  await headline(page).fill('Lær å lage film');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(status(page)).toContainText('er lagret');
+  const h2 = page.frameLocator('#siden').locator('.course > .s').first().locator('h2 [data-felt], h2').first();
+  await h2.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' sammen');
+  await after(page, STOPPED);
+  await expect(notOut(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await settled(page);
+  expect(JSON.parse(await page.evaluate(() => JSON.parse(localStorage.getItem('klipperommet:kurset')!).text)).sections[0].title).toContain('sammen');
 });
 
 // Module E10, a draft of its own. GitHub's side is played as above: a draft saved is answered with its file's version, and who and when.
@@ -943,6 +1162,29 @@ test.describe(() => {
     await page.locator('#versjoner').click();
     await expect.poll(() => asked.length).toBe(3);
     expect(errors).toEqual([]);
+  });
+
+  test('Tidligere versjoner: a save the checks stopped is marked, is not the one that counts, and can be gone back to', async ({ page }) => {
+    const stopped = was('Stoppet overskrift'), older = was('Gammel overskrift');
+    await versioned(page, { versjoner: [version(1, '2026-12-05T17:16:00Z', KURS), version(2, '2026-12-05T17:00:00Z', stopped, { stoppet: true }), version(3, '2026-12-04T10:37:00Z', older)], forrige: null, eldre: null });
+    const sent = posted(page);
+    await open(page);
+    await page.locator('#versjoner').click();
+    await expect.poll(() => rows(page)).toEqual([
+      '18.16 | Lagret Lagret nå | Endret 1 · Tekst. | Bilge · Klipperommet',
+      '18.00 | Ikke publisert | Endret 1 · Tekst. | Bilge · Klipperommet',
+      '11.37 | Lagret | Første versjon. | Bilge · Klipperommet',
+    ]);
+    await page.locator('#panel .ver').nth(1).click();
+    await settled(page);
+    await press(page, '#panel [data-tilbake]');
+    await settled(page);
+    expect(JSON.parse(sent.at(-1)!).sections[0].title).toBe('Stoppet overskrift');
+    // The newest of all stopped: the one before it is what is saved now
+    await page.unrouteAll({ behavior: 'wait' });
+    await versioned(page, { versjoner: [version(2, '2026-12-05T17:00:00Z', stopped, { stoppet: true }), version(3, '2026-12-04T10:37:00Z', older)], forrige: null, eldre: null });
+    await page.locator('#versjoner').click();
+    await expect.poll(async () => (await rows(page)).map(row => row.split(' | ')[1])).toEqual(['Ikke publisert', 'Lagret Lagret nå']);
   });
 
   test('Tidligere versjoner while /kurs/ shows the page: its draft\'s saves among them; going back to the page as published, Lagre keeps that as the draft', async ({ page }) => {
@@ -1339,7 +1581,10 @@ test('an upload the checks stop, one the server refuses, and a file that is no p
   await page.locator('#opp-fil').setInputFiles({ name: 'premiere.jpg', mimeType: 'image/jpeg', buffer: await fromPhone() });
   await expect(page.locator('#opp-status')).toContainText('Lastet opp ✓');
   await page.clock.fastForward(10_000);
-  await expect(page.locator('#opp-status')).toHaveText('Stoppet: premiere-pa-kulturkammeret.jpg kom ikke ut på nettsiden. Se e-posten til post@filmlabung.no.');
+  await expect(page.locator('#opp-status')).toHaveText('Bildet premiere-pa-kulturkammeret.jpg er ikke publisert ennå.');
+  await expect(notOut(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page), 'the message only: the list is still open').toBeVisible();
   await expect(dialog(page).locator(`[data-bilde="${NEW}"]`)).toHaveCount(0);
   await page.locator('#opp-fil').setInputFiles({ name: 'notat.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('ikke et bilde') });
   await expect(page.locator('#opp-status')).toHaveText('Bildet kunne ikke leses. Velg et bilde i JPG, PNG eller WebP.');
@@ -1348,8 +1593,23 @@ test('an upload the checks stop, one the server refuses, and a file that is no p
   await page.locator('#opp-fil').setInputFiles({ name: 'premiere.jpg', mimeType: 'image/jpeg', buffer: await fromPhone() });
   await expect(page.locator('#opp-status')).toHaveText('Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.');
 
+  // Stopped after she had left: told at the next opening, once
+  await page.unrouteAll({ behavior: 'wait' });
+  await given(page, d => { d.saving = true; });
+  await site(page);
+  const asked = await checks(page, 'stoppet');
+  await page.evaluate(image => localStorage.setItem('klipperommet:bilder:lagret', JSON.stringify([{ image, commit: 'd'.repeat(40), at: new Date().toISOString() }])), NEW);
+  for (const told of [true, false]) {
+    await page.reload();
+    await settled(page);
+    await expect(notOut(page)).toBeVisible({ visible: told });
+  }
+  expect(asked.times).toBe(1);
+  await page.evaluate(() => localStorage.clear());
+
   const mac = await page.context().newPage();
   await open(mac);
+  await mac.keyboard.press('Escape');   // the welcome, as nothing is kept in this browser now
   await mac.locator('#hele').click();
   await pickFor(mac, 'top.image');
   await expect(mac.locator('#opp-fil')).toBeDisabled();

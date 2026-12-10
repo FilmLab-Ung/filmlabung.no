@@ -3,16 +3,18 @@
 // version (git's history is never rewritten). The server's side: a page's saves as GitHub hands them (github.ts, history()), made into
 // the room's list (versions(), for src/pages/klipperommet/versjoner.ts). The room's side: what changed in a version, in her words
 // (changes(), for src/components/klipperommet/versions.ts). Tested in versjoner.test.ts. Read by the room's script too, so it imports
-// no code: lagring.ts would bring the site's content files with it (kurs.ts), which must never reach a browser.
+// no code but the few lines of angre.ts: lagring.ts would bring the site's content files with it (kurs.ts), which must never reach a
+// browser.
+import { setAside } from './angre.ts';
 import type { Saved } from './github.ts';
 import type { Draft } from './lagring.ts';
 
 export const MANY = 20;   // versions in one list; "Vis eldre versjoner" fetches the next
 // A version as the room lists it: its commit; when (tid) and by whom (av) it was saved; what was done (sa: "Lagret", "Lagret som
 // utkast", "Publisert", or "Endret" in the code) and where (hvor: "Klipperommet", "skjemaet", or '' for the code); whether it is a
-// save of the page's draft of its own (utkast); and the page as it was then, laid out as its content file (tekst; null: it can't be
-// read, and can't be looked at)
-export interface Version { commit: string; tid: string; av: string; sa: string; hvor: string; utkast: boolean; tekst: string | null }
+// save of the page's draft of its own (utkast); whether the checks stopped it and it was set aside (stoppet; README, "When a save is
+// stopped"); and the page as it was then, laid out as its content file (tekst; null: it can't be read, and can't be looked at)
+export interface Version { commit: string; tid: string; av: string; sa: string; hvor: string; utkast: boolean; stoppet: boolean; tekst: string | null }
 // The room's list: the versions, newest first; the page as the version before the last of them held it (forrige; null: the last is
 // the first), for what changed in that one; and where the next list starts (eldre; null: there is none older)
 export interface Versions { versjoner: Version[]; forrige: string | null; eldre: string | null }
@@ -24,7 +26,6 @@ function how(message: string) {
   if (room) return { sa: room[1], hvor: 'Klipperommet' };
   return /\(via Pages CMS\)$/.test(message.split('\n')[0]) ? { sa: 'Lagret', hvor: 'skjemaet' } : { sa: 'Endret', hvor: '' };
 }
-const version = (s: Saved, utkast: boolean, tekst = s.text): Version => ({ commit: s.commit, tid: s.time, av: s.name, ...how(s.message), utkast, tekst });
 // A draft's file read as its page, laid out as a content file, as the room starts from it (lagring.ts, opened); null if it can't be
 function page(text: string) {
   try { return `${JSON.stringify((JSON.parse(text) as Draft).page, null, 2)}\n`; } catch { return null; }
@@ -33,16 +34,26 @@ function page(text: string) {
 // found: the page's saves, at most MANY + 1 (the one more, for what changed in the last), and its draft's, newest first. The draft's
 // count only back to the save that took a draft away (published, or given up): those before belong to a draft that is gone, and
 // what it put on the page is among the page's own saves. Merged in by time, each list in its own order.
+// A save the checks stopped was set aside by a commit of GitHub's own, above it in the list (angre.ts): that commit isn't listed, as
+// it changed nothing anyone did, and the saves it names are said to be stopped. A list never ends between the two, or the next one
+// couldn't tell; and a stopped save that took the draft away didn't.
 export function versions(found: { page: (Saved & { cursor: string })[]; draft: Saved[] }): Versions {
-  const pages = found.page.slice(0, MANY).map(s => version(s, false)), drafts: Version[] = [];
+  const stopped = new Set([...found.page, ...found.draft].flatMap(s => setAside(s.message))), undoing = (s: Saved) => setAside(s.message).length > 0;
+  const version = (s: Saved, utkast: boolean, tekst = s.text): Version =>
+    ({ commit: s.commit, tid: s.time, av: s.name, ...how(s.message), utkast, stoppet: stopped.has(s.commit), tekst });
+  const more = found.page.length > MANY;
+  let end = Math.min(MANY, found.page.length);
+  if (more) while (end && stopped.has(found.page[end].commit)) end--;
+  end ||= MANY;   // a whole list of stopped saves: ended anywhere, or it would never move on
+  const pages = found.page.slice(0, end).filter(s => !undoing(s)).map(s => version(s, false)), drafts: Version[] = [];
   for (const s of found.draft) {
+    if (undoing(s) || s.text === null && stopped.has(s.commit)) continue;
     if (s.text === null) break;
     drafts.push(version(s, true, page(s.text)));
   }
   const versjoner: Version[] = [];
   while (pages.length || drafts.length) versjoner.push((!drafts.length || pages.length && pages[0].tid >= drafts[0].tid ? pages : drafts).shift()!);
-  const more = found.page.length > MANY;
-  return { versjoner, forrige: more ? found.page[MANY].text : null, eldre: more ? found.page[MANY - 1].cursor : null };
+  return { versjoner, forrige: more ? found.page[end].text : null, eldre: more ? found.page[end - 1].cursor : null };
 }
 
 // What changed in a version from the one before it, in her words: "Endret Hele siden («Toppen av siden») og 2 · Fakta. La til 5 ·

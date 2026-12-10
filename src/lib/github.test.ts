@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import { createHash } from 'node:crypto';
 import { read, commit, versionOf, names, upload, checked, history, type App, type Fetch } from './github.ts';
+import { undoMessage } from './angre.ts';
 
 // The private key in the file GitHub gives (RSA's own format, PKCS #1), as it is pasted into Cloudflare
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
@@ -184,6 +185,7 @@ test('uploads a photo on main as one commit, named for the notice, signed with h
   await assert.rejects(upload(down.app, { file: 'src/assets/kursside/premiere.jpg', content, name: 'Bilge' }, down.fetcher, NOW), /could not be uploaded \(500\)/);
 });
 
+const GRAPHQL = 'POST https://api.github.com/graphql';
 test('what the checks said about a save', async () => {
   const states: [object | undefined, string][] = [
     [undefined, 'venter'], [{ status: 'queued' }, 'sjekkes'], [{ status: 'in_progress' }, 'sjekkes'],
@@ -196,8 +198,40 @@ test('what the checks said about a save', async () => {
   }
 });
 
+// Stopped, or stepped aside for a newer save: what came after it on main tells. main: the commits, newest first, each with how its run
+// went (none: an undoing, or not started yet); the save asked about is 'd'
+test('a save that was stopped, or stepped aside: what became of it, by what came after', async () => {
+  const D = 'd'.repeat(40), ran = { ferdig: ['completed', 'success'], stoppet: ['completed', 'failure'], erstattet: ['completed', 'cancelled'], sjekkes: ['in_progress', null] } as const;
+  const undo = (...of: string[]) => undoMessage('a'.repeat(40), of.map(c => ({ sha: c.repeat(40), subject: 'Update it', name: 'Bilge' })));
+  type On = [string, keyof typeof ran | undefined, string?][];
+  const became = async (...main: On) => {
+    const { app, fetcher, asked } = github({
+      [GRAPHQL]: () => Response.json({ data: { repository: { object: { history: { nodes: main.map(([c, , message = 'Update it (via Klipperommet)']) => ({ oid: c.repeat(40), message })) } } } } }),
+      ...Object.fromEntries(main.map(([c, how]) => [`GET ${REPO}/commits/${c.repeat(40)}/check-runs?check_name=sjekk`,
+        () => Response.json({ check_runs: how ? [{ status: ran[how][0], conclusion: ran[how][1] }] : [] })])) });
+    return { said: await checked(app, D, fetcher, NOW), asked: asked.length };
+  };
+  const said = async (...main: On) => (await became(...main)).said;
+  assert.equal(await said(['d', 'stoppet'], ['a', 'ferdig']), 'stoppet', 'the newest: stopped');
+  assert.equal(await said(['u', undefined, undo('d')], ['d', 'stoppet']), 'stoppet', 'set aside');
+  assert.equal(await said(['e', 'ferdig'], ['u', undefined, undo('d')], ['d', 'stoppet']), 'stoppet', 'set aside: a later save that went live went without it');
+  assert.equal(await said(['e', 'sjekkes'], ['d', 'erstattet']), 'erstattet', 'stepped aside: the newer one is being checked');
+  assert.equal(await said(['e', undefined], ['d', 'erstattet']), 'erstattet', 'or waits to be');
+  assert.equal(await said(['e', 'ferdig'], ['d', 'erstattet']), 'ferdig', 'live, with the newer one');
+  assert.equal(await said(['e', 'stoppet'], ['d', 'erstattet']), 'stoppet', 'stopped, with the newer one: both are told, before it is set aside');
+  assert.equal(await said(['u', undefined, undo('e', 'd')], ['e', 'stoppet'], ['d', 'erstattet']), 'stoppet', 'and after');
+  assert.equal(await said(['f', 'sjekkes'], ['e', 'ferdig'], ['d', 'stoppet']), 'ferdig', 'the upload failed, and a later save took it along');
+  assert.equal(await said(['e', 'sjekkes'], ['d', 'stoppet']), 'stoppet');
+  assert.equal((await became(['d', 'ferdig'])).asked, 3, 'live: nothing more is asked');
+  // GitHub doesn't say what came after, or it is too long ago (not among the last hundred): its own run is the answer
+  for (const answer of [{ errors: [{ type: 'FORBIDDEN' }] }, { data: { repository: { object: { history: { nodes: [{ oid: 'e'.repeat(40), message: 'Update it' }] } } } } }]) {
+    const lost = github({ [GRAPHQL]: () => Response.json(answer),
+      [`GET ${REPO}/commits/${D}/check-runs?check_name=sjekk`]: () => Response.json({ check_runs: [{ status: 'completed', conclusion: 'failure' }] }) });
+    assert.equal(await checked(lost.app, D, lost.fetcher, NOW), 'stoppet');
+  }
+});
+
 // A page's saves (module E11), from GitHub's GraphQL API: one question for the page's and its draft's, each save with its file
-const GRAPHQL = 'POST https://api.github.com/graphql';
 const node = (oid: string, time: string, message: string, file: object | null) => ({ oid: oid.repeat(40), committedDate: time, message, author: { name: 'Bilge' }, file });
 test("a page's saves, newest first, each with the file as it was saved there, and its draft's, in one question", async () => {
   const page = '{\n  "name": "Sommerkurs – æøå 🎬"\n}\n';

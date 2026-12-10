@@ -5,7 +5,9 @@
 // through all of it. The page follows as she works: after a short pause the server draws the whole draft (draw.ts), and only what
 // changed is swapped into the page (swap.ts).
 // The draft is kept in this browser (draft.ts) until Lagre saves it on GitHub (module E5): the server checks it again before it saves,
-// GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live.
+// GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live. A save the
+// checks stop is not her job to mend: the page stays as it was, her work is her draft again, and a message says so, at once or the
+// next time she opens the room (stopped).
 // Module E10: while /kurs/ shows the page, Lagre saves her work in the page's draft of its own on GitHub, which follows her to any
 // machine and only its hidden page shows; Publiser puts it live.
 // Photos are picked from the site's own, or uploaded, and a photo's focus point set by tapping it (module E6, photos.ts).
@@ -20,7 +22,7 @@ import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
 import { group, say, summary, fresh, at, place, get, set, esc } from './panel';
 import { list, gallery, templates, trying, dragging, kindOf, examples, type Template } from './parts';
-import { kept, keep, savedSince, keeps } from './draft';
+import { kept, keep, savedSince, keeps, knowing, sent, keepSent } from './draft';
 import { history } from './history';
 import { fetchVersions, listed, versionList, versionView, type Listed } from './versions';
 import { loaded, setup, pick, points, tapped, small } from './photos';
@@ -47,22 +49,29 @@ interface Step { state: State; what: string; undo?: View; redo?: View; field?: s
 
 // Where her work starts when this browser keeps nothing: the page's draft on GitHub if it has one, otherwise the page as saved; with the
 // version of the content file it began from (base) and of the draft (utkast; '' : none)
-const from = (s: Side) => s.utkast ? { text: s.utkast.text, base: s.utkast.base, utkast: s.utkast.version } : { text: s.text, base: s.version, utkast: '' };
+const from = (s: Pick<Side, 'text' | 'version' | 'utkast'>) => s.utkast ? { text: s.utkast.text, base: s.utkast.base, utkast: s.utkast.version } : { text: s.text, base: s.version, utkast: '' };
+// The page and its draft on GitHub, as the room has them
+type Saved = Pick<Side, 'text' | 'version' | 'utkast'>;
 const pages = data.sides.map(s => {
-  // The draft this browser kept, if any (one that can't be read as a page is let go); else where her work starts
-  const start = from(s);
+  // The draft this browser kept, if any (one that can't be read as a page is let go, and one that is what is saved now: a save that was
+  // stopped, put out since by whoever looks after the code); else where her work starts
+  const start = from(s), last = sent<Saved & { base: string; drafted: string }>(s.side);
   let draft = JSON.parse(start.text), k = kept(s.side);
   try {
     const d = k && JSON.parse(k.text);
-    if (d && typeof d === 'object' && !Array.isArray(d)) draft = d; else k = null;
+    if (d && typeof d === 'object' && !Array.isArray(d) && JSON.stringify(d) !== JSON.stringify(draft)) draft = d; else k = null;
   } catch { k = null; }
   // restored: her draft from before is what the page shows; fetched: the page's draft on GitHub is; warn: hers began before the page
   // or its draft was saved elsewhere, or the draft on GitHub began before the page was saved in the form. saved: her work as it is
   // saved (the starting point: Lagre has nothing new while the draft is this), and its text. base and drafted: the versions of the
-  // content file and the draft file a save replaces, which GitHub holds it to. versions: its earlier versions as last fetched, or what
-  // was said instead (module E11).
+  // content file and the draft file a save replaces, which GitHub holds it to; known: the other versions of the two her draft comes
+  // after, any of which a save may replace as well, while a save of hers isn't known to be live (lagring.ts, lagre). last: that save;
+  // without: the page opened without it, and with no draft in this browser: if it was stopped, it is put back as her draft; following:
+  // the next look at what has become of it. versions: its earlier versions as last fetched, or what was said instead (module E11).
   return { ...s, draft, saved: JSON.stringify(JSON.parse(start.text)), savedText: start.text, base: k?.base ?? start.base,
-    drafted: k ? k.utkast ?? '' : start.utkast, restored: !!k, fetched: !k && !!s.utkast,
+    drafted: k ? k.utkast ?? '' : start.utkast, known: knowing(last?.eller, k?.eller?.side ?? [], k?.eller?.utkast ?? []),
+    last, without: !k && !!last && last.version !== (last.to === 'siden' ? s.version : s.utkast?.version),
+    following: undefined as ReturnType<typeof setTimeout> | undefined, restored: !!k, fetched: !k && !!s.utkast,
     warn: (!!k && savedSince(k, start)) || (!!s.utkast && s.utkast.base !== s.version), steps: history<State, Step>(),
     versions: null as Listed | { melding: string } | null };
 });
@@ -75,6 +84,7 @@ const panel = $('#panel'), whole = $('#hele'), all = $('#delene'), status = $('#
 const undoButton = $('#angre'), redoButton = $('#gjor-om'), warning = $('#varsel');
 const saveButton = $('#lagre'), publishButton = $('#publiser'), goesTo = $('#hvor'), keptLine = $('#utkast'), saveStatus = $('#lagring');
 const marksButton = $('#merkene'), versionsButton = $('#versjoner'), helpButton = $('#hjelp'), ov = $<HTMLDialogElement>('#ov');
+const notOut = $<HTMLDialogElement>('#ikke-ute');
 let frame = $<HTMLIFrameElement>('#siden');
 const frameDoc = () => frame.contentDocument!;
 
@@ -82,7 +92,8 @@ const frameDoc = () => frame.contentDocument!;
 // tool lays out its files (two spaces, a line at the end), so only what she changed differs from the file. Also what is drawn.
 const text = (p = page) => JSON.stringify(p.draft) === p.saved ? p.savedText : `${JSON.stringify(p.draft, null, 2)}\n`;
 // Kept in the browser while it differs from her work as saved
-const remember = (p = page) => keep(p.side, JSON.stringify(p.draft) === p.saved ? null : { base: p.base, utkast: p.drafted, text: text(p) });
+const remember = (p = page) => keep(p.side, JSON.stringify(p.draft) === p.saved ? null : { base: p.base, utkast: p.drafted,
+  ...(p.known.side.length || p.known.utkast.length ? { eller: p.known } : {}), text: text(p) });
 
 // The page in the frame: live while it is a course page (a mistake in the draft can draw a page that lists what is missing
 // instead); shown, the form's number of each part on it, in order; tried, the template she is trying, or looking, the earlier
@@ -787,7 +798,7 @@ function refresh() {
 }
 // The photos' small copies are fetched as the room opens, and a panel open by then is made again with them. An upload is ready once
 // the site has it, after its update: no field can hold it before, so the panel stays as it is.
-setup(data.saving, image => toast(`Bildet ${image.split('/').at(-1)} er klart. Velg det med «Velg et bilde».`));
+setup(data.saving, image => toast(`Bildet ${image.split('/').at(-1)} er klart. Velg det med «Velg et bilde».`), notPublished);
 loaded.then(() => { if (open !== null && panel.querySelector('[data-velg]')) refresh(); });
 
 // The form's field at a place in the draft: by name in a group, by kind in "Delene på siden", an item in any other list
@@ -939,6 +950,7 @@ warning.addEventListener('click', e => {
   warn();
   page.base = page.version;
   page.drafted = page.utkast?.version ?? '';
+  page.known = knowing(undefined, [], []);
   if (button.dataset.nytt === undefined) {
     remember();
     return all.focus();
@@ -960,7 +972,7 @@ warning.addEventListener('click', e => {
 // Lagre saves the draft, and Publiser the page, which puts it live: the overview comes first, with the choice (approved), and the draft
 // on GitHub goes with it.
 type To = 'siden' | 'utkast';
-let saving = false, following: ReturnType<typeof setTimeout> | undefined;
+let saving = false;
 const report = (words: string, how: '' | 'ok' | 'bad' = '') => { saveStatus.textContent = words; saveStatus.className = `lagring ${how}`; };
 async function save(to: To, approved = false) {
   if (saving) return;
@@ -972,32 +984,33 @@ async function save(to: To, approved = false) {
     return report(`Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først. ${said.join(' ')}${broken.length > 3 ? ' …' : ''}`, 'bad');
   }
   if (to === 'siden' && p.shown && !approved) return overview(true);
-  const sent = text(p), draft = JSON.stringify(p.draft);
+  const words = text(p), draft = JSON.stringify(p.draft), known = p.known.side.length || p.known.utkast.length ? { eller: p.known } : {};
   saving = true;
   buttons();
-  clearTimeout(following);
+  clearTimeout(p.following);
   report('Lagrer …');
   // Not followed anywhere: logged out, Access would send it to its login page, and that is no save
   const answer = await fetch('/klipperommet/lagre', { method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
-    body: JSON.stringify({ side: p.side, text: sent, base: p.base, utkast: p.drafted, til: to }) }).catch(() => null);
+    body: JSON.stringify({ side: p.side, text: words, base: p.base, utkast: p.drafted, til: to, ...known }) }).catch(() => null);
   const body = await answer?.json().catch(() => null) ?? {};
   saving = false;
   if (answer?.ok && typeof body.version === 'string' && typeof body.commit === 'string') {
+    const before = p.last?.before ?? { text: p.text, version: p.version, utkast: p.utkast, base: p.base, drafted: p.drafted };
+    p.known = knowing(p.known, [p.base, ...(to === 'siden' ? [body.version] : [])], [p.drafted, to === 'utkast' ? body.version : '']);
     if (to === 'utkast') {
-      Object.assign(p, { utkast: { text: sent, version: body.version, base: p.base, by: body.by ?? '', saved: body.saved ?? '' }, drafted: body.version });
-      report('Utkastet er lagret, og vises ikke for alle før du trykker Publiser. De automatiske sjekkene går nå; det tar et par minutter …');
-    } else {
-      Object.assign(p, { text: sent, version: body.version, base: body.version, utkast: null, drafted: '' });
-      report(`${p.name} er lagret. De automatiske sjekkene går nå; det tar et par minutter …`);
-    }
-    Object.assign(p, { saved: draft, savedText: sent });
+      const base = body.base ?? p.base;
+      Object.assign(p, { base, utkast: { text: words, version: body.version, base, by: body.by ?? '', saved: body.saved ?? '' }, drafted: body.version });
+    } else Object.assign(p, { text: words, version: body.version, base: body.version, utkast: null, drafted: '' });
+    report(checking(p, to));
+    Object.assign(p, { saved: draft, savedText: words, without: false });
+    p.last = { commit: body.commit, at: new Date().toISOString(), to, version: body.version, text: words, before, eller: p.known };
+    keepSent(p.side, p.last);
     remember(p);   // forgotten, unless she changed more while it was saved
     if (p === page && open === 'versjoner' && !looking) fetchList(p);   // the list open: with this save in it
-    following = setTimeout(() => follow(p, to, body.commit, Date.now()), FOLLOW);
+    p.following = setTimeout(() => follow(p), FOLLOW);
   } else if (answer?.status === 409 && typeof body.text === 'string') {
-    Object.assign(p, { text: body.text, version: body.version, utkast: body.utkast ?? null, warn: true });
-    const now = from(p).text;   // her work as saved from now on: the page, or its draft
-    Object.assign(p, { saved: JSON.stringify(JSON.parse(now)), savedText: now });
+    savedAs(p, { text: body.text, version: body.version, utkast: body.utkast ?? null });
+    p.warn = true;
     if (p === page) warn();
     report(`${body.melding} Velg i den gule boksen.`, 'bad');
   } else {
@@ -1015,19 +1028,69 @@ function named(path: Path) {
   return `${n ? `${n} · ${kind(n)}` : 'Hele siden'}${label ? `: «${label}»` : ''}`;
 }
 
-// The checks after a save, asked every FOLLOW ms (src/pages/klipperommet/sjekk.ts), for up to a quarter of an hour
-const FOLLOW = 10_000;
-async function follow(p: typeof page, to: To, commit: string, since: number) {
-  const state = await fetch(`/klipperommet/sjekk?lagring=${commit}`).then(r => r.ok ? r.json() : null).catch(() => null);
-  const said: Record<string, () => void> = {
-    ferdig: () => report(to === 'utkast' ? `Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no/kurs/forhandsvisning/utkast-${p.side}/`
-      : p.shown ? `Publisert ✓ ${p.name} er ute på filmlabung.no/kurs/.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok'),
-    stoppet: () => report(`Stoppet: endringen i ${p.name} ble ikke lagt ut, og siden er som før. Se e-posten til post@filmlabung.no.`, 'bad'),
-    erstattet: () => report(`En nyere lagring kom rett etter. Den sjekkes nå, med denne.`),
-  };
-  if (said[state?.sjekk]) return said[state.sjekk]();
-  if (Date.now() - since > 15 * 60_000) return report('Sjekkene tar lenger tid enn vanlig. Kommer det ingen e-post til post@filmlabung.no, er endringen ute.');
-  following = setTimeout(() => follow(p, to, commit, since), FOLLOW);
+// What is saved on GitHub, as the room has it from now on: her work as saved is the page, or its draft
+function savedAs(p: typeof page, { text, version, utkast }: Saved) {
+  Object.assign(p, { text, version, utkast });
+  const now = from(p).text;
+  Object.assign(p, { saved: JSON.stringify(JSON.parse(now)), savedText: now });
+}
+
+// What becomes of her last save of a page (p.last), asked every FOLLOW ms (src/pages/klipperommet/sjekk.ts) for up to GIVE_UP; and
+// once more each time the room is opened, until it is known (opening: nothing is said then of a save that went well), for up to a week
+const FOLLOW = 10_000, GIVE_UP = 20 * 60_000, WEEK = 7 * 24 * 60 * 60_000;
+const checking = (p: typeof page, to: To) => `${to === 'utkast' ? 'Utkastet er lagret, og vises ikke for alle før du trykker Publiser' : `${p.name} er lagret`}. De automatiske sjekkene går nå; det tar et par minutter …`;
+async function follow(p: typeof page, opening = false) {
+  const s = p.last!, age = Date.now() - Date.parse(s.at);
+  const state = await fetch(`/klipperommet/sjekk?lagring=${s.commit}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (p.last !== s) return;   // saved again meanwhile: that save is followed, and takes this one with it
+  if (state?.sjekk === 'ferdig') {
+    settled(p);
+    p.known = knowing(undefined, [], []);
+    remember(p);
+    if (!opening) report(s.to === 'utkast' ? `Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no/kurs/forhandsvisning/utkast-${p.side}/`
+      : p.shown ? `Publisert ✓ ${p.name} er ute på filmlabung.no/kurs/.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok');
+    return;
+  }
+  if (state?.sjekk === 'stoppet') return stopped(p);
+  if (age > WEEK) return settled(p);
+  if (age > GIVE_UP) return opening ? undefined : report(`Sjekkene tar lenger tid enn vanlig.${keeps ? ' Du kan lukke siden: går noe galt, får du vite det neste gang du åpner Klipperommet.' : ''}`);
+  if (state?.sjekk === 'erstattet') report('En nyere lagring kom rett etter. Den sjekkes nå, med denne.');
+  else if (opening && state) report(checking(p, s.to));
+  p.following = setTimeout(() => follow(p), FOLLOW);
+}
+function settled(p: typeof page) {
+  p.last = null;
+  keepSent(p.side, null);
+}
+// The checks stopped it (README, "When a save is stopped"): the page is as it was, GitHub sets the save aside, and her work is her draft
+// again, kept in this browser, for Lagre to save once more when it's sorted. Not hers to mend, so the message says only that.
+function stopped(p: typeof page) {
+  const s = p.last!;
+  settled(p);
+  // As saved, what there was before; unless the room was opened since, and has what GitHub has now
+  if (s.version === (s.to === 'siden' ? p.version : p.utkast?.version)) savedAs(p, s.before);
+  if (p.without) {
+    // Her work from the save; Angre brings back what the room opened with
+    if (p === page && (tried || looking)) untry();
+    p.steps.did({ state: { draft: JSON.stringify(p.draft) }, what: 'Hentet fram endringen som ikke er publisert' });
+    Object.assign(p, { draft: JSON.parse(s.text), base: s.before.base, drafted: s.before.drafted, without: false });
+    p.warn ||= savedSince({ base: p.base, utkast: p.drafted, eller: p.known }, from(p));
+    if (p === page) {
+      if (open !== null) close(false);
+      mark();
+      changed();
+      warn();
+    }
+  }
+  remember(p);
+  buttons();
+  report(`Endringen i ${p.name} er ikke publisert ennå. Siden er som før, og arbeidet ditt er tatt vare på her.`, 'bad');
+  notPublished();
+}
+// The message, over everything, whatever she is doing; once for each save stopped
+function notPublished() {
+  if (!notOut.open) notOut.showModal();
+  $('#ikke-ute-tittel').focus();
 }
 
 // The overview ("Oversikt"; Christopher, 2026-12-04): the whole page at once, small, as a phone shows it, so its order, colours,
@@ -1174,3 +1237,4 @@ const when = (iso: string) => `${day(iso)} kl. ${clock(iso)}`;
 frame.title = `Siden: ${page.name}`;
 opened();
 greet(() => show('hjelp'));
+for (const p of pages) if (p.last) follow(p, true);
