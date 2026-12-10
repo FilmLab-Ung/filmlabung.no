@@ -2,6 +2,23 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: A save the checks stop is set aside, and isn't the editor's to mend
+
+Session 2 of the plan for Klipperommet on the whole site (the design approved by Christopher, 2026-12-10).
+
+| Decided | Why |
+|---|---|
+| A save the checks stop is undone on main by GitHub, in a commit of its own; the next save goes out as normal | One stopped save stopped everyone's after it (2026-12-10). Checking before main would need a queue in the room, as the checks take some minutes, and the nightly switch and Pages CMS save straight to main |
+| Put back to what the site shows, which the site itself says (publisert.txt) | The only answer that is always true: a run on GitHub can be a template's, or have been run again (Claude) |
+| Only when nothing but texts and photos has changed since then | Otherwise the save may not be what's wrong, and content that belongs with the new code would be undone with it. The notice says so, and somebody must look (Claude) |
+| Not when the upload fails: tried three times, then left for the next save | Nothing is wrong with the save |
+| The message in the room: "Endringen er ikke publisert ennå. Du har ikke gjort noe galt. Ta kontakt med nettsideansvarlig, så ordner det seg." No name (Christopher) | It isn't her job. A name would have to be kept up to date, and in a small organisation she will know whom to ask |
+| Her work is her draft again, and the save is marked "Ikke publisert" in "Tidligere versjoner" | Nothing she did is lost |
+| The notice also goes to whoever looks after the code, at an address kept as a secret | An editor's stopped save reached only post@. The code is public |
+| Accepted: two saves within the same few minutes, one of them bad, are both set aside | Both are kept, and both people are told |
+
+Tried: the workflow's own steps run on the Mac against a stand-in for GitHub, with a save broken on purpose. Not tried until it is merged: the same on GitHub.
+
 ## 2026-12-10: Om oss lighter, and a save that makes a page heavy is published with a warning
 
 Session 1 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10).
