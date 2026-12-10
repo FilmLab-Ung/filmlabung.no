@@ -51,8 +51,9 @@ Needs Node 22.23.4 or newer.
 | `src/lib/skjema.ts` | The short form: the rules for its fields (used by the page and by the server code) and the e-mail it becomes. Tested in `skjema.test.ts` |
 | `src/lib/pamelding.ts` | The sign-up form for a course: its rules (a guardian under 18), and the e-mail it becomes, laid out to be printed and signed. Tested in `pamelding.test.ts` |
 | `src/lib/varsel.ts` | The notice: why a save was stopped, or that it made a page heavy, and the e-mail that says so. Tested in `varsel.test.ts` |
+| `src/lib/angre.ts`, `.github/angre.ts` | A stopped save set aside: the words of the commit that does it, and the script GitHub runs. Tested, with git itself, in `angre.test.ts` |
 | `src/lib/tilgang.ts` | Klipperommet's door: checks Access's token and finds the editor's name. Tested in `tilgang.test.ts` |
-| `src/lib/github.ts` | Klipperommet's key: signs in as the GitHub App, reads and saves a content file, and asks what the checks said. Tested in `github.test.ts` |
+| `src/lib/github.ts` | Klipperommet's key: signs in as the GitHub App, reads and saves a content file, and asks what has become of a save. Tested in `github.test.ts` |
 | `src/lib/lagring.ts` | What a save from Klipperommet must pass before it goes to GitHub. Tested in `lagring.test.ts` |
 | `src/lib/opplasting.ts` | What a photo uploaded in Klipperommet must pass before it goes to GitHub, and the name it gets. Tested in `opplasting.test.ts` |
 | `src/styles/global.css` | Colours, type, links, buttons |
@@ -74,7 +75,7 @@ Needs Node 22.23.4 or newer.
 | `public/delebilde.jpg` | The picture in the card that shows when a link to the site is shared (1200 × 630, made by hand from the poster). Replace the file to change it, and its description (`og:image:alt`) in `src/layouts/Base.astro`. The course page makes its own (below, "The course page") |
 | `public/video/` | The film files: the top film, the whole films, the loops behind the films' texts, and the way from the street to the studio (`hvordan-kommer-du-hit.mp4`, the course page's Sted og oppmøte). Cloudflare refuses any file over 25 MB |
 | `checks/` | The automatic checks: links, accessibility, weight, the short form, the notice, the parts' scripts, Klipperommet and its room. Settings in `playwright.config.ts`. Also `uendret.ts`, the comparison with main (not an automatic check) |
-| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass, and sends the notice when a save is stopped or has made a page heavy. Also called by `mal.yml` |
+| `.github/workflows/sjekk.yml` | Runs the same checks on GitHub at every push, and on `main` uploads the site when they pass, sets a stopped save aside, and sends the notice when a save is stopped or has made a page heavy. Also called by `mal.yml` |
 | `.github/varsel.ts` | Run by GitHub after a run on `main` that failed or published: works out why a save from the editing tool was stopped, or whether it made a page heavy, and hands it to the server code |
 | `.github/workflows/mal.yml`, `.github/mal.ts` | The button "Start fra en mal": puts a template's parts in a course form's file, saves, and calls `sjekk.yml` (below, "The templates") |
 | `astro.config.mjs` | Site address, Astro's Cloudflare adapter (for the pages drawn on request), the fonts (served from our own address: two for every page; four more that only the course page loads, each only where it is used) and the list of pages for search engines |
