@@ -61,7 +61,7 @@ const people = (om.team as Person[]).map((p, i) => {
             {p.email && <a class="lk" href={`mailto:${p.email}`}>{p.email}</a>}
             {p.phone && <a class="lk" href={`tel:+47${p.phone.replace(/\s/g, '')}`}>{p.phone.trim()}</a>}
             {/* Whose it is, for screen readers: several people may have one */}
-            {p.website && <a class="lk" href={p.website} target="_blank" rel="noopener">Hjemmeside<span class="sr">: {p.name}</span></a>}
+            {p.website && <a class="lk" href={p.website} target="_blank" rel="noopener">Portfolio<span class="sr">: {p.name}</span></a>}
           </address>
         )}
         <p class="bio">{p.text}</p>

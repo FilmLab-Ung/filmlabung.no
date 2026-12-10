@@ -2,7 +2,7 @@
 layout: ../layouts/Text.astro
 title: Personvern
 description: Hvilke opplysninger FilmLab Ung samler inn, hva vi bruker dem til, og hvordan du får dem slettet.
-updated: 2026-12-02
+updated: 2026-12-10
 approved: true
 ---
 
@@ -25,7 +25,7 @@ Nedre Tyholmsvei 6, 4836 Arendal<br>
 
 **Åpent studio:** Du trenger ikke melde deg på, og vi registrerer ikke at du kommer.
 
-**Når du besøker nettsiden:** Cloudflare, som driver nettsiden for oss, får IP-adressen din og vanlige tekniske opplysninger, som hvilken nettleser du bruker. Det trengs for å vise deg siden og beskytte den mot angrep og søppelpost. Vi bruker ikke disse opplysningene til noe.
+**Når du besøker nettsiden:** Cloudflare, som driver nettsiden for oss, får IP-adressen din og vanlige tekniske opplysninger, som hvilken nettleser du bruker. Det trengs for å vise deg siden og beskytte den mot angrep og søppelpost. Vi ser bare på samlede tall, for å vite omtrent hvor mange som besøker nettsiden.
 
 Når du trykker Send i et av skjemaene, sender nettsiden det du har skrevet til oss som en e-post. Den går gjennom Cloudflare, som driver nettsiden for oss. Nettsiden lagrer ingenting selv.
 

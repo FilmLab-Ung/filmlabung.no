@@ -2,11 +2,18 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: No visitor counter on the site
+
+| Decided | Why |
+|---|---|
+| Nothing is added to count visitors; Cloudflare's own totals and Search Console are enough (Christopher) | Cloudflare's counter loads a script from another company, which the weight check forbids; Google Analytics needs cookies and a consent banner, on a site for teenagers. The totals are rough (bots included) and don't show which pages are read |
+| Personvern says that only totals are looked at; before, that the information wasn't used for anything | It has to be true once the totals are used |
+
 ## 2026-12-10: A website for people on the team
 
 | Decided | Why |
 |---|---|
-| A person on Om oss can have a website beside or instead of e-mail and phone, shown as the link "Hjemmeside" | Ingvild's wish. The word, not the address: it stays the same when the address changes (Claude, approved by Christopher) |
+| A person on Om oss can have a website beside or instead of e-mail and phone, shown as the link "Portfolio" | Ingvild's wish. The word, not the address: it stays the same when the address changes. First "Hjemmeside", which can also be read as the site's own front page (Christopher) |
 | Ingvild's text shortened to 156 characters | As long as the others' (133–155); approved by her |
 
 ## 2026-12-10: The supporters' logos in even columns, sizes evened out

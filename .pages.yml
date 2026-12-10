@@ -1587,8 +1587,8 @@ content:
               regex: "^( *([0-9] *){8})?$"
               message: "Åtte sifre, uten +47 (mellomrom går fint)"
           - name: website
-            label: Hjemmeside
-            description: "Kan stå tomt. Personens egen nettside, vist som lenken «Hjemmeside» under rollen. Hele adressen, for eksempel https://www.navn.no/"
+            label: Portfolio
+            description: "Kan stå tomt. Personens egen nettside, vist som lenken «Portfolio» under rollen. Hele adressen, for eksempel https://www.navn.no/"
             type: string
             pattern:
               regex: "^(https?://[^ ]+)?$"
