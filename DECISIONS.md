@@ -2,6 +2,14 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: Gjensidigestiftelsen and SR-Bank in their own colours
+
+| Decision | Why |
+|---|---|
+| Gjensidigestiftelsen: words and the watchman emblem together, not words alone | Rawad's wish. The drawing is from the foundation's own site (Gjensidige_Logo.svg) |
+| Both logos: the symbol in its own colours, only the words white; no `look` | Rawad doesn't want Gjensidigestiftelsen all white, and the dark blue words vanish on black; Christopher wanted SR-Bank the same. Our adaptation, not the foundations' own versions for dark backgrounds |
+| Gjensidigestiftelsen at 120 % | With the emblem in the same area, the words got small, most of all on phones |
+
 ## 2026-12-09: The UKM subtitles corrected, a film brought into view before it plays, the line after the films taken out
 
 | Decided | Why |

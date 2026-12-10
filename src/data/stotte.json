@@ -35,7 +35,7 @@
       "name": "Gjensidigestiftelsen",
       "url": "https://www.gjensidigestiftelsen.no/",
       "logo": "/src/assets/stotte/gjensidigestiftelsen.svg",
-      "look": "white"
+      "size": 120
     },
     {
       "name": "UKM",
@@ -46,8 +46,7 @@
     {
       "name": "Sparebankstiftelsen SR-Bank",
       "url": "https://srstiftelsen.no/",
-      "logo": "/src/assets/stotte/sparebankstiftelsen-removebg-preview.png",
-      "look": "white"
+      "logo": "/src/assets/stotte/sparebankstiftelsen_sr.svg"
     },
     {
       "name": "IMDi",
