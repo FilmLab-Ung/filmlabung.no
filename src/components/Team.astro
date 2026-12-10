@@ -5,6 +5,8 @@
 // Adding a person means measuring the face in the portrait by hand, in percent of the photo's width and height:
 //   face.x, face.y = the point midway between the eyes and the chin;  face.d = the distance from eyes to chin
 //   lit = which framing the middle frame uses: "wide", "medium" or "close"
+// A phone fetches every portrait at once, so they are compressed harder than the site's other photos (quality 40): four as heavy as
+// the heaviest today still keep the page under the weight limit (checks/vekt.spec.ts).
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { file } from '../lib/bilder';
@@ -46,7 +48,7 @@ const people = (om.team as Person[]).map((p, i) => {
         <div class="frames">
           {p.frames.map(f => (
             <div class:list={['fr', { lit: f.lit }]}>
-              <Picture class="bw" src={p.photo} formats={['avif', 'webp']} alt="" style={f.style} widths={[300, 600, 900, p.photo.width].filter(w => w <= p.photo.width)} sizes="(min-width: 900px) 600px, 300px" />
+              <Picture class="bw" src={p.photo} formats={['avif', 'webp']} quality={40} alt="" style={f.style} widths={[300, 600, 900, p.photo.width].filter(w => w <= p.photo.width)} sizes="(min-width: 900px) 600px, 300px" />
             </div>
           ))}
         </div>

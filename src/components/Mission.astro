@@ -6,25 +6,24 @@
 // For that to hold, nothing between .mv and .win may be given `position`, `transform` or `filter`.
 // The screens grow with their text; nothing is cut off.
 // The texts, the photo and its focus point: "mission", "vision" and "photo" in src/data/om-oss.json.
-import { getImage } from 'astro:assets';
+import { Picture } from 'astro:assets';
+import type { ComponentProps } from 'astro/types';
 import { file, at } from '../lib/bilder';
 import om from '../data/om-oss.json';
 
-const photo = file(om.photo.image);
-
-// A texture behind text, darkened or washed in orange: it can be small and well compressed
-const img = await getImage({ src: photo, widths: [640, 960, 1440], quality: 50 });
-const pic = { src: img.src, srcset: img.srcSet.attribute, sizes: '(min-width: 900px) 100vw, 250vw', width: photo.width, height: photo.height, alt: '', style: at(om.photo) };
+// A texture behind text, darkened or washed in orange: it can be small and much harder compressed than a photo shown as it is
+const pic: ComponentProps<typeof Picture> = { src: file(om.photo.image), formats: ['avif', 'webp'], quality: 30, widths: [640, 960, 1440],
+  sizes: '(min-width: 900px) 100vw, 250vw', alt: '', loading: 'eager', style: at(om.photo) };
 ---
 <section class="mv" aria-labelledby="h-om">
-  <div class="bg"><img {...pic} fetchpriority="high"></div>
+  <div class="bg"><Picture {...pic} fetchpriority="high" /></div>
   <div class="wrap">
     <h1 class="sr" id="h-om">Om oss</h1>   {/* the page's main heading, for screen readers and search engines; not shown */}
     <div class="cols">
       {[['Oppdrag', om.mission], ['Visjon', om.vision]].map(([title, text]) => (
         <div class="col">
           <div class="scr">
-            <div class="win" aria-hidden="true"><img {...pic}></div>
+            <div class="win" aria-hidden="true"><Picture {...pic} /></div>
             <h2>{title}</h2>
             <p>{text}</p>
           </div>
