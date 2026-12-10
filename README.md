@@ -493,7 +493,7 @@ Both go in `src/data/aktiviteter.json`. Dates are written year-month-day. Hjem's
 ## Adding a person to the team
 
 1. Put a portrait in `src/assets/team/` (face to the camera, at least 800 px wide).
-2. Add the person to `team` in `src/data/om-oss.json`, with the portrait as `photo` (`/src/assets/team/navn.jpg`). `email` and `phone` can be left out; each shows on the page, under the role, when filled in. `phone` is a Norwegian number without +47 (`465 88 809`); the call link adds it, and the editing tool takes only eight digits.
+2. Add the person to `team` in `src/data/om-oss.json`, with the portrait as `photo` (`/src/assets/team/navn.jpg`). `email`, `phone` and `website` can be left out; each shows on the page, under the role, when filled in (`website`, the whole address, as the link "Hjemmeside"). `phone` is a Norwegian number without +47 (`465 88 809`); the call link adds it, and the editing tool takes only eight digits.
 3. Measure the face, so the film-strip frames land on it. `face.x` and `face.y`: the point midway between the eyes and the chin, in percent of the photo's width and height (50 = the middle). `face.d`: the distance from eyes to chin, in percent of the height. `lit`: which framing the bright middle frame uses (`wide`, `medium` or `close`).
 
 All three steps can also be done in the editing tool (Om oss → Teamet).

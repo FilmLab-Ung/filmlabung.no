@@ -1,6 +1,6 @@
 ---
 // Om oss: the team. Each person is a strip of 35 mm film: five frames cut from one portrait (wide, medium, close-up),
-// the lit one in the middle. People, texts and portraits: "team" in src/data/om-oss.json. E-mail and phone show when filled in.
+// the lit one in the middle. People, texts and portraits: "team" in src/data/om-oss.json. E-mail, phone and website show when filled in.
 //
 // Adding a person means measuring the face in the portrait by hand, in percent of the photo's width and height:
 //   face.x, face.y = the point midway between the eyes and the chin;  face.d = the distance from eyes to chin
@@ -25,7 +25,7 @@ const crop = ({ width, height }: ImageMetadata, face: { x: number; y: number; d:
   return `--s:${s.toFixed(3)};--l:${clamp(tx - x * s, 1 - s).toFixed(3)};--t:${clamp(ty - y * s * hr, 1 - s * hr).toFixed(3)}`;
 };
 
-type Person = (typeof om.team)[number] & { email?: string; phone?: string };   // the editing tool leaves out what is empty
+type Person = (typeof om.team)[number] & { email?: string; phone?: string; website?: string };   // the editing tool leaves out what is empty
 const people = (om.team as Person[]).map((p, i) => {
   const photo = file(p.photo), lit = Math.max(0, NAMES.indexOf(p.lit));
   const [a, b] = [0, 1, 2].filter(k => k !== lit);
@@ -56,10 +56,12 @@ const people = (om.team as Person[]).map((p, i) => {
         <p class="role">{p.role}</p>
       </div>
       <div class="about">
-        {(p.email || p.phone) && (
+        {(p.email || p.phone || p.website) && (
           <address class="contact">
             {p.email && <a class="lk" href={`mailto:${p.email}`}>{p.email}</a>}
             {p.phone && <a class="lk" href={`tel:+47${p.phone.replace(/\s/g, '')}`}>{p.phone.trim()}</a>}
+            {/* Whose it is, for screen readers: several people may have one */}
+            {p.website && <a class="lk" href={p.website} target="_blank" rel="noopener">Hjemmeside<span class="sr">: {p.name}</span></a>}
           </address>
         )}
         <p class="bio">{p.text}</p>

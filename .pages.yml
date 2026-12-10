@@ -1586,6 +1586,13 @@ content:
             pattern:
               regex: "^( *([0-9] *){8})?$"
               message: "Åtte sifre, uten +47 (mellomrom går fint)"
+          - name: website
+            label: Hjemmeside
+            description: "Kan stå tomt. Personens egen nettside, vist som lenken «Hjemmeside» under rollen. Hele adressen, for eksempel https://www.navn.no/"
+            type: string
+            pattern:
+              regex: "^(https?://[^ ]+)?$"
+              message: "Hele adressen, som begynner med https://"
           - { name: text, label: Kort om personen, type: text, required: true }
           - name: photo
             label: Portrett
