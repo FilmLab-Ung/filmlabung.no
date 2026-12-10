@@ -4,7 +4,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Siden
 
-- Øverst velger du siden: **Kurset**, eller **Mellom kursene**, som vises når det ikke er noe kurs.
+- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, eller **Om oss**.
 - På en datamaskin viser **Mobil** og **PC** siden så smal eller bred som den blir der. Mobil er viktigst: de fleste ser siden på telefonen.
 
 ## Endre
@@ -40,7 +40,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 - Det du gjør, huskes på denne maskinen til du trykker **Lagre**.
 - Etter Lagre sjekkes siden. Etter et par minutter står det **Lagret ✓** under knappene, og du ser siden på forhåndsvisningen.
-- Når kurssiden er ute for alle, lagrer **Lagre** et utkast som bare dere ser, og **Publiser** legger det ut. Først ser du over hele siden.
+- Når siden er ute for alle, som Om oss alltid er, lagrer **Lagre** et utkast som bare dere ser, og **Publiser** legger det ut. Først ser du over hele siden.
 - Får du melding om at endringen ikke er publisert ennå, har du ikke gjort noe galt. Siden er som før, og arbeidet ditt er tatt vare på. Ta kontakt med nettsideansvarlig, så ordner det seg.
 - Har noen lagret siden et annet sted i mellomtiden, sier Klipperommet ifra i en gul boks, og du velger hva som skal gjelde.
 - Virker ikke Klipperommet, kan du bruke skjemaene i Pages CMS som før.

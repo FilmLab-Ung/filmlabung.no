@@ -2,6 +2,21 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: Om oss in Klipperommet
+
+Session 3 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10).
+
+| Decided | Why |
+|---|---|
+| Om oss is drawn from a draft by its own page file, as the course page is | What she sees can't differ from what visitors get (checked: the drawing of the saved file is the built page) |
+| Drawn whole each time (Claude; to be confirmed on Cloudflare) | Four people take about 1 ms more than nothing on the Mac; by the course page's numbers from 2026-12-03, about 5 ms on Cloudflare, of 10. Drawing a section at a time is more code, and can be added if needed |
+| The pages are a list in the bar, the browser's own (the list: the plan; the browser's own: Claude) | Up to seven pages to come; a row of buttons has no room for them on a phone. The browser's own works with keyboard, screen reader and thumb with no code |
+| Om oss is always shown, so Lagre keeps a draft and Publiser puts it live | The same two buttons mean the same on every page |
+| A hidden preview while there is a draft, `/om-oss/forhandsvisning/` | Someone in the team can approve their own text without logging in |
+| What the form asks of a phone number and a web address is held to in the room too | Pages CMS did, Klipperommet didn't: its course forms have no such fields |
+
+Found on the way: the Manus part's button "Vis hele manuset" had its style on every `.skip`, so on a page with a Manus that types itself, the site's hidden "Hopp til innholdet" link took up 14 px at the top. Held to its own button now.
+
 ## 2026-12-10: A save the checks stop is set aside, and isn't the editor's to mend
 
 Session 2 of the plan for Klipperommet on the whole site (the design approved by Christopher, 2026-12-10).
