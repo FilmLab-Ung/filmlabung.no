@@ -2,6 +2,13 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: The team's portraits in a lighter format
+
+| Decided | Why |
+|---|---|
+| The portraits on Om oss are served as AVIF (WebP for older browsers), with a 900 px copy for phones | A fourth person took the page to 474 of 300 kB on a phone, which stopped Bilge's save and every save after it; with three it was already about 285. Now 277 kB with four and 278 with a fifth (tried). The limit is unchanged (Claude, approved by Christopher) |
+| Not drawing the strips until near the screen, as on the course page, was tried and dropped | No difference: the page is short, so Chrome counts every strip as near |
+
 ## 2026-12-10: Gjensidigestiftelsen and SR-Bank in their own colours
 
 | Decision | Why |
