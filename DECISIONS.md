@@ -2,6 +2,13 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: The supporters' logos in even columns, sizes evened out
+
+| Decision | Why |
+|---|---|
+| On wider screens the logos stand in even columns (seven at most), each centred in its own; phones keep the grid of three | Rawad wanted more uniform sizes; Christopher chose the columns over the flowing row. They line up by themselves when a logo is added, removed or moved |
+| No logo wider than 158 px, and most have a `size` set by eye | The long names and the solid symbols looked bigger than the rest. The code knows a logo's shape, not how heavy it looks, so a new one may need a percent too |
+
 ## 2026-12-10: The team's portraits in a lighter format
 
 | Decided | Why |

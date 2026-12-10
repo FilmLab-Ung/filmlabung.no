@@ -3,45 +3,51 @@
     {
       "name": "Kulturkammeret",
       "url": "https://www.arendal.kommune.no/kulturkammeret/",
-      "logo": "/src/assets/stotte/kulturkammeret.png"
+      "logo": "/src/assets/stotte/kulturkammeret.png",
+      "size": 117
     },
     {
       "name": "Arendal kommune",
       "url": "https://www.arendal.kommune.no/",
-      "logo": "/src/assets/stotte/arendal_kommune.png"
+      "logo": "/src/assets/stotte/arendal_kommune.png",
+      "size": 110
     },
     {
       "name": "Arendal Media",
       "url": "https://arendalmedia.no/",
-      "logo": "/src/assets/stotte/arendal_media.png"
+      "logo": "/src/assets/stotte/arendal_media.png",
+      "size": 92
     },
     {
       "name": "Kulturdirektoratet",
       "url": "https://www.kulturdirektoratet.no/",
-      "logo": "/src/assets/stotte/kulturdirektoratet.png"
+      "logo": "/src/assets/stotte/kulturdirektoratet.png",
+      "size": 88
     },
     {
       "name": "Agder fylkeskommune",
       "url": "https://agderfk.no/",
-      "logo": "/src/assets/stotte/agder_fylkeskommune.png"
+      "logo": "/src/assets/stotte/agder_fylkeskommune.png",
+      "size": 105
     },
     {
       "name": "Kulturtanken",
       "url": "https://www.kulturtanken.no/",
       "logo": "/src/assets/stotte/kulturtanken.png",
-      "look": "white"
+      "look": "white",
+      "size": 94
     },
     {
       "name": "Gjensidigestiftelsen",
       "url": "https://www.gjensidigestiftelsen.no/",
       "logo": "/src/assets/stotte/gjensidigestiftelsen.svg",
-      "size": 120
+      "size": 106
     },
     {
       "name": "UKM",
       "url": "https://www.ukm.no/",
       "logo": "/src/assets/stotte/ukm.svg",
-      "size": 91
+      "size": 88
     },
     {
       "name": "Sparebankstiftelsen SR-Bank",
@@ -51,13 +57,15 @@
     {
       "name": "IMDi",
       "url": "https://www.imdi.no/",
-      "logo": "/src/assets/stotte/imdi.png"
+      "logo": "/src/assets/stotte/imdi.png",
+      "size": 83
     },
     {
       "name": "Bufdir",
       "url": "https://www.bufdir.no/",
       "logo": "/src/assets/stotte/bufdir.png",
-      "look": "white"
+      "look": "white",
+      "size": 92
     },
     {
       "name": "Sørnorsk filmsenter",
@@ -69,7 +77,8 @@
       "name": "Agder Sparebank",
       "url": "https://www.agdersparebank.no/",
       "logo": "/src/assets/stotte/agder_sparebank.svg",
-      "look": "white"
+      "look": "white",
+      "size": 88
     }
   ]
 }

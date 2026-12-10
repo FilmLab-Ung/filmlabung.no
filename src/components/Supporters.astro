@@ -13,16 +13,19 @@ import { file } from '../lib/bilder';
 interface Props { title?: string }
 const { title = 'Støttet av' } = Astro.props;
 
-// Every logo covers about the same area (AREA square pixels), and none is taller than MAX_H, whatever its shape.
+// Every logo covers about the same area (AREA square pixels), and none starts out taller than MAX_H, whatever its shape.
 // size (percent, optional) nudges one that still looks too big or small beside the others: a solid logo looks bigger.
+// None gets wider than MAX_W, about one column, whatever its size says.
 // On phones each is shown at 70% of that, in a grid of three.
 const AREA = 4000;
 const MAX_H = 48;
+const MAX_W = 158;
 const logos = (data.supporters ?? []).map((s) => {
   const src = file(s.logo);
   const ratio = src.width / src.height;
-  const h = Math.round(Math.min(MAX_H, Math.sqrt(AREA / ratio)) * (s.size || 100) / 100);
-  return { ...s, src, h, w: Math.round(h * ratio) };
+  const h = Math.min(MAX_H, Math.sqrt(AREA / ratio)) * (s.size || 100) / 100;
+  const w = Math.round(Math.min(MAX_W, h * ratio));
+  return { ...s, src, w, h: Math.round(w / ratio) };
 });
 ---
 {logos.length > 0 && (
@@ -48,7 +51,7 @@ const logos = (data.supporters ?? []).map((s) => {
 <style>
   .band { border-top: 1px solid var(--line); background: #070707; padding-block: 40px 48px; }
   .lbl { margin: 0 0 20px; }
-  /* Phones: a grid of three, each logo at 70% and centred in its cell; wider screens: one flowing row, full size */
+  /* Phones: a grid of three, each logo at 70% and centred in its cell; wider screens: even columns, as many as fit (seven at most), full size */
   ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 22px 16px; }
   li { display: grid; justify-items: center; }
   a { display: block; width: min(100%, calc(var(--w) * .7)); }
@@ -59,7 +62,7 @@ const logos = (data.supporters ?? []).map((s) => {
   .grey { filter: grayscale(1) invert(1) brightness(1.1); }
   .flip { filter: invert(1) hue-rotate(180deg) brightness(1.55); mix-blend-mode: screen; }
   @media (min-width: 600px) {
-    ul { display: flex; flex-wrap: wrap; gap: 28px 44px; }
-    a { width: var(--w); }
+    ul { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 32px 12px; }
+    a { width: min(100%, var(--w)); }
   }
 </style>

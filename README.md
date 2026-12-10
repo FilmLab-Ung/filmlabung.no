@@ -503,7 +503,7 @@ All three steps can also be done in the editing tool (Om oss → Teamet).
 In the editing tool: Støttespillere. By hand: put the logo in `src/assets/stotte/` and add it to `src/data/stotte.json` with its `name` (read out to screen readers), `url` (its own website) and `logo` (`/src/assets/stotte/navn.svg`). The list's order is the order on the page; alternating white and coloured logos reads best.
 
 - Best is the supporter's own logo for dark backgrounds (SVG or PNG). Ask them for it.
-- The size is worked out from the file: every logo covers about the same area, at most 48 px high. A logo that still looks too big or small beside the others gets `size`, in percent (UKM: 91, because a solid logo looks bigger).
+- The size is worked out from the file: every logo covers about the same area, at most 48 px high and 158 px wide (about one column). A logo that still looks too big or small beside the others gets `size`, in percent (UKM: 88, because a solid logo looks bigger). The columns line up by themselves when logos are added, removed or moved.
 - A logo made for a light background gets `look`: `white` (all white; for a dark logo that vanishes on black), `grey` (greys flipped, dark text turns light) or `flip` (a JPG on a white background, turned dark-on-black). These are stopgaps until the supporter sends a logo for dark backgrounds.
 - Removing one from the list takes it off both pages. The file can stay in `src/assets/stotte/`: no page loads it. With no supporters at all, the band is left out.
 
