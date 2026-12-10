@@ -6,8 +6,9 @@
 # The upload needs two secrets, set on GitHub under Settings → Secrets and variables → Actions:
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (README, "The editing tool"). Without them the upload step is skipped.
 #
-# When a save from the editing tool is stopped (a check fails, or the upload does), post@ gets an e-mail in Norwegian saying
-# what, why and what to do (README, "The notice"). That needs a third secret, VARSEL_NOKKEL, the same as on Cloudflare.
+# When a save from the editing tool is stopped (a check fails, or the upload does), or is published but has made a page heavy, post@
+# gets an e-mail in Norwegian saying what, why and what to do (README, "The notice"). That needs a third secret, VARSEL_NOKKEL, the
+# same as on Cloudflare.
 #
 # "Start fra en mal" in the editing tool saves through another workflow (mal.yml), and a save made by a workflow doesn't start
 # this one by itself (GitHub's rule), so mal.yml calls it, with the commit to check and what the notice needs to know about it.
@@ -50,22 +51,31 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The type check holds the code (`npm run typecheck`), so it runs only when a push changes code. A save of texts or photos
-      # alone (src/data/, src/assets/: the editing tool, Klipperommet) skips it, as does "Start fra en mal": the type check also
-      # reads the content files, and a field left empty (the tools leave it out) can upset it with nothing wrong on the site
-      # (README, "The type check"). Not sure what changed (a new branch, the commit before not found): skipped, and said so.
-      - name: Typesjekk
-        if: github.event_name == 'push'
+      # Code, or only texts and photos (src/data/, src/assets/: a save from the editing tool or Klipperommet, or "Start fra en mal")?
+      # Two checks below ask. "ukjent": not known what changed (a new branch, the commit before not found).
+      - name: Hva er endret
+        id: endret
         run: |
-          if ! git fetch --quiet --depth=1 origin "$BEFORE" 2>/dev/null; then echo "Not known what changed: no type check."
-          elif git diff --name-only "$BEFORE" HEAD | grep -qvE '^src/(data|assets)/'; then npm run typecheck
-          else echo "Only texts and photos changed: no type check."; fi
+          if [ "$HENDELSE" != push ]; then HVA=innhold
+          elif ! git fetch --quiet --depth=1 origin "$BEFORE" 2>/dev/null; then HVA=ukjent
+          elif git diff --name-only "$BEFORE" HEAD | grep -qvE '^src/(data|assets)/'; then HVA=kode
+          else HVA=innhold; fi
+          echo "$HVA"; echo "hva=$HVA" >> "$GITHUB_OUTPUT"
         env:
+          HENDELSE: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
+      # The type check holds the code (`npm run typecheck`), so it runs only when a push changes code: it also reads the content
+      # files, and a field left empty (the tools leave it out) can upset it with nothing wrong on the site (README, "The type check").
+      - name: Typesjekk
+        if: steps.endret.outputs.hva == 'kode'
+        run: npm run typecheck
       # The rest of the checks (`npm run check` is the type check and these). What they print is also kept in a file, for the
-      # notice. pipefail: the step still fails when a check fails.
+      # notice. pipefail: the step still fails when a check fails. KUN_INNHOLD: texts and photos may make a page heavier than code
+      # may before the weight check stops it (checks/vekt.spec.ts).
       - name: Sjekk
         run: set -o pipefail; npm run check:site 2>&1 | tee sjekk.log
+        env:
+          KUN_INNHOLD: ${{ steps.endret.outputs.hva == 'innhold' }}
       - name: Publiser
         id: publiser
         if: github.ref == 'refs/heads/main' && env.CAN_PUBLISH == 'true'
@@ -73,8 +83,11 @@ jobs:
         env:   # the secrets are handed to this step only
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # After a stopped run, and after a published one, in case a page has become heavy. Once published, a notice that can't be sent
+      # doesn't turn the run red: the room and "Start fra en mal" would tell the editor the save was stopped.
       - name: Varsle
-        if: failure() && github.ref == 'refs/heads/main' && env.CAN_NOTIFY == 'true'
+        if: (failure() || steps.publiser.outcome == 'success') && github.ref == 'refs/heads/main' && env.CAN_NOTIFY == 'true'
+        continue-on-error: ${{ steps.publiser.outcome == 'success' }}
         run: node .github/varsel.ts
         env:   # the key is handed to this step only
           VARSEL_NOKKEL: ${{ secrets.VARSEL_NOKKEL }}
@@ -82,4 +95,4 @@ jobs:
           LAGRET_AV: ${{ inputs.lagret_av || github.event.head_commit.author.name }}
           LAGRET: ${{ inputs.lagret || github.event.head_commit.timestamp }}
           KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          OPPLASTING_FEILET: ${{ steps.publiser.outcome == 'failure' }}
+          OPPLASTING: ${{ steps.publiser.outcome }}

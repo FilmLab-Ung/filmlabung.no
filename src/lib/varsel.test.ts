@@ -5,7 +5,7 @@ import { reportFrom, readReport, noticeFor, type Run } from './varsel.ts';
 
 const run = (changes: Partial<Run>): Run => ({
   message: 'Update src/data/om-oss.json (via Pages CMS)', author: 'pages-cms[bot]', time: '2026-11-24T15:52:00+01:00',
-  url: 'https://github.com/FilmLab-Ung/filmlabung.no/actions/runs/1', uploadFailed: false, log: '', failed: [],
+  url: 'https://github.com/FilmLab-Ung/filmlabung.no/actions/runs/1', upload: 'skipped', log: '', failed: [], heavy: [],
   forms: { 'src/data/om-oss.json': 'Om oss' }, ...changes,
 });
 
@@ -51,6 +51,22 @@ test('a page too heavy, and the pages are named once each', () => {
   assert.deepEqual([access.kind, access.pages], ['tilgjengelighet', ['/om-oss/']]);
 });
 
+// A save may make a page heavier than code may (checks/vekt.spec.ts): it goes live, and post@ hears
+test('published, but a page is heavy: each page named once; with no heavy page, or for code, nothing is sent', () => {
+  const published = { upload: 'success', heavy: ['/om-oss/', '/om-oss/', '/'] };
+  const report = reportFrom(run(published))!;
+  assert.deepEqual([report.kind, report.pages], ['tung', ['/om-oss/', '/']]);
+  assert.equal(reportFrom(run({ ...published, heavy: [] })), null);
+  assert.equal(reportFrom(run({ ...published, message: 'Draw the team anew' })), null);
+  // Stopped for something else, the reason is that, not the weight
+  assert.equal(reportFrom(run({ heavy: ['/om-oss/'], failed: [{ file: 'lenker.spec.ts', title: 'every link on our own site leads somewhere' }] }))!.kind, 'lenke');
+  const mail = noticeFor(readReport(JSON.parse(JSON.stringify(report)))!);
+  assert.equal(mail.subject, 'Endringen i «Om oss» er lagt ut, men en side er blitt tung');
+  assert.match(mail.text, /^En endring som ble lagret i «Om oss», er lagt ut på filmlabung\.no\. Ingenting er galt, og det haster ikke\.\n/);
+  assert.match(mail.text, /tungt å laste siden filmlabung\.no\/om-oss\/ og forsiden på mobil\./);
+  assert.doesNotMatch(mail.text, /ikke lagt ut|som før/);
+});
+
 test('a broken link, found on a page', () => {
   const report = reportFrom(run({ failed: [{ file: 'lenker.spec.ts', title: 'every link on our own site leads somewhere' }],
     log: '  - "on /om-oss/: /src/assets/x.png is not in the built site",' }))!;
@@ -58,7 +74,7 @@ test('a broken link, found on a page', () => {
 });
 
 test('the checks passed, the upload did not; anything else is "annet"', () => {
-  assert.equal(reportFrom(run({ uploadFailed: true }))!.kind, 'opplasting');
+  assert.equal(reportFrom(run({ upload: 'failure' }))!.kind, 'opplasting');
   assert.equal(reportFrom(run({ failed: [{ file: 'skjema.spec.ts', title: 'the form is sent, and the visitor is thanked' }] }))!.kind, 'annet');
   assert.equal(reportFrom(run({ failed: [{ file: 'vekt.spec.ts', title: 'no file is too big' }] }))!.kind, 'annet');
 });

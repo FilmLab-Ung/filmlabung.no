@@ -8,6 +8,7 @@ import { pages, dist } from './pages';
 const KB = 1000, MB = 1000 * KB;
 const limits = {
   firstScreen: 300 * KB,   // a page on a phone before any scrolling, as sent over the network; films are not counted, none may be fetched yet
+  saved: 600 * KB,         // the same, when only texts and photos changed (a save from the editing tool or Klipperommet): see below
   anyFile: 25 * MB,        // Cloudflare refuses bigger files
 };
 // Film files in public/video/, by the end of their names. Set 2026-11-17 a little above the files made then (README, "Adding a film"):
@@ -20,6 +21,11 @@ const films = {
   'intro_720.mp4': 5 * MB,       // the top film, phones held sideways and small windows (today 4.6 MB)
   'intro_1080.mp4': 15 * MB,     // the top film, wide screens (today 12.7 MB)
 };
+
+// A save of texts or photos that makes a page heavier than firstScreen is published all the same, up to `saved`, and the notice says
+// so to post@ (README, "The notice"): one big photo shouldn't hold back an editor's work, and everyone's after it. Code keeps to
+// firstScreen. GitHub says which it is (KUN_INNHOLD, .github/workflows/sjekk.yml); on the Mac it counts as code.
+const most = process.env.KUN_INNHOLD === 'true' ? limits.saved : limits.firstScreen;
 
 // A phone the size of a Samsung Galaxy S23
 test.use({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
@@ -39,8 +45,10 @@ for (const path of pages) {
 
     const total = fetched.reduce((sum, f) => sum + f.bytes, 0);
     console.log(`${path} ${Math.round(total / KB)} KB of ${limits.firstScreen / KB}`);
+    // Read by .github/varsel.ts from the results file
+    if (total > limits.firstScreen) test.info().annotations.push({ type: 'tung', description: path });
     expect(total, `too heavy. Biggest files: ${fetched.sort((a, b) => b.bytes - a.bytes).slice(0, 5).map(f => `${f.url.split('/').pop()} ${Math.round(f.bytes / KB)} KB`).join(', ')}`)
-      .toBeLessThanOrEqual(limits.firstScreen);
+      .toBeLessThanOrEqual(most);
   });
 }
 

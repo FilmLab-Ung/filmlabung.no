@@ -2,6 +2,20 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: Om oss lighter, and a save that makes a page heavy is published with a warning
+
+Session 1 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10).
+
+| Decided | Why |
+|---|---|
+| The portraits on Om oss are compressed harder (quality 40; the site's other photos keep the standard 50) | A phone fetches them all at once. 35, as first planned, smoothed the skin a little at full size on a computer; 40 can't be told from before (Claude) |
+| The photo behind Oppdrag and Visjon is served as AVIF (WebP for older browsers), quality 30 | It lies behind orange and 78 % black, where 30 looks the same as before: 24 kB, was 59 |
+| A save of texts or photos that takes a page to 300–600 kB is published, and post@ gets an e-mail; over 600 it is stopped | One big photo stopped Bilge's save and everyone's after it (the same day). Nothing is broken on a heavy page, it only loads more slowly |
+| Code keeps to 300 kB | Whoever pushes code can make the page lighter; an editor can't |
+| A warning that can't be sent doesn't turn the run red | The save is out by then, and Klipperommet would tell the editor it was stopped |
+
+Measured (a phone before scrolling): Om oss 198 kB, was 275; with four portraits as heavy as the heaviest today, 252. Tried with portraits made heavy on purpose: 466 kB stopped as code and let through as a save, with the e-mail; 761 kB stopped as a save too.
+
 ## 2026-12-10: A Manus that types itself stops when she types in it
 
 | Decided | Why |
@@ -1071,7 +1085,7 @@ The films looked blocky and soft. Measured: the web copies had 10–25 times les
 
 ## Limits we hold ourselves to
 
-- Every page on a phone, before scrolling, not counting film: at most 300 kB as sent. Held by `npm run check`. On 2026-12-02: Hjem 205 kB, Om oss 284 kB, the course pages 120–175 kB (their parts are drawn only when near the screen, so a look's font waits until then), the other pages 68–89 kB.
+- Every page on a phone, before scrolling, not counting film: at most 300 kB as sent. Held by `npm run check` (a save of texts or photos: 600, with a warning over 300, since 2026-12-10). On 2026-12-02: Hjem 205 kB, Om oss 284 kB (198 since 2026-12-10), the course pages 120–175 kB (their parts are drawn only when near the screen, so a look's font waits until then), the other pages 68–89 kB.
 - Every page works with the keyboard alone and shows a clear focus outline.
 - Motion is switched off for visitors who ask their device to reduce it.
 - No film file is downloaded before the visitor scrolls to it. Silent loops: at most 2.5 MB upright, 5 MB wide (raised 2026-11-17; see "Film quality"), 1.5 MB for the small loops Film fra oss plays on phones.
