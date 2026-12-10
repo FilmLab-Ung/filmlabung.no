@@ -47,6 +47,18 @@
         "d": 25.4
       },
       "lit": "wide"
+    },
+    {
+      "name": "Ingvild Syntropia ",
+      "role": "Skuespiller . Kunstner . Veileder",
+      "text": "Ingvild har spilt i internasjonale filmer som Star Wars: Rogue One og Avengers: Age of Ultron, og har undervist i skuespill og den kreative prosessen i flere land. På FilmLab hjelper hun deg med å bygge karakterer, skrive manus, og forstå samspillet på sett med empati og kreativitet. \n",
+      "photo": "/src/assets/team/untitled-1.png",
+      "face": {
+        "x": 36,
+        "y": 0,
+        "d": 16.5
+      },
+      "lit": "medium"
     }
   ],
   "board": [
