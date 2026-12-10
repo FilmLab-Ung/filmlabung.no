@@ -2,6 +2,13 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-10: A Manus that types itself stops when she types in it
+
+| Decided | Why |
+|---|---|
+| "Skrives nå" ends when one of its lines is clicked to be typed in, and shows the whole page (Christopher asked for the fix) | It went on typing under her cursor in Klipperommet. In the line it was on, the cursor jumped and a letter taken away stayed; in a line it hadn't come to, her letters were see-through; and when it finished it put the old words back in every line, so hers were gone and her next letter stored the old ones. All three shown by script on the old code |
+| When it ends it no longer writes the lines anew, only shows what is there | Then it can't put anything over her words, whatever ends it. For visitors it looks the same |
+
 ## 2026-12-10: No visitor counter on the site
 
 | Decided | Why |
