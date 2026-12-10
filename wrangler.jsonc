@@ -17,14 +17,17 @@
   },
   // E-mail from the short form and the notice. On Cloudflare's free plan it may only go to addresses confirmed in the account
   // (post@ is), and only from a name with Email Routing on: nettside.filmlabung.no, so post@'s own mail settings are never
-  // touched. Held to our two senders and one recipient, so nobody can use the code to send to anyone else.
+  // touched. EPOST is held to our two senders and one recipient, so nobody can use the code to send to anyone else.
   // Must match src/lib/skjema.ts and src/lib/varsel.ts. The notice's key, VARSEL_NOKKEL, is a secret: README, "The notice".
   "send_email": [
     {
       "name": "EPOST",
       "allowed_destination_addresses": ["post@filmlabung.no"],
       "allowed_sender_addresses": ["skjema@nettside.filmlabung.no", "varsel@nettside.filmlabung.no"]
-    }
+    },
+    // The notice also goes to whoever looks after the code: the secret VARSEL_TIL, as the code is public (README, "The notice"). No
+    // recipient is named here; the free plan holds it to the addresses confirmed in the account.
+    { "name": "VARSEL", "allowed_sender_addresses": ["varsel@nettside.filmlabung.no"] }
   ],
   // At most 10 sends a minute from one address (counted by Cloudflare, nothing stored by us). Not fewer: a school class may share one.
   "ratelimits": [{ "name": "GRENSE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],

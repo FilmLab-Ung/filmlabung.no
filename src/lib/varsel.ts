@@ -1,11 +1,13 @@
-// The notice ("varsel"). When the automatic checks on GitHub stop a save made in the editing tool, or its upload fails,
-// post@ gets an e-mail in Norwegian: what was stopped, why in plain words, and what to do. A save that went live but made a page
-// heavy to load gets one too, which says so. No e-mail means the save went live and all is well. Pushes of code get no notice:
-// GitHub e-mails whoever pushed. README, "The notice". Tested in varsel.test.ts.
+// The notice ("varsel"). When the automatic checks on GitHub stop a save made in the editing tool, or its upload fails, post@ and
+// whoever looks after the code get an e-mail in Norwegian: what was stopped, why in plain words, where the change is now, and what to
+// do. A save that went live but made a page heavy to load gets one too, which says so. No e-mail means the save went live and all is
+// well. Pushes of code get no notice: GitHub e-mails whoever pushed. README, "The notice". Tested in varsel.test.ts.
 //   reportFrom(): on GitHub, after a run (.github/varsel.ts): what happened, from what the checks printed and found.
 //   readReport() and noticeFor(): in the site's server code (worker/index.ts), which checks the report and sends the e-mail.
 import { TO } from './skjema.ts';
 
+// The site's address, for GitHub's small scripts (.github/), which run without packages and can't read astro.config.mjs
+export const SITE = 'https://filmlabung.no';
 export const NOTICE_FROM = { email: 'varsel@nettside.filmlabung.no', name: 'FilmLab Ung nettside' };
 
 // 'tung': published, but a page is heavy. All the others: stopped.
@@ -18,6 +20,7 @@ export interface Report {
   when: string;      // when it was saved (ISO time)
   pages: string[];   // the pages a check stopped, or the heavy ones ("/om-oss/")
   picture: string;   // 'bilde': the picture that wasn't found
+  aside: boolean;    // set aside, so the next save goes out as normal (.github/angre.ts)
   run: string;       // the run on GitHub, for whoever looks after the code
 }
 
@@ -44,7 +47,7 @@ export function reportFrom(run: Run): Report | null {
   const base = {
     form: run.forms[file] ?? (draft !== file && run.forms[draft] ? `${run.forms[draft]} (utkast)` : file.startsWith('src/assets/') ? 'Media' : file),
     who: run.author === 'pages-cms[bot]' ? '' : run.author,
-    when: run.time, run: run.url, pages: [] as string[], picture: '',
+    when: run.time, run: run.url, pages: [] as string[], picture: '', aside: false,
   };
   // The checks name a page first: "/om-oss/ on a phone", "/om-oss/ is light on a phone before scrolling"
   const pagesFrom = (check: string) => [...new Set(run.failed.filter(f => f.file === check).map(f => f.title.split(' ')[0]).filter(p => p.startsWith('/')))];
@@ -67,27 +70,33 @@ export function readReport(data: unknown): Report | null {
   const pages = Array.isArray(r.pages) && r.pages.length <= 20 && r.pages.every(p => text(p, 100) && (p as string).startsWith('/'));
   const ok = KINDS.includes(r.kind as Kind) && pages && text(r.form, 100) && text(r.who, 100) && text(r.picture, 300)
     && text(r.when, 40) && !isNaN(Date.parse(r.when as string)) && text(r.run, 300) && (r.run as string).startsWith('https://github.com/');
-  return ok ? { kind: r.kind, form: r.form, who: r.who, when: r.when, pages: r.pages, picture: r.picture, run: r.run } as Report : null;
+  return ok ? { kind: r.kind, form: r.form, who: r.who, when: r.when, pages: r.pages, picture: r.picture, run: r.run, aside: r.aside === true } as Report : null;
 }
 
 const where = (pages: string[]) => pages.map(p => p === '/' ? 'forsiden' : `siden filmlabung.no${p}`).join(', ').replace(/, ([^,]*)$/, ' og $1');
-// [why, what to do]
+// [why, what to do]. The change is set aside by then, so what to do is to make it again, with what was wrong put right
 const REASONS: Record<Exclude<Kind, 'tung'>, (r: Report) => [string, string]> = {
   bilde: r => [`Et bilde som er valgt i skjemaet, finnes ikke: «${r.picture}». Kanskje er det slettet under Media, eller så har det fått et annet navn.`,
-    'Åpne skjemaet, velg bildet på nytt (eller last det opp igjen under Media), og lagre.'],
+    'Gjør endringen en gang til, og velg bildet på nytt (eller last det opp igjen under Media).'],
   vekt: r => [`Det ble for tungt å laste ${where(r.pages)} på mobil. Det er nesten alltid et bilde som er for stort.`,
-    'Bruk et mindre bilde, og lagre på nytt.'],
+    'Gjør endringen en gang til, med et mindre bilde.'],
   tilgjengelighet: r => [`Sjekken for universell utforming fant noe på ${where(r.pages)} som gjør den vanskelig å bruke for noen, for eksempel et bilde uten beskrivelse.`,
-    'Sjekk at alle bildene i skjemaet har en beskrivelse, og lagre på nytt.'],
+    'Gjør endringen en gang til, og sjekk at alle bildene i skjemaet har en beskrivelse.'],
   lenke: r => [`En lenke ${r.pages.length ? `på ${where(r.pages)} ` : ''}fører ingen steder.`,
-    'Sjekk lenkene og nettadressene i skjemaet (de skal begynne med https://), og lagre på nytt.'],
-  opplasting: () => ['Alle sjekkene gikk bra, men opplastingen til nettsiden feilet. Det er ikke din feil.',
-    'Lagre en gang til om noen minutter.'],
+    'Gjør endringen en gang til, og sjekk lenkene og nettadressene i skjemaet (de skal begynne med https://).'],
+  opplasting: () => ['Alle sjekkene gikk bra, men opplastingen til nettsiden feilet flere ganger på rad.',
+    'Ingenting, hvis det ikke haster. Haster det, kan den som passer på koden, åpne lenken nederst og trykke «Re-run failed jobs».'],
   annet: () => ['En av de automatiske sjekkene stoppet endringen, men grunnen kan ikke sies enkelt her.',
     'Send denne e-posten til den som passer på koden.'],
 };
+// Where the change is now. The course pages are the ones Klipperommet saves: their earlier versions are there
+const whereabouts = (r: Report) => r.aside
+  ? `Endringen er satt til side, så den neste som lagres, går ut som vanlig. Den er ikke borte: ${/^Kurssiden: (kurset|mellom kursene)/.test(r.form)
+    ? 'den ligger i Klipperommet under «Tidligere versjoner», merket «Ikke publisert».' : 'den som passer på koden, kan hente den fram igjen. I skjemaet står det som var der før.'}`
+  : r.kind === 'opplasting' ? 'Endringen er lagret, og går ut sammen med den neste som lagres.'
+  : 'Endringen ble ikke satt til side, så nye endringer kan også bli stoppet. Den som passer på koden, må se på det: send denne e-posten dit med en gang.';
 
-// The e-mail to post@
+// The e-mail, as it goes to post@ (the server code sends whoever looks after the code the same: worker/index.ts)
 export function noticeFor(r: Report) {
   const at = new Date(r.when);
   const day = at.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Oslo' });
@@ -110,12 +119,13 @@ export function noticeFor(r: Report) {
   return {
     from: NOTICE_FROM,
     to: TO,
-    subject: `Endringen i «${r.form}» ble ikke lagt ut`,
+    subject: `Endringen i «${r.form}» er ikke publisert`,
     text: [
-      `En endring som ble lagret i «${r.form}», ble ikke lagt ut på filmlabung.no. Nettsiden er som før.`, '',
+      `En endring som ble lagret i «${r.form}», er ikke publisert på filmlabung.no. Nettsiden er som før, og den som lagret, har ikke gjort noe galt.`, '',
       saved, '',
       `Hvorfor: ${why}`, '',
-      `Hva du gjør: ${todo}${r.kind === 'annet' ? '' : ' Hjelper ikke det, send denne e-posten til den som passer på koden.'}`, '',
+      whereabouts(r), '',
+      `Hva du gjør: ${todo}${r.kind === 'annet' || r.kind === 'opplasting' ? '' : ' Hjelper ikke det, send denne e-posten til den som passer på koden.'}`, '',
       'Når en endring går gjennom, kommer det ingen slik e-post. Da er den ute på nettsiden etter et par minutter.',
       ...end,
     ].join('\n'),

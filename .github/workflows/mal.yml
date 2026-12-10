@@ -65,6 +65,8 @@ jobs:
   sjekk:
     needs: bytt
     if: needs.bytt.outputs.sha != ''
+    permissions:
+      contents: write   # for its job "angre", which sets a stopped save aside; the checks themselves only read
     uses: ./.github/workflows/sjekk.yml
     with:
       ref: ${{ needs.bytt.outputs.sha }}

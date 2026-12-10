@@ -6,9 +6,12 @@
 # The upload needs two secrets, set on GitHub under Settings → Secrets and variables → Actions:
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (README, "The editing tool"). Without them the upload step is skipped.
 #
+# When the checks stop texts or photos on main, they are set aside by a second job, "angre": put back as the site shows them, in a
+# commit of its own, so one stopped save doesn't stop everyone's next one (README, "When a save is stopped").
+#
 # When a save from the editing tool is stopped (a check fails, or the upload does), or is published but has made a page heavy, post@
-# gets an e-mail in Norwegian saying what, why and what to do (README, "The notice"). That needs a third secret, VARSEL_NOKKEL, the
-# same as on Cloudflare.
+# and whoever looks after the code get an e-mail in Norwegian saying what, why and what to do (README, "The notice"). That needs a
+# third secret, VARSEL_NOKKEL, the same as on Cloudflare.
 #
 # "Start fra en mal" in the editing tool saves through another workflow (mal.yml), and a save made by a workflow doesn't start
 # this one by itself (GitHub's rule), so mal.yml calls it, with the commit to check and what the notice needs to know about it.
@@ -30,6 +33,13 @@ on:
 permissions:
   contents: read
 
+# The save, for the notice (.github/varsel.ts), in both jobs
+env:
+  LAGRING: ${{ inputs.lagring || github.event.head_commit.message }}
+  LAGRET_AV: ${{ inputs.lagret_av || github.event.head_commit.author.name }}
+  LAGRET: ${{ inputs.lagret || github.event.head_commit.timestamp }}
+  KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
 # Two saves close together: the older run steps aside, and the newest is the one that gets published
 concurrency:
   group: ${{ github.ref }}
@@ -38,7 +48,10 @@ concurrency:
 jobs:
   sjekk:
     runs-on: ubuntu-latest   # comes with Google Chrome, which the checks use
-    timeout-minutes: 10
+    timeout-minutes: 20
+    outputs:   # for "angre"
+      kontroll: ${{ steps.kontroll.outcome }}
+      rapport: ${{ steps.rapport.outputs.rapport }}
     env:
       CAN_PUBLISH: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       CAN_NOTIFY: ${{ secrets.VARSEL_NOKKEL != '' }}
@@ -71,28 +84,89 @@ jobs:
         run: npm run typecheck
       # The rest of the checks (`npm run check` is the type check and these). What they print is also kept in a file, for the
       # notice. pipefail: the step still fails when a check fails. KUN_INNHOLD: texts and photos may make a page heavier than code
-      # may before the weight check stops it (checks/vekt.spec.ts).
+      # may before the weight check stops it (checks/vekt.spec.ts). Its own time limit, shorter than the job's: checks that hang then
+      # count as failed (a job out of time counts as cancelled, as if a newer save had taken over).
       - name: Sjekk
+        id: kontroll
+        timeout-minutes: 12
         run: set -o pipefail; npm run check:site 2>&1 | tee sjekk.log
         env:
           KUN_INNHOLD: ${{ steps.endret.outputs.hva == 'innhold' }}
+      # An old run started again by hand ("Re-run"), when main has moved on since: not published, or the site would show something else
+      # than main has, a save set aside for one. To put such a save back: README, "When a save is stopped".
+      - name: Er den fortsatt nyest
+        id: nyest
+        if: github.run_attempt > 1 && github.ref == 'refs/heads/main'
+        run: |
+          git fetch --quiet --depth=1 origin main
+          if [ "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)" ]; then exit 0; fi
+          echo "::warning::Not published: main has moved on since this run was first made."
+          echo "gammel=true" >> "$GITHUB_OUTPUT"
+      # With the site goes the name of the commit it was built from, filmlabung.no/publisert.txt: what "angre" puts back to.
+      # Cloudflare now and then doesn't answer: three tries.
       - name: Publiser
         id: publiser
-        if: github.ref == 'refs/heads/main' && env.CAN_PUBLISH == 'true'
-        run: npx wrangler deploy
+        if: github.ref == 'refs/heads/main' && env.CAN_PUBLISH == 'true' && steps.nyest.outputs.gammel != 'true'
+        run: |
+          git rev-parse HEAD > dist/client/publisert.txt
+          npx wrangler deploy && exit 0
+          sleep 20; npx wrangler deploy && exit 0
+          sleep 60; npx wrangler deploy
         env:   # the secrets are handed to this step only
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # After a stopped run, and after a published one, in case a page has become heavy. Once published, a notice that can't be sent
-      # doesn't turn the run red: the room and "Start fra en mal" would tell the editor the save was stopped.
+      # Published: an e-mail only if a page has become heavy. One that can't be sent doesn't turn the run red: the room and "Start fra en
+      # mal" would tell the editor the save was stopped.
       - name: Varsle
-        if: (failure() || steps.publiser.outcome == 'success') && github.ref == 'refs/heads/main' && env.CAN_NOTIFY == 'true'
-        continue-on-error: ${{ steps.publiser.outcome == 'success' }}
+        if: steps.publiser.outcome == 'success' && env.CAN_NOTIFY == 'true'
+        continue-on-error: true
         run: node .github/varsel.ts
         env:   # the key is handed to this step only
           VARSEL_NOKKEL: ${{ secrets.VARSEL_NOKKEL }}
-          LAGRING: ${{ inputs.lagring || github.event.head_commit.message }}
-          LAGRET_AV: ${{ inputs.lagret_av || github.event.head_commit.author.name }}
-          LAGRET: ${{ inputs.lagret || github.event.head_commit.timestamp }}
-          KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OPPLASTING: success
+      # Stopped: why, worked out here, where the checks' results are, and handed to "angre", which sends it
+      - name: Rapport
+        id: rapport
+        if: failure() && github.ref == 'refs/heads/main'
+        run: node .github/varsel.ts rapport
+        env:
           OPPLASTING: ${{ steps.publiser.outcome }}
+
+  # When the job above has failed on main: sets the save aside if the checks stopped it (.github/angre.ts), and sends the notice, saying
+  # whether it was. A job of its own because it may write to the repository: no packages are installed here, only Node and git. Not
+  # when a newer save has taken over: that cancels this run. Its commit starts no run (GitHub's rule for a commit a workflow makes), and
+  # needs none: the site shows those very files.
+  angre:
+    needs: sjekk
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # this job only: it puts the texts and photos back
+    env:
+      CAN_NOTIFY: ${{ secrets.VARSEL_NOKKEL != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0       # the commits back to the one the site shows
+          filter: blob:none    # without the older files themselves
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Sett til side
+        id: angre
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node .github/angre.ts
+        env:
+          STOPPET: ${{ needs.sjekk.outputs.kontroll }}
+      # Also when the step above failed, saying the save wasn't set aside. Not when a newer run has taken over: that one decides
+      - name: Varsle
+        if: always() && steps.angre.outputs.satt != 'overtatt' && env.CAN_NOTIFY == 'true'
+        run: node .github/varsel.ts
+        env:   # the key is handed to this step only
+          VARSEL_NOKKEL: ${{ secrets.VARSEL_NOKKEL }}
+          RAPPORT: ${{ needs.sjekk.outputs.rapport }}
+          SATT: ${{ steps.angre.outputs.satt }}

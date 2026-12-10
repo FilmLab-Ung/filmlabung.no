@@ -1,5 +1,6 @@
 // The site's only server code. Cloudflare serves the built pages (dist/) itself and runs this only for the addresses below
-// (`run_worker_first` in wrangler.jsonc). Nothing is stored. Three jobs, each ending in an e-mail to post@ through Cloudflare:
+// (`run_worker_first` in wrangler.jsonc). Nothing is stored. Three jobs, each ending in an e-mail to post@ through Cloudflare (the
+// notice also to whoever looks after the code):
 //   /skjema/neste-kurs  the short form at /neste-kurs/ (README, "The short form")
 //   /skjema/pamelding   the sign-up form for a course, /kurs/pamelding/ (README, "The sign-up form")
 //   /varsel             a notice from GitHub when a check stops a save made in the editing tool (README, "The notice")
@@ -34,6 +35,8 @@ interface Env {
   EPOST: { send(message: Email): Promise<unknown> };                           // e-mail, held to our senders and to post@
   GRENSE: { limit(options: { key: string }): Promise<{ success: boolean }> };  // how often one visitor may send the form
   VARSEL_NOKKEL?: string;   // the key GitHub must show to send a notice: a secret in Cloudflare and on GitHub, never in the code
+  VARSEL: Env['EPOST'];     // e-mail for the notice's other reader, held to our sender and to the addresses confirmed in the account
+  VARSEL_TIL?: string;      // who that is, whoever looks after the code: their address, a secret (the code is public). None: only post@
   // Klipperommet (README, "Klipperommet"). The switch: "on" switches the editor on, behind its door; "local" opens it without a door
   // and without saving, only where there is no list of editors (the Mac); anything else, or nothing (the standard), leaves it off.
   KLIPPEROMMET?: string;
@@ -144,7 +147,7 @@ async function form(request: Request, env: Env, { page, mail }: typeof FORMS[str
   const sent = data && await mail(data, new Date());
   if (sent === 'trap') return go(THANKS);   // a robot: it is shown the thank-you page, and nothing is sent
   if (!sent) return go(FAILED);
-  return go(await send(env, sent) ? THANKS : FAILED);
+  return go(await send(env.EPOST, sent) ? THANKS : FAILED);
 }
 
 // What a form sent, read only up to 20 kB, far more than either of ours ever is: null if there is more, or if it isn't a form.
@@ -168,7 +171,9 @@ async function notice(request: Request, env: Env): Promise<Response> {
   if (!env.VARSEL_NOKKEL || !same(request.headers.get('Authorization') ?? '', `Bearer ${env.VARSEL_NOKKEL}`)) return new Response(null, { status: 401 });
   const report = await request.json().then(readReport, () => null);
   if (!report) return new Response(null, { status: 400 });
-  return new Response(null, { status: await send(env, noticeFor(report)) ? 204 : 502 });
+  const email = noticeFor(report), to = env.VARSEL_TIL?.trim();
+  const sent = await Promise.all([send(env.EPOST, email), ...(to ? [send(env.VARSEL, { ...email, to })] : [])]);
+  return new Response(null, { status: sent.every(Boolean) ? 204 : 502 });
 }
 
 // Compared in constant time (Cloudflare's own function, not in the browser's types), so the key can't be worked out
@@ -182,10 +187,10 @@ const same = (a: string, b: string) => {
 const TRY_AGAIN = new Set(['E_DELIVERY_FAILED', 'E_INTERNAL_SERVER_ERROR', 'E_RATE_LIMIT_EXCEEDED', 'E_EMAIL_SENDING_NOT_READY']);
 const WAITS = [1, 2, 4];   // seconds before the second, third and fourth try
 
-async function send(env: Env, email: Email): Promise<boolean> {
+async function send(through: Env['EPOST'], email: Email): Promise<boolean> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await env.EPOST.send(email);
+      await through.send(email);
       return true;
     } catch (error) {
       const code = (error as { code?: string }).code ?? 'no code';

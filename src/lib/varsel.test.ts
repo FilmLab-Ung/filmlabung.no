@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reportFrom, readReport, noticeFor, type Run } from './varsel.ts';
+import { reportFrom, readReport, noticeFor, SITE, type Run } from './varsel.ts';
 
 const run = (changes: Partial<Run>): Run => ({
   message: 'Update src/data/om-oss.json (via Pages CMS)', author: 'pages-cms[bot]', time: '2026-11-24T15:52:00+01:00',
@@ -91,10 +91,26 @@ test('the server code takes a report only as reportFrom makes it', () => {
 test('the e-mail says what, when, who, why and what to do, in Norwegian', () => {
   const mail = noticeFor(reportFrom(run({ author: 'christopherdepauw', failed: [{ file: 'vekt.spec.ts', title: '/om-oss/ is light on a phone before scrolling' }, { file: 'vekt.spec.ts', title: '/ is light on a phone before scrolling' }] }))!);
   assert.equal(mail.to, 'post@filmlabung.no');
-  assert.equal(mail.subject, 'Endringen i «Om oss» ble ikke lagt ut');
-  assert.match(mail.text, /^En endring som ble lagret i «Om oss», ble ikke lagt ut på filmlabung\.no\. Nettsiden er som før\.\n/);
+  assert.equal(mail.subject, 'Endringen i «Om oss» er ikke publisert');
+  assert.match(mail.text, /^En endring som ble lagret i «Om oss», er ikke publisert på filmlabung\.no\. Nettsiden er som før, og den som lagret, har ikke gjort noe galt\.\n/);
   assert.match(mail.text, /\nLagret 24\. november 2026 kl\. 15\.52 av christopherdepauw\.\n/);
   assert.match(mail.text, /Hvorfor: Det ble for tungt å laste siden filmlabung\.no\/om-oss\/ og forsiden på mobil\./);
-  assert.match(mail.text, /Hva du gjør: Bruk et mindre bilde, og lagre på nytt\. Hjelper ikke det, send denne e-posten til den som passer på koden\./);
+  assert.match(mail.text, /Hva du gjør: Gjør endringen en gang til, med et mindre bilde\. Hjelper ikke det, send denne e-posten til den som passer på koden\./);
   assert.match(mail.text, /For den som passer på koden: https:\/\/github\.com\/FilmLab-Ung\/filmlabung\.no\/actions\/runs\/1$/);
+});
+
+test('the e-mail says where the change is now: set aside, waiting for the next save, or in the way', () => {
+  const text = (changes: Partial<Run>, aside: boolean) => noticeFor(readReport(JSON.parse(JSON.stringify({ ...reportFrom(run(changes)), aside })))!).text;
+  const course = { message: 'Update src/data/kurs.json (via Klipperommet)', forms: { 'src/data/kurs.json': 'Kurssiden: kurset' } };
+  assert.match(text(course, true), /satt til side, så den neste som lagres, går ut som vanlig\. Den er ikke borte: den ligger i Klipperommet under «Tidligere versjoner», merket «Ikke publisert»\./);
+  assert.match(text({}, true), /satt til side.+I skjemaet står det som var der før\./);
+  assert.match(text({ upload: 'failure' }, false), /Endringen er lagret, og går ut sammen med den neste som lagres\./);
+  assert.match(text({}, false), /Endringen ble ikke satt til side, så nye endringer kan også bli stoppet\./);
+  // A report from before saves were set aside says nothing of it
+  const { aside, ...older } = reportFrom(run({}))!;
+  assert.equal(readReport(older)!.aside, false);
+});
+
+test("the address GitHub's scripts use is the site's", async () => {
+  assert.equal(SITE, (await import('../../astro.config.mjs')).default.site);
 });

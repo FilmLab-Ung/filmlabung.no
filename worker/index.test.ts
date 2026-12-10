@@ -84,3 +84,22 @@ test('each night, a course that ended yesterday: /kurs/ switched to the page bet
 test('each night, without the key (the copy on the Mac): nothing is saved, and the run is marked failed', async () => {
   await assert.rejects(worker.scheduled({}, env as never), /no GitHub App/);
 });
+
+// The notice goes to post@, and to whoever looks after the code, by an address that is only ever a secret on Cloudflare. Both are
+// tried, and GitHub is told if one fails.
+test('the notice goes to post@ and to whoever looks after the code, if that is set', async () => {
+  const report = { kind: 'annet', form: 'Om oss', who: 'Bilge', when: '2026-11-24T15:52:00+01:00', pages: [], picture: '', aside: true, run: 'https://github.com/FilmLab-Ung/filmlabung.no/actions/runs/1', to: 'noen@example.com' };
+  const told = async (extra: object) => {
+    const got: string[][] = [], box = (name: string) => ({ send: async (m: { to: string; subject: string }) => { got.push([name, m.to, m.subject]); } });
+    const answer = await worker.fetch(new Request('https://filmlabung.no/varsel', { method: 'POST', headers: { Authorization: 'Bearer nokkel' }, body: JSON.stringify(report) }),
+      { ...env, EPOST: box('EPOST'), VARSEL: box('VARSEL'), VARSEL_NOKKEL: 'nokkel', ...extra } as never, { waitUntil() {} });
+    return { status: answer.status, got };
+  };
+  // Node has no timingSafeEqual on crypto.subtle, which is Cloudflare's own
+  Object.assign(crypto.subtle, { timingSafeEqual: (a: Uint8Array, b: Uint8Array) => Buffer.compare(a, b) === 0 });
+  const subject = 'Endringen i «Om oss» er ikke publisert';
+  assert.deepEqual(await told({}), { status: 204, got: [['EPOST', 'post@filmlabung.no', subject]] });
+  assert.deepEqual(await told({ VARSEL_TIL: 'kode@example.com\n' }), { status: 204, got: [['EPOST', 'post@filmlabung.no', subject], ['VARSEL', 'kode@example.com', subject]] });
+  const refused = { send: async () => { throw Object.assign(new Error(), { code: 'E_RECIPIENT_NOT_ALLOWED' }); } };
+  assert.deepEqual(await told({ VARSEL_TIL: 'kode@example.com', VARSEL: refused }), { status: 502, got: [['EPOST', 'post@filmlabung.no', subject]] });
+});
