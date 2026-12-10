@@ -48,8 +48,8 @@ function github() {
     const work = join(dir, `job-${++jobs}`), out = join(dir, `out-${jobs}`);
     git(dir, 'clone', '--quiet', '--filter=blob:none', '--no-checkout', `file://${hub}`, work);
     git(work, 'checkout', '--quiet', '--detach', at);
-    return { work, run: () => {
-      const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT], { cwd: work, encoding: 'utf8', env: { ...env, STOPPET: stopped, PUBLISERT: by ?? '', GITHUB_OUTPUT: out } });
+    return { run: (path = env.PATH) => {
+      const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT], { cwd: work, encoding: 'utf8', env: { ...env, PATH: path, STOPPET: stopped, PUBLISERT: by ?? '', GITHUB_OUTPUT: out } });
       return { status, said: stdout + stderr, satt: status ? null : readFileSync(out, 'utf8').trim() };
     } };
   };
@@ -112,10 +112,11 @@ on('main has moved on, before or while it works: the newer run decides', gh => {
   const newer = gh.save('Update 2 (via Klipperommet)', { [KURS]: 'mended' });
   assert.equal(late.run().satt, 'satt=overtatt');
   assert.equal(gh.main(), newer);
-  // Saved in the moment between its look at main and its push: GitHub, asked to take the push, finds main moved
-  const racing = gh.job(newer, site), hook = join(racing.work, '.git/hooks/pre-push');
-  writeFileSync(hook, `#!/bin/sh\nunset GIT_DIR\ngit -C '${gh.hub}' update-ref refs/heads/main "$(git -C '${gh.hub}' commit-tree '${newer}^{tree}' -p ${newer} -m meanwhile)"\n`, { mode: 0o755 });
-  assert.equal(racing.run().satt, 'satt=overtatt');
+  // Saved in the moment between its look at main and its push: by a git of our own, which does that as the undoing is made
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim(), bin = join(gh.dir, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'git'), `#!/bin/sh\nif [ "$1" = commit-tree ]; then '${real}' -C '${gh.hub}' update-ref refs/heads/main "$('${real}' -C '${gh.hub}' commit-tree '${newer}^{tree}' -p ${newer} -m meanwhile)"; fi\nexec '${real}' "$@"\n`, { mode: 0o755 });
+  assert.equal(gh.job(newer, site).run(`${bin}:${env.PATH}`).satt, 'satt=overtatt');
   assert.equal(gh.message(gh.main()), 'meanwhile', 'never forced');
 });
 
