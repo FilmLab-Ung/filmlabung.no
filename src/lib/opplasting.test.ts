@@ -16,7 +16,7 @@ const text = (...images: string[]) => JSON.stringify({ team: images.map(photo =>
 const main = (there: Record<string, string> = {}) => { const asked: string[] = []; return { asked, contents: async (f: string) => { asked.push(f); return new Map(Object.entries(there)); } }; };
 
 test("photos go only where the photo fields of the pages Klipperommet saves upload to", () => {
-  assert.deepEqual([...folders(config)].sort(), ['src/assets', 'src/assets/kalender', COURSE, 'src/assets/stotte', TEAM]);
+  assert.deepEqual([...folders(config)].sort(), ['src/assets', 'src/assets/kalender', 'src/assets/kurs', COURSE, 'src/assets/stotte', TEAM]);
 });
 
 test('a photo or a logo is handed to GitHub as it was sent; anything but a JPG or a PNG, or one too big, is refused, nothing handed over', async () => {

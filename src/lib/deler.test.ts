@@ -378,7 +378,7 @@ test('what you get to try: jobs for Rollekort and Crewpass, gear for Utstyrslist
   assert.equal(one({ _block: 'crew', look: 'passes', title: 'Jobbene', gear }).notes[0], 'Del 1, Hva du får prøve «Jobbene»: ingen jobber, vises ikke.');
 });
 
-test('a film from us: one of the site\'s films (filmer.json), found by its title or file name, whatever the capitals; otherwise it waits, naming the films there are', () => {
+test('a film from us: one of the site\'s films (hjem.json), found by its title or file name, whatever the capitals; otherwise it waits, naming the films there are', () => {
   for (const title of ['Et fordømt liv', ' et  FORDØMT liv ', 'fordomt_liv']) assert.equal(as(only({ _block: 'film', title }), 'film').film?.slug, 'fordomt_liv', title);
   const missing = one({ _block: 'film', title: 'Fordømt' });
   assert.deepEqual([missing.parts[0].unfinished, missing.parts[0].wait, as(missing.parts[0], 'film').film], [true, 'finner ikke filmen', null]);

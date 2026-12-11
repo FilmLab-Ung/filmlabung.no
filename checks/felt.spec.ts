@@ -103,5 +103,5 @@ test('the pages the site builds say no field', () => {
   for (const hidden of ['kurset', 'mellom-kursene', 'alle-delene']) {
     expect(readFileSync(`${dist}/kurs/forhandsvisning/${hidden}/index.html`, 'utf8'), hidden).not.toContain('data-felt');
   }
-  for (const page of ['om-oss', 'kalender', 'neste-kurs']) expect(readFileSync(`${dist}/${page}/index.html`, 'utf8'), page).not.toContain('data-felt');
+  for (const page of ['.', 'om-oss', 'kalender', 'neste-kurs']) expect(readFileSync(`${dist}/${page}/index.html`, 'utf8'), page).not.toContain('data-felt');
 });

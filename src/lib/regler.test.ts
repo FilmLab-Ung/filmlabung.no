@@ -36,7 +36,8 @@ test('the content files of the pages Klipperommet edits keep to their forms, and
     ['om-oss', 'src/data/om-oss.json'], ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json'], ['om-oss', 'checks/ovingssider/om-oss.json'],
     ['stotte', 'src/data/stotte.json'], ['stotte', 'checks/ovingssider/stotte.json'],
     ['aktiviteter', 'src/data/aktiviteter.json'], ['aktiviteter', 'checks/ovingssider/aktiviteter.json'],
-    ['site', 'src/data/site.json'], ['site', 'checks/ovingssider/site.json']])
+    ['site', 'src/data/site.json'], ['site', 'checks/ovingssider/site.json'],
+    ['hjem', 'src/data/hjem.json'], ['hjem', 'checks/ovingssider/hjem.json']])
     assert.deepEqual(why(JSON.parse(readFileSync(file, 'utf8')), form(config, name)), [], file);
 });
 

@@ -18,14 +18,14 @@ export const isBuilt = (path: string) => statSync(join(dist, decodeURIComponent(
 
 if (!pages.length) throw new Error(`No pages in ${dist}/. Build the site first: npm run build`);
 
-// The practice pages (2026-12-05): the course page, the page between courses, Om oss, the supporters, the calendar and the contact details as the checks use them, kept apart from the live
-// content files (src/data/kurs.json, mellom-kursene.json, om-oss.json, stotte.json, aktiviteter.json, site.json). Those change with every real edit, from the room and the forms, as do the
+// The practice pages (2026-12-05): the course page, the page between courses, Om oss, the supporters, the calendar, the contact details and Hjem as the checks use them, kept apart from the live
+// content files (src/data/kurs.json, mellom-kursene.json, om-oss.json, stotte.json, aktiviteter.json, site.json, hjem.json). Those change with every real edit, from the room and the forms, as do the
 // switch for /kurs/ (kurssiden.json) and a draft saved (src/data/utkast/). Checks that change, count, move or name parts work on these,
 // so no real edit ever stops a save. The live files are checked for what they are: that they keep to their forms
 // (src/lib/regler.test.ts, which holds these to the form too), and as the pages built from them (links, accessibility, weight, and each
 // drawing matching its hidden page, checks/klipperommet.spec.ts).
 export const PRACTICE = { kurset: 'checks/ovingssider/kurs.json', 'mellom-kursene': 'checks/ovingssider/mellom-kursene.json', 'om-oss': 'checks/ovingssider/om-oss.json',
-  stotte: 'checks/ovingssider/stotte.json', kalender: 'checks/ovingssider/aktiviteter.json', kontakt: 'checks/ovingssider/site.json' } as const;
+  stotte: 'checks/ovingssider/stotte.json', kalender: 'checks/ovingssider/aktiviteter.json', kontakt: 'checks/ovingssider/site.json', forsiden: 'checks/ovingssider/hjem.json' } as const;
 
 // Git's own id for a file's text: the version the room gives a page, as GitHub does
 export const blob = (text: string) => createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex');

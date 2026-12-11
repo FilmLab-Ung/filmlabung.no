@@ -60,7 +60,7 @@ const course = JSON.parse(readFileSync(PRACTICE.kurset, 'utf8'));
 course.sections[1].show = 'Skjult';
 for (const [name, size] of Object.entries(sizes)) {
   test(`Klipperommet on a ${name}`, async ({ page }) => {
-    test.setTimeout(LONG);   // sixteen scans (27 s alone on a slowed Mac, 2026-12-07)
+    test.setTimeout(LONG);   // seventeen scans (27 s alone on a slowed Mac, 2026-12-07)
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // A draft kept in the browser from an older version of the page, with a part hidden: the warning, and the hidden part's band
@@ -130,6 +130,12 @@ for (const [name, size] of Object.entries(sizes)) {
     await page.locator('#hele').click();
     await page.locator('#panel details[data-at="events.1"] > summary > .t').click();
     expect(await scan(page), 'an event open').toEqual([]);
+    // Forsiden, a film open
+    await page.locator('#side').selectOption('forsiden');
+    await settled();
+    await page.locator('#hele').click();
+    await page.locator('#panel details[data-at="films.1"] > summary > .t').click();
+    expect(await scan(page), 'a film open').toEqual([]);
     // Kontakt, the social media open
     await page.locator('#side').selectOption('kontakt');
     await settled();

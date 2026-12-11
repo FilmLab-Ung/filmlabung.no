@@ -23,9 +23,10 @@ export function set(o: unknown, path: Path, value: unknown) {
 
 // The fields of a group at path, value being what the draft holds there. skip: fields of the form the room leaves to other modules.
 // A focus point is set on the photo in the same group, so it is handed that photo.
+// A field nobody can change (a film's file name) isn't shown
 export function group(f: Field, path: Path, value: unknown, skip: string[] = [], own = false): string {
   const photo = f.fields!.find(x => x.type === 'image')?.name;
-  return f.fields!.filter(x => !skip.includes(x.name!))
+  return f.fields!.filter(x => !x.readonly && !skip.includes(x.name!))
     .map(x => field(x, [...path, x.name!], (value as Value)?.[x.name!], photo && (value as Value)?.[photo], own)).join('');
 }
 
@@ -85,13 +86,14 @@ export const counted = (value: unknown, most: number | string) => `${String(valu
 function list(f: Field, path: Path, items: unknown[], help: string, msg: string, described: string, own: boolean) {
   const { min = 0, max = Infinity } = typeof f.list === 'object' ? f.list : {}, item = { ...f, list: false };
   const moves = own && !f.fields?.some(x => x.type === 'date');   // what has a date stands by its date on the page (Kalender), wherever it is in the list
+  const closed = !!f.fields?.some(x => x.readonly);   // an item has something she can't give it (a film's files): none are added or taken away here
   return `<fieldset class="grp list" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${items.map((v, i) =>
     `<details class="item" data-at="${at([...path, i])}" data-summary="${esc(pattern(f))}"><summary>${moves ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}<span class="t">${esc(summary(pattern(f), v, i))}</span><span class="bad-note">Må rettes</span></summary>
       ${group(item, [...path, i], v, [], own)}
       ${moves ? `<div class="chips"><button type="button" class="tbtn" data-flytt="${at([...path, i])} -1"${i === 0 ? ' disabled' : ''}>↑ Flytt opp</button>
         <button type="button" class="tbtn" data-flytt="${at([...path, i])} 1"${i === items.length - 1 ? ' disabled' : ''}>↓ Flytt ned</button></div>` : ''}
-      <button type="button" class="tbtn" data-remove="${at([...path, i])}"${items.length <= min ? ' disabled' : ''}>Fjern<span class="sr"> ${esc(f.label)} ${i + 1}</span></button></details>`).join('')}
-    <button type="button" class="tbtn" data-add="${at(path)}"${items.length >= max ? ' disabled' : ''}>Legg til<span class="sr"> i ${esc(f.label)}</span></button>${msg}</fieldset>`;
+      ${closed ? '' : `<button type="button" class="tbtn" data-remove="${at([...path, i])}"${items.length <= min ? ' disabled' : ''}>Fjern<span class="sr"> ${esc(f.label)} ${i + 1}</span></button>`}</details>`).join('')}
+    ${closed ? '' : `<button type="button" class="tbtn" data-add="${at(path)}"${items.length >= max ? ' disabled' : ''}>Legg til<span class="sr"> i ${esc(f.label)}</span></button>`}${msg}</fieldset>`;
 }
 
 // "Spill av inngangen" under Inngang (K1), unless this screen asks for less motion: then the page has no entrances to play

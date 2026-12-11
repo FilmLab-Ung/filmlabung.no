@@ -10,6 +10,12 @@ import Who from '../components/Who.astro';
 import WhatsOn from '../components/WhatsOn.astro';
 import Supporters from '../components/Supporters.astro';
 import { site } from '../lib/site';
+import type { Home } from '../lib/hjem';
+
+// hjem: a draft of the photos and the films' texts, from Klipperommet: drawn on request (klipperommet/[side].astro), or at its hidden
+// address (forsiden/[utkast].astro), which has a strip across the top, in the slot. Left out, as saved (src/lib/hjem.ts).
+interface Props { hjem?: Home }
+const { hjem } = Astro.props;
 
 // Labels for search engines: who FilmLab Ung is, in schema.org's fixed format ("Organization"). Nobody sees them; Google's
 // Rich Results Test reads them. Built from site.json, so they always say what the footer says. On Hjem only, as Google suggests.
@@ -30,14 +36,14 @@ const organisation = {
 // "<" written as <, so nothing typed in the editing tool can end the script early
 const labels = JSON.stringify(organisation).replace(/</g, '\\u003c');
 ---
-<Base>
+<Base noindex={Astro.slots.has('strip')}>
   <script slot="head" type="application/ld+json" set:html={labels} />
-  <Poster />
+  <slot name="strip" /><Poster {hjem} />
   <TopFilm />
-  <Studio />
-  <Kurs />
-  <Films />
-  <Who />
+  <Studio {hjem} />
+  <Kurs {hjem} />
+  <Films {hjem} />
+  <Who {hjem} />
   <WhatsOn />
   <Supporters />
 </Base>

@@ -4,7 +4,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Siden
 
-- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Om oss**, **Kalender**, **Støttespillere** eller **Kontakt**.
+- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Forsiden**, **Om oss**, **Kalender**, **Støttespillere** eller **Kontakt**.
 - På en datamaskin viser **Mobil** og **PC** siden så smal eller bred som den blir der. Mobil er viktigst: de fleste ser siden på telefonen.
 
 ## Endre
@@ -19,6 +19,12 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - **Delene** viser alle delene på siden. Der kan du legge til en del, flytte dem (dra i ⋮⋮, eller trykk ↑ ↓) og starte fra en mal.
 - Vil du skjule en del uten å fjerne den, setter du **Vis på siden** til Skjult. **Fjern delen** står nederst i panelet.
 - **Se eksempler** viser alle utseendene en del kan ha.
+
+## Forsiden
+
+- Her bytter du bildene og endrer tekstene til filmene. Trykk på et bilde eller en tekst på siden.
+- Overskriftene er laget for akkurat de ordene som står der, og endres av den som passer på koden. Det samme gjelder en ny film.
+- Trykker du på noe som hører til en annen side, som åpningstidene eller logoene, kommer du dit.
 
 ## Om oss
 

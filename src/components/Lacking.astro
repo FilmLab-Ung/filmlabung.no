@@ -1,0 +1,21 @@
+---
+// The hidden preview of a draft that can't be drawn: what is missing, in her words, instead of the page, so a draft never stops the
+// build. Klipperommet's room reads the list from here too (main > .note; room.ts) and keeps the page as it was.
+import Base from '../layouts/Base.astro';
+interface Props { name: string; lacking: string[] }
+const { name, lacking } = Astro.props;
+---
+<Base title={`Forhåndsvisning av ${name}`} noindex>
+  <section class="wrap note">
+    <p class="lbl">Forhåndsvisning av {name}</p>
+    <h1 class="hl"><span>Noe</span> <span class="o">mangler</span></h1>
+    <p>Siden kan ikke vises før dette er rettet i Klipperommet:</p>
+    <ul>{lacking.map(m => <li>{m}</li>)}</ul>
+  </section>
+</Base>
+
+<style>
+  .note { display: grid; gap: 20px; justify-items: start; max-width: 40rem; padding-block: 48px 72px; }
+  .note .hl { font-size: min(17vw, 6rem); }
+  .note ul { margin: 0; padding-left: 1.2em; font-weight: 600; }
+</style>

@@ -2,6 +2,17 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: Hjem in Klipperommet
+
+The second half of session 9 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). The choices below are Claude's.
+
+| Decided | Why |
+|---|---|
+| The films' texts moved into Hjem's file, and their form into "Forsiden" | They are seen there and nowhere else by themselves. Two files for one page would be two drafts and two saves |
+| It is called Forsiden in the room | As in the forms and in the help texts; "Hjem" is the menu's word |
+| The films can be moved, not added or taken away | A film needs five files made by hand (README, "Adding a film") |
+| A click on Åpent studio or Hvem du møter her, anywhere, opens its photo | The photo lies under all of it, so there is nowhere else to click |
+
 ## 2026-12-11: Kontakt in Klipperommet, and the ages written once
 
 The first half of session 9 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). The choices below are Claude's.

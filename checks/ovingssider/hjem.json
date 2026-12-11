@@ -1,0 +1,89 @@
+{
+  "poster": {
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "alt": "En jente filmer med et kamera.",
+    "focus": {
+      "x": 40,
+      "y": 50
+    }
+  },
+  "studio": {
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "focus": {
+      "x": 20,
+      "y": 30
+    }
+  },
+  "steps": [
+    {
+      "name": "Først",
+      "image": "/src/assets/kursside/jente_kamera.jpg",
+      "alt": "En jente filmer med et kamera.",
+      "focus": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    {
+      "name": "Så",
+      "image": "/src/assets/kursside/jente_kamera.jpg",
+      "alt": "En jente filmer med et kamera.",
+      "focus": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    {
+      "name": "Deretter",
+      "image": "/src/assets/kursside/jente_kamera.jpg",
+      "alt": "En jente filmer med et kamera.",
+      "focus": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    {
+      "name": "Nesten",
+      "image": "/src/assets/kursside/jente_kamera.jpg",
+      "alt": "En jente filmer med et kamera.",
+      "focus": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    {
+      "name": "Til slutt",
+      "image": "/src/assets/kursside/jente_kamera.jpg",
+      "alt": "En jente filmer med et kamera.",
+      "focus": {
+        "x": 50,
+        "y": 50
+      }
+    }
+  ],
+  "who": {
+    "image": "/src/assets/kursside/jente_kamera.jpg",
+    "alt": "En jente filmer med et kamera.",
+    "focus": {
+      "x": 40,
+      "y": 50
+    }
+  },
+  "films": [
+    {
+      "slug": "ukm_reklame",
+      "title": "Øvingsfilmen",
+      "kind": "Reklamefilm",
+      "year": 2024,
+      "text": "En film laget for øving."
+    },
+    {
+      "slug": "fiskebolle",
+      "title": "Prøvefilmen",
+      "kind": "Kortfilm",
+      "year": 2026,
+      "director": "Øve Prøvesen",
+      "text": "En annen film, med regissør."
+    }
+  ]
+}

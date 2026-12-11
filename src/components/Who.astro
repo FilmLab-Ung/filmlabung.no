@@ -3,11 +3,16 @@
 // The photo, its description and its focus point: "who" in src/data/hjem.json.
 import { Picture } from 'astro:assets';
 import { file, at } from '../lib/bilder';
-import { who } from '../data/hjem.json';
+import { feltet } from '../lib/felt';
+import { home, type Home } from '../lib/hjem';
+
+// hjem: a draft, from Klipperommet (src/pages/index.astro); left out, as saved
+interface Props { hjem?: Home }
+const { who } = Astro.props.hjem ?? home;
 ---
-<section class="who" aria-labelledby="h-who">
+<section class="who" aria-labelledby="h-who" {...feltet(Astro.locals)('who', 'image')}>
   <Picture src={file(who.image)} formats={['avif', 'webp']} widths={[640, 960, 1440]} sizes="(min-width: 900px) 100vw, 250vw"
-    alt={who.alt} style={at(who)} />
+    alt={who.alt ?? ''} style={at(who)} />
   <div class="wrap in">
     <h2 id="h-who">Hvem du møter her</h2>
     <p class="line">Det er alltid en voksen her som <em>hjelper deg.</em></p>

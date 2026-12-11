@@ -165,6 +165,9 @@ function load(next: Document, parts: number[]) {
   frame.replaceWith(fresh);
   frame = fresh;
   const doc = frameDoc();
+  // Hjem's films take a step in the browser's history when opened, and step back when closed (Films.astro). In a frame written into, a
+  // step back leaves it empty, so here they take none
+  Object.assign(doc.defaultView!.history, { pushState() {}, back() {} });
   doc.open();
   doc.write(`<!doctype html>\n${next.documentElement.outerHTML}`);
   doc.close();
@@ -289,6 +292,13 @@ function tab(part: HTMLElement, n: number | undefined) {
 // (a question opened, a card turned, the ticker paused), as does a click that ends a selection of words. Not on a template tried.
 // A click on a word from a field opens the panel at that field (module E8a, toField below), and the part's own button or link, if the
 // word is on one, still does its own thing too. In the words she types in on the page (module E8b), a click only moves the cursor.
+// A word from a field, or what another of the room's pages has (data-side: src/lib/felt.ts), whichever is the nearer: the hours in Hjem's
+// Åpent studio, whose section is its photo's, are Kalender's
+const OTHERS = pages.map(p => `[data-side="${p.side}"]`).join();
+const wordAt = (target: Element) => {
+  const el = target.closest<HTMLElement>(`[data-felt], ${OTHERS}`);
+  return el?.dataset.felt ? el : null;
+};
 const OWN = 'button, summary, input, select, textarea, label, video, audio, [role="button"]';
 function clicked(e: MouseEvent) {
   const target = e.target as Element, tab = target.closest<HTMLElement>('.km-merke');
@@ -298,7 +308,7 @@ function clicked(e: MouseEvent) {
   // ended the typing before it comes here.
   if (writing && (writing.el.contains(target) || target.contains(writing.el))) return e.preventDefault();
   const selection = frameDoc().getSelection(), selected = !!selection?.toString();
-  const word = !showsTried && toField(target.closest<HTMLElement>('[data-felt]'), e, selected ? selection!.getRangeAt(0) : null);
+  const word = !showsTried && toField(wordAt(target), e, selected ? selection!.getRangeAt(0) : null);
   if (e.defaultPrevented) return;
   if (word) atCorner(target.closest('[data-felt]'));
   const link = target.closest('a[href]');
@@ -308,7 +318,7 @@ function clicked(e: MouseEvent) {
     if (href.startsWith('#')) return frameDoc().getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
   }
   if (word || showsTried || target.closest(OWN) || selected) return;
-  const back = page.name, other = pages.find(p => p.side === target.closest<HTMLElement>('[data-side]')?.dataset.side);
+  const back = page.name, other = pages.find(p => p.side === target.closest<HTMLElement>(OTHERS)?.dataset.side);
   if (other) {   // what another of the room's pages has (the logos, on Om oss): that page opens
     turnTo(other);
     return toast(`Dette endres i «${other.name}». Velg «${back}» i listen øverst for å gå tilbake.`);
@@ -362,7 +372,7 @@ function toField(word: HTMLElement | null, e: MouseEvent, chosen: Range | null) 
 // tag stays over those words, and pointing elsewhere shows only the dashed line.
 function pointed(e: PointerEvent) {
   if (e.pointerType === 'touch' || writing) return;
-  const doc = frameDoc(), word = showsTried ? null : (e.target as Element).closest<HTMLElement>('[data-felt]'), at = fieldOf(word);
+  const doc = frameDoc(), word = showsTried ? null : wordAt(e.target as Element), at = fieldOf(word);
   if (!at) return doc.querySelector('body > .km-navn')?.remove();
   const name = tagName(at.field);
   if (!name) return doc.querySelector('body > .km-navn')?.remove();

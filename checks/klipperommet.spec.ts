@@ -17,6 +17,7 @@ const PAGES = [   // each page the editor draws, the content file its draft is a
   { side: 'alle-delene', draft: 'src/data/katalog.json', hidden: '/kurs/forhandsvisning/alle-delene/' },
   { side: 'om-oss', draft: 'src/data/om-oss.json', hidden: '/om-oss/' },   // the page visitors see: its hidden page is only its draft's
   { side: 'kalender', draft: 'src/data/aktiviteter.json', hidden: '/kalender/' },
+  { side: 'forsiden', draft: 'src/data/hjem.json', hidden: '/' },
 ];
 const json = { 'Content-Type': 'application/json' };
 // Every address of Klipperommet's: the room (with and without the slash), its drawings, Lagre and the checks after it, its list of
@@ -139,6 +140,21 @@ test('kalender: a draft not finished is drawn all the same; the footer shows its
   // On the room's other pages the hours lead to Kalender; on the site they say nothing of it
   expect(await (await draw('om-oss', readFileSync('src/data/om-oss.json', 'utf8'))).text()).toMatch(/<span data-side="kalender"[^>]*>Åpent studio: /);
   expect(readFileSync(`${dist}/kalender/index.html`, 'utf8')).not.toMatch(/data-felt|data-side|data-utkast/);
+});
+
+test('forsiden: a draft not finished is drawn all the same, or says what is missing', async () => {
+  const hjem = JSON.parse(readFileSync('checks/ovingssider/hjem.json', 'utf8')), film = hjem.films[0];
+  for (const one of [{ ...film, title: '', text: '' }, { slug: film.slug }, { ...film, year: null, director: '' }]) {
+    const drawn = await draw('forsiden', JSON.stringify({ ...hjem, films: [one], steps: hjem.steps.map((s: object) => ({ ...s, name: '', alt: '' })) }));
+    expect(drawn.status, JSON.stringify(one)).toBe(200);
+    const html = await drawn.text();
+    expect(html).not.toMatch(/undefined|NaN|>null/);
+    expect(html, 'an empty heading would stop the draft at the accessibility check').not.toMatch(/<h3[^>]*>\s*<\/h3>/);
+  }
+  const lacking = await (await draw('forsiden', JSON.stringify({ ...hjem, poster: {}, steps: [{ name: 'Først', image: '/src/assets/finnes-ikke.jpg' }] }))).text();
+  expect(lacking).toContain('bildet på plakaten mangler');
+  expect(lacking).toContain('bildet til steg 1 mangler');
+  expect((await draw('forsiden', '{}')).status).toBe(200);
 });
 
 // The contact details stand in the footer of every page, which is drawn from the draft there

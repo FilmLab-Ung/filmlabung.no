@@ -4,15 +4,20 @@
 // The photo, its description and its focus point: "poster" in src/data/hjem.json.
 import { Picture } from 'astro:assets';
 import { file, at } from '../lib/bilder';
-import { poster } from '../data/hjem.json';
+import { feltet } from '../lib/felt';
+import { home, type Home } from '../lib/hjem';
 import { site } from '../lib/site';
+
+// hjem: a draft, from Klipperommet (src/pages/index.astro); left out, as saved
+interface Props { hjem?: Home }
+const { poster } = Astro.props.hjem ?? home, f = feltet(Astro.locals), contact = feltet(Astro.locals, 'kontakt', false)();
 ---
 <section class="poster wrap">
   <div class="fold">
     <div class="frame">
       <Picture class="photo" src={file(poster.image)} formats={['avif', 'webp']} widths={[400, 640, 800, 1080, 1440]}
         sizes="(min-width: 1280px) 520px, (min-width: 900px) 40vw, 100vw" loading="eager" fetchpriority="high"
-        alt={poster.alt} style={at(poster)} />
+        alt={poster.alt ?? ''} style={at(poster)} {...f('poster', 'image')} />
     </div>
     <div class="t">
       <h1 class="hl"><span>Din idé.</span> <span>Din historie.</span> <span class="o">Din film.</span></h1>
@@ -22,10 +27,10 @@ import { site } from '../lib/site';
   </div>
   <ul class="facts">
     <li>Gratis</li>
-    <li>{site.ages}</li>
+    <li {...contact}>{site.ages}</li>
     <li>Ingen erfaring trengs</li>
     <li>Lån utstyr</li>
-    <li class="place">
+    <li class="place" {...contact}>
       <a href={site.place.map} target="_blank" rel="noopener" aria-label={`${site.place.name}, Arendal. Åpne i kart`}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
         {site.place.name}, Arendal

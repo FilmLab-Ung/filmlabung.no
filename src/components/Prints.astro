@@ -4,14 +4,19 @@
 // AVIF where the browser takes it: about half the weight of WebP.
 import { Picture } from 'astro:assets';
 import { file, at } from '../lib/bilder';
-import { steps } from '../data/hjem.json';
+import { feltet } from '../lib/felt';
+import { home, type Home } from '../lib/hjem';
+
+// hjem: a draft, from Klipperommet (src/pages/index.astro); left out, as saved
+interface Props { hjem?: Home }
+const { steps = [] } = Astro.props.hjem ?? home, f = feltet(Astro.locals);
 ---
 <ol class="prints" aria-label="Slik går et kurs">
   {steps.map((step, i) => (
     <li>
       <div class="print">
-        <div class="ph"><Picture class="bw" src={file(step.image)} formats={['avif', 'webp']} widths={[240, 400, 640]} sizes="(min-width: 900px) 18vw, 45vw" alt={step.alt} style={at(step)} /></div>
-        <p><small>0{i + 1}</small> {step.name}</p>
+        <div class="ph" {...f('steps', i, 'image')}><Picture class="bw" src={file(step.image)} formats={['avif', 'webp']} widths={[240, 400, 640]} sizes="(min-width: 900px) 18vw, 45vw" alt={step.alt ?? ''} style={at(step)} /></div>
+        <p {...f('steps', i, 'name')}><small>0{i + 1}</small> {step.name}</p>
       </div>
     </li>
   ))}

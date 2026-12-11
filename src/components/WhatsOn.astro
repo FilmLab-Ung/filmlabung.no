@@ -7,9 +7,10 @@
 import { akt } from '../lib/innhold';
 import { DAYS, hours } from '../lib/aktiviteter';
 import { kurs, asEvent } from '../lib/kurs';
+import { feltet } from '../lib/felt';
 const course = asEvent(kurs);
 ---
-<section class="cal" aria-labelledby="h-cal">
+<section class="cal" aria-labelledby="h-cal" {...feltet(Astro.locals, 'kalender', false)()}>
   <div class="wrap">
     <h2 class="hl" id="h-cal">Hva skjer</h2>
     <ul class="tickets" data-kurs={course && JSON.stringify(course)}>

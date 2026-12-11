@@ -23,6 +23,7 @@ import about from '../../data/om-oss.json?raw';
 import supporters from '../../data/stotte.json?raw';
 import calendar from '../../data/aktiviteter.json?raw';
 import contact from '../../data/site.json?raw';
+import homePage from '../../data/hjem.json?raw';
 import { compiledContent as welcomeText } from '../../components/klipperommet/velkommen.md';
 import { compiledContent as guideText } from '../../components/klipperommet/veiledning.md';
 
@@ -37,6 +38,7 @@ const COURSE = (side: string) => ({ address: '/kurs/', hidden: `/kurs/forhandsvi
 const PAGES = [
   { side: 'kurset', name: 'Kurset', built: course, ...COURSE('kurset') },
   { side: 'mellom-kursene', name: 'Mellom kursene', built: between, ...COURSE('mellom-kursene') },
+  { side: 'forsiden', name: 'Forsiden', built: homePage, address: '/', hidden: '/', preview: '/forsiden/forhandsvisning/' },
   { side: 'om-oss', name: 'Om oss', built: about, address: '/om-oss/', hidden: '/om-oss/', preview: '/om-oss/forhandsvisning/' },
   { side: 'kalender', name: 'Kalender', built: calendar, address: '/kalender/', hidden: '/kalender/', preview: '/kalender/forhandsvisning/' },
   { side: 'stotte', name: 'Støttespillere', built: supporters, address: '/', hidden: '/', preview: '/stottespillere/forhandsvisning/' },

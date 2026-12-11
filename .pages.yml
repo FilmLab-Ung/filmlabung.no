@@ -1501,7 +1501,8 @@ content:
       - { name: look, component: utseende }
       - { name: sections, component: delene }
   - name: hjem
-    label: "Forsiden: bildene"
+    label: Forsiden
+    description: "Bildene og tekstene til filmene. Overskriftene er laget for akkurat de ordene som står der, og endres av den som passer på koden."
     type: file
     path: src/data/hjem.json
     format: json
@@ -1542,35 +1543,32 @@ content:
           - { name: image, label: Bilde, type: image, required: true }
           - { name: alt, component: beskrivelse }
           - { name: focus, component: fokus }
-
-  - name: filmer
-    label: Filmer
-    description: "Tekstene til filmene på forsiden. En ny film trenger filmfiler og må legges inn av den som passer på koden."
-    type: file
-    path: src/data/filmer.json
-    format: json
-    list:
-      collapsible:
-        collapsed: true
-        summary: "{title}"
-    fields:
-      - name: slug
-        label: Filnavn
-        description: "Filmfilene heter dette. Kan ikke endres her."
-        type: string
-        readonly: true
-      - { name: title, label: Tittel, type: string, required: true }
-      - name: kind
-        label: Type
-        description: "For eksempel Kortfilm eller Reklamefilm."
-        type: string
-        required: true
-      - { name: year, label: År, type: number, required: true }
-      - name: director
-        label: Regi
-        description: "Kan stå tomt. Vises som «Regi: …»."
-        type: string
-      - { name: text, label: Omtale, type: text, required: true }
+      - name: films
+        label: Filmene
+        description: "En ny film trenger filmfiler og må legges inn av den som passer på koden."
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{title}"
+        fields:
+          - name: slug
+            label: Filnavn
+            description: "Filmfilene heter dette. Kan ikke endres her."
+            type: string
+            readonly: true
+          - { name: title, label: Tittel, type: string, required: true }
+          - name: kind
+            label: Type
+            description: "For eksempel Kortfilm eller Reklamefilm."
+            type: string
+            required: true
+          - { name: year, label: År, type: number, required: true }
+          - name: director
+            label: Regi
+            description: "Kan stå tomt. Vises som «Regi: …»."
+            type: string
+          - { name: text, label: Omtale, type: text, required: true }
 
   - name: om-oss
     label: Om oss

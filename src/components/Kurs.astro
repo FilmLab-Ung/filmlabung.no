@@ -5,7 +5,14 @@
 // a page (the page between courses, or a course that is closed) a link leads on to it.
 import Prints from './Prints.astro';
 import { kurs, joinable, toCourse, readMore, shown } from '../lib/kurs';
-const more = readMore(shown);
+import { feltet } from '../lib/felt';
+import type { Home } from '../lib/hjem';
+
+// hjem: a draft, from Klipperommet (src/pages/index.astro); left out, as saved
+interface Props { hjem?: Home }
+const { hjem } = Astro.props, more = readMore(shown);
+// In Klipperommet's room, a click on the published course opens it
+const course = kurs.published ? feltet(Astro.locals, 'kurset', false)() : {};
 ---
 <section class="kurs" id="kurs" aria-labelledby="h-kurs">
   <div class="wrap in">
@@ -15,9 +22,9 @@ const more = readMore(shown);
         <h2 class="hl" id="h-kurs">Kurs</h2>
         <p class="tag">Lær å lage film <em>fra start til slutt.</em></p>
       </div>
-      <p class="dev">{kurs.published ? <>{kurs.name} fremkalles <b>{kurs.short}</b></> : <>Neste kurs fremkalles <b>snart</b></>}</p>
+      <p class="dev" {...course}>{kurs.published ? <>{kurs.name} fremkalles <b>{kurs.short}</b></> : <>Neste kurs fremkalles <b>snart</b></>}</p>
     </div>
-    <Prints />
+    <Prints {hjem} />
     <div class="bottom">
       <p class="meta">Fast gruppe · Egen veileder · Gratis</p>
       <div class="acts">

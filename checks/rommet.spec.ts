@@ -2634,13 +2634,66 @@ test('Kontakt: opened by a click on the phone number in a footer; changed, the f
   expect(errors).toEqual([]);
 });
 
+// Forsiden in the room (README, "Forsiden in the room"): Hjem's photos and the films' texts
+test("Forsiden: a film's text typed on the page, its film still played; photos opened by a click and cut anew; nothing to add or take away", async ({ page }) => {
+  const sent: string[] = [], errors: string[] = [];
+  page.on('request', r => { if (drawing(r)) sent.push(r.postData()!); });
+  page.on('pageerror', e => errors.push(e.message));
+  await open(page, 'forsiden');
+  await page.locator('#bredde').getByText('PC').click();
+  expect(sent.at(-1), 'loaded as its file').toBe(readFileSync(FILES.forsiden, 'utf8'));
+  const inFrame = page.frameLocator('#siden'), text = inFrame.locator('.films .desc').nth(1), full = inFrame.locator('video.full');
+  await text.click({ position: { x: 1, y: 8 } });
+  await page.keyboard.type('Ny! ');
+  await page.keyboard.press('Escape');
+  await settled(page);
+  await expect(text).toHaveText('Ny! En annen film, med regissør.');
+  expect(JSON.parse(sent.at(-1)!).films[1].text).toBe('Ny! En annen film, med regissør.');
+  // The films were put in anew, and their buttons still work; closed, the page is still there
+  await inFrame.locator('.films .watch').nth(1).click();
+  await expect(full).toHaveCount(1);
+  await inFrame.locator('.films .close').nth(1).click();
+  await expect(full).toHaveCount(0);
+  await expect(text).toBeVisible();
+  // A film has files only whoever looks after the code can make: moved, but not added or taken away, nor its file name shown
+  await expect(page.locator('#panel [data-add="films"], #panel [data-remove^="films."], #panel [data-path$=".slug"]')).toHaveCount(0);
+  await page.locator('#panel [data-flytt="films.1 -1"]').click();
+  await settled(page);
+  await expect(inFrame.locator('.films h3')).toHaveText(['Prøvefilmen', 'Øvingsfilmen']);
+
+  // A photo clicked: its field, and where its people are, seen at once on the page
+  for (const [there, path] of [['.poster .photo', 'poster.image'], ['.studio .hl', 'studio.image'], ['.prints .ph >> nth=2', 'steps.2.image'], ['.who h2', 'who.image']]) {
+    await inFrame.locator(there).click();
+    await expect(page.locator(`#panel [data-velg="${path}"]`)).toBeFocused();
+  }
+  const photo = page.locator('#panel [data-sikte="who.focus"] .flate'), box = (await photo.boundingBox())!;
+  await photo.click({ position: { x: box.width * .75, y: box.height / 2 } });
+  await settled(page);
+  const { x, y } = JSON.parse(sent.at(-1)!).who.focus;
+  expect(Math.abs(x - 75)).toBeLessThan(2);
+  await expect(inFrame.locator('.who img')).toHaveCSS('object-position', `${x}% ${y}%`);
+  expect(errors).toEqual([]);
+});
+
+test('Forsiden: what it shows from the other pages leads to them', async ({ page }) => {
+  await open(page, 'forsiden');
+  const inFrame = page.frameLocator('#siden');
+  for (const [there, side] of [['.studio .times li', 'kalender'], ['.studio .meta', 'kontakt'], ['.cal h3', 'kalender'], ['.facts .place a', 'kontakt'], ['.band a', 'stotte']]) {
+    await inFrame.locator(there).first().click();
+    await expect(page.locator('#side'), there).toHaveValue(side);
+    await settled(page);
+    await page.locator('#side').selectOption('forsiden');
+    await settled(page);
+  }
+});
+
 // Om oss in the room (README, "Om oss in the room"): a page without parts, always shown on the site
 test('Om oss: picked in the list of pages, loaded as its file, drawn as it is written, with nothing about parts', async ({ page }) => {
   const sent: Buffer[] = [];
   page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
   await given(page, d => { d.saving = true; });
   await open(page);
-  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss', 'Kalender', 'Støttespillere', 'Kontakt']);
+  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Forsiden', 'Om oss', 'Kalender', 'Støttespillere', 'Kontakt']);
   await page.locator('#side').selectOption('om-oss');
   await settled(page);
   expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'as loaded').toBe(true);

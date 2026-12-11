@@ -4,6 +4,7 @@
 //   kurset          the course page, from a draft of src/data/kurs.json
 //   mellom-kursene  the page between courses, from a draft of src/data/mellom-kursene.json
 //   alle-delene     the catalogue page, from a draft of src/data/katalog.json (its parts; the course from its saved form)
+//   forsiden        Hjem, from a draft of src/data/hjem.json
 //   om-oss          Om oss, from a draft of src/data/om-oss.json
 //   kalender        Kalender, from a draft of src/data/aktiviteter.json
 //   kontakt         the contact details, from a draft of src/data/site.json
@@ -18,6 +19,7 @@
 // those of the parts it has (Klipperommet-Har), and each of those is left out, a placeholder in its place, for the room to put back.
 import Hidden from '../kurs/forhandsvisning/[side].astro';
 import Catalogue from '../kurs/forhandsvisning/alle-delene.astro';
+import HomeDraft from '../forsiden/[utkast].astro';
 import AboutDraft from '../om-oss/[utkast].astro';
 import CalendarDraft from '../kalender/[utkast].astro';
 import ContactDraft from '../kontakt/[utkast].astro';
@@ -28,7 +30,7 @@ import { shownOn, lyingOn, type Part } from '../../lib/deler';
 export const prerender = false;
 
 const { side } = Astro.params;
-if (!['kurset', 'mellom-kursene', 'alle-delene', 'om-oss', 'stotte', 'kalender', 'kontakt'].includes(side!)) return new Response(null, { status: 404 });
+if (!['kurset', 'mellom-kursene', 'alle-delene', 'forsiden', 'om-oss', 'stotte', 'kalender', 'kontakt'].includes(side!)) return new Response(null, { status: 404 });
 if (Astro.request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
 const draft = await Astro.request.json().catch(() => null);
 if (typeof draft !== 'object' || draft === null || Array.isArray(draft)) return new Response(null, { status: 400 });
@@ -60,4 +62,4 @@ if (page) {
   Astro.response.headers.set('Klipperommet-Avtrykk', prints.join(' '));
 }
 ---
-{page ? <Hidden {page} name={page.kind === 'course' ? 'kurset' : 'siden mellom kursene'} {kept} /> : side === 'om-oss' ? <AboutDraft om={draft} strip={false} /> : side === 'stotte' ? <SupportersDraft logos={draft} strip={false} /> : side === 'kontakt' ? <ContactDraft contact={draft} strip={false} /> : side === 'kalender' ? <CalendarDraft kal={draft} strip={false} /> : <Catalogue sections={draft.sections} />}
+{page ? <Hidden {page} name={page.kind === 'course' ? 'kurset' : 'siden mellom kursene'} {kept} /> : side === 'forsiden' ? <HomeDraft hjem={draft} strip={false} /> : side === 'om-oss' ? <AboutDraft om={draft} strip={false} /> : side === 'stotte' ? <SupportersDraft logos={draft} strip={false} /> : side === 'kontakt' ? <ContactDraft contact={draft} strip={false} /> : side === 'kalender' ? <CalendarDraft kal={draft} strip={false} /> : <Catalogue sections={draft.sections} />}

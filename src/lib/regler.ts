@@ -6,7 +6,7 @@
 
 // A field as .pages.yml writes it. A "component" is a field written once and used in several places (`components:` there).
 export interface Field {
-  name?: string; label?: string; description?: string; type?: string; component?: string; default?: unknown; required?: boolean;
+  name?: string; label?: string; description?: string; type?: string; component?: string; default?: unknown; required?: boolean; readonly?: boolean;
   fields?: Field[]; blocks?: Field[];
   list?: boolean | { min?: number; max?: number; collapsible?: { collapsed?: boolean; summary?: string } };
   pattern?: { regex: string; message?: string };

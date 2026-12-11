@@ -5,22 +5,27 @@
 // Desktop: the photo fills the section, zoomed so the faces sit clear of the title, darkest in the middle column.
 import { Picture } from 'astro:assets';
 import { file, at } from '../lib/bilder';
-import { studio } from '../data/hjem.json';
+import { feltet } from '../lib/felt';
+import { home, type Home } from '../lib/hjem';
 import { akt } from '../lib/innhold';
 import { site } from '../lib/site';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
+
+// hjem: a draft, from Klipperommet (src/pages/index.astro); left out, as saved
+interface Props { hjem?: Home }
+const { studio } = Astro.props.hjem ?? home, { locals } = Astro;
 ---
-<section class="studio" id="studio" aria-labelledby="h-studio">
+<section class="studio" id="studio" aria-labelledby="h-studio" {...feltet(locals)('studio', 'image')}>
   <div class="bg">
     <Picture class="bw" src={file(studio.image)} formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(min-width: 900px) 125vw, 225vw" alt="" style={at(studio)} />
   </div>
   <p class="pre">FilmLab Ung presenterer</p>
   <h2 class="hl" id="h-studio">Åpent studio</h2>
   <p class="lbl">Visninger</p>
-  <ul class="times">
+  <ul class="times" {...feltet(locals, 'kalender', false)()}>
     {akt.studio.days.map(d => <li><small>{DAYS_LONG[d]}</small> <b>{hours(akt)}</b></li>)}
   </ul>
-  <p class="meta">{site.ages} <i aria-hidden="true">·</i> Gratis <i aria-hidden="true">·</i> Ingen påmelding</p>
+  <p class="meta" {...feltet(locals, 'kontakt', false)()}>{site.ages} <i aria-hidden="true">·</i> Gratis <i aria-hidden="true">·</i> Ingen påmelding</p>
   <p class="say">Lån utstyr, rediger, få hjelp eller jobb med egne prosjekter.</p>
   <p class="adult">Det er alltid en voksen til stede.</p>
   <a class="more" href="/kalender/">Se kalenderen →</a>

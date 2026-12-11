@@ -14,14 +14,14 @@
 //
 // Some parts show what the page itself already knows, so it is typed once, in the course form: Fakta (the facts), Oppfordring
 // (the sign-up), Sted og oppmøte (the place), Nedtelling (the dates). Hvem leder kurset finds the team's portraits on Om oss
-// (src/data/om-oss.json), and Film fra oss its film among the site's films (src/data/filmer.json), both by name.
+// (src/data/om-oss.json), and Film fra oss its film among Hjem's (src/data/hjem.json), both by name.
 //
 // A part can also wait for something other than words: Side om side until its photo is chosen (photos are chosen with the team,
 // never guessed, so a new one starts without), Nedtelling while the page has no date for it, Film fra oss while no film on the
 // site has the title typed. The same rule as for brackets: the
 // hidden pages show it marked, saying what it waits for; the page /kurs/ shows leaves it out.
 import om from '../data/om-oss.json' with { type: 'json' };
-import filmer from '../data/filmer.json' with { type: 'json' };
+import hjem from '../data/hjem.json' with { type: 'json' };
 import { DAYS, DAYS_LONG, MONTHS, MONTHS_LONG, day } from './aktiviteter.ts';
 import type { Page } from './kurs.ts';
 import { unquote } from './sitat.ts';
@@ -168,7 +168,7 @@ export interface Subtitle { text: string; tc: string; photo: number; index: numb
 // Hva du får prøve: a job (learn: what you learn, one per line in the form) or a piece of gear (count: 0 when not typed)
 export interface Role { name: string; what: string; learn: string[]; unfinished: boolean; index: number }
 export interface Gear { name: string; count: number; note: string; unfinished: boolean; index: number }
-export type Film = (typeof filmer)[number];
+export type Film = (typeof hjem.films)[number];
 // Someone in Hvem leder kurset: from the team on Om oss (member: their portrait and face are used) or a guest with a photo of their own
 export interface Person {
   name: string; first: string; job: string; line: string; member: boolean;
@@ -251,7 +251,7 @@ export function member(name: string, team: readonly Member[]) {
 }
 
 // A film on the site, by its title or file name, whatever the capitals or spacing
-export const film = (title: string, films: readonly Film[] = filmer) => films.find(f => [f.title, f.slug].some(x => fold(x).trim() === fold(title).trim()));
+export const film = (title: string, films: readonly Film[] = hjem.films) => films.find(f => [f.title, f.slug].some(x => fold(x).trim() === fold(title).trim()));
 
 // Manus's subtitles: what is said, each with the "– " a subtitle starts with; a scene with nothing said gives none. A script with no
 // lines said at all shows what happens instead, in brackets. The photo behind changes with each scene, or every second line when
@@ -414,7 +414,7 @@ export function readParts(stored: unknown, team: readonly Member[] = om.team, da
       part = { ...shared, kind, look: look(kind, raw.look), film: found ?? null };
       if (!found && !marked) {
         Object.assign(part, { unfinished: true, wait: 'finner ikke filmen' });
-        notes.push(`${named}: ingen film på nettsiden heter det, så den vises ikke. Filmene: ${filmer.map(f => f.title).join(', ')}.`);
+        notes.push(`${named}: ingen film på nettsiden heter det, så den vises ikke. Filmene: ${hjem.films.map(f => f.title).join(', ')}.`);
       }
     } else {
       const image = clean(raw.door?.image);

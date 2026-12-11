@@ -1,0 +1,16 @@
+---
+// Hjem's hidden preview, /forsiden/forhandsvisning/: the draft saved in Klipperommet and not yet published (src/lib/utkast.ts). Made only
+// while there is one; no login, but in no menu, and kept from search engines (here, and astro.config.mjs). A draft with a photo missing
+// is listed instead of drawn, so it never stops the build. Klipperommet draws a draft on request with this file too, without the strip
+// (src/pages/klipperommet/[side].astro).
+import Lacking from '../../components/Lacking.astro';
+import Strip from '../../components/Strip.astro';
+import Page from '../index.astro';
+import { missing, type Home } from '../../lib/hjem';
+import { homeDraft } from '../../lib/utkast';
+
+export const getStaticPaths = () => homeDraft ? [{ params: { utkast: 'forhandsvisning' }, props: { hjem: homeDraft } }] : [];
+interface Props { hjem: Home; strip?: boolean }
+const { hjem, strip = true } = Astro.props, lacking = missing(hjem);
+---
+{lacking.length > 0 ? <Lacking name="forsiden" {lacking} /> : strip ? <Page {hjem}><Strip slot="strip" name="forsiden" /></Page> : <Page {hjem} />}
