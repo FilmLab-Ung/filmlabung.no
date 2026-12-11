@@ -28,6 +28,9 @@ test('a photo only in her browser: its size goes with its name to be drawn, and 
   const href = encodeURIComponent(sent), url = (i: string) => i === IMAGE ? 'blob:her' : undefined;
   assert.equal(putBack(`<source srcset="/klipperommet/bilde?href=${href}&amp;w=300&amp;f=avif 300w, /klipperommet/bilde?href=${href}&amp;w=600 600w"><img src="${sent}">`, url),
     '<source srcset="blob:her 300w, blob:her 600w"><img src="blob:her">');
+  // Kalender hands its pictures to its script as data in the page (Calendar.astro): her copy is under the same name in both, and nothing after it is lost
+  const data = JSON.stringify({ [sent]: { small: `/klipperommet/bilde?href=${href}&w=480`, big: sent, w: 480 } }).replaceAll('&', '&#38;').replaceAll('"', '&#34;');
+  assert.equal(putBack(`<ol data-links="${data}">`, url).replaceAll('&#34;', '"'), '<ol data-links="{"blob:her":{"small":"blob:her","big":"blob:her","w":480}}">');
   const others = '<img src="/klipperommet/bilde?href=%2F_astro%2Frawad.abc.jpg&amp;w=300">';
   assert.equal(putBack(others, url), others);
   assert.ok(hasOnlyHere(`{"photo":"${sent}"}`) && !hasOnlyHere(`{"photo":"${IMAGE}"}`));

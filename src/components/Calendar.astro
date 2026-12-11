@@ -9,17 +9,23 @@
 // shows the visitor's own month and today, and switches on the arrows.
 import { withCourse } from '../lib/innhold';
 import { kurs, asEvent } from '../lib/kurs';
-import { DAYS_LONG, hours } from '../lib/aktiviteter';
+import { drafted, hours, weekdays, type Stored } from '../lib/aktiviteter';
+import { feltet } from '../lib/felt';
 import { getImage } from 'astro:assets';
 import { month, html, soon, earlier, type Links } from '../lib/kalender';
-import { file } from '../lib/bilder';
+import { exists, file } from '../lib/bilder';
 import site from '../data/site.json';
+
+// draft: what is on, from a draft in Klipperommet, handed to the script as well (data-utkast); left out, as saved
+interface Props { draft?: Stored }
+const { draft } = Astro.props, f = feltet(Astro.locals), from = draft && drafted(draft, Astro.locals.felt);
 
 // Event pictures: a small one for the list and a large one to open, both made here, when the site is built.
 // Their addresses travel to the script in the page (data-links), which draws the same rows again.
-const course = asEvent(kurs), akt = withCourse(course);
+// The course, which is changed on a page of its own in the room (side)
+const saved = asEvent(kurs), course = saved && Astro.locals.felt ? { ...saved, side: 'kurset' } : saved, akt = withCourse(course, from);
 const links: Links = { email: site.email, images: {} };
-for (const { image } of akt.events) if (image) {
+for (const { image } of akt.events) if (image && (!from || exists(image))) {
   const src = file(image), small = await getImage({ src, width: 480 }), big = await getImage({ src, width: Math.min(src.width, 1200) });
   links.images[image] = { small: small.src, big: big.src, w: small.attributes.width, h: small.attributes.height };
 }
@@ -27,7 +33,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
 ---
 <section class="wrap kal">
   <h1 class="hl">Kalender</h1>
-  <p class="intro"><b><a class="lk" href="/#studio">Åpent studio</a> hver {akt.studio.days.map(d => DAYS_LONG[d]).join(' og ')} {hours(akt)}.</b> Bare kom innom, ingen påmelding. Når vi har kurs eller andre aktiviteter, står de også her.</p>
+  <p class="intro"><b {...f('studio', 'days')}><a class="lk" href="/#studio">Åpent studio</a> hver {weekdays(akt)} {hours(akt)}.</b> Bare kom innom, ingen påmelding. Når vi har kurs eller andre aktiviteter, står de også her.</p>
   <div class="soon" hidden={!ahead}>
     <h2 class="lbl" id="h-soon">Kurs og arrangementer</h2>
     <ol aria-labelledby="h-soon" set:html={ahead} />
@@ -42,7 +48,7 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
       <ol class="grid" aria-labelledby="h-month" set:html={m.grid} />
       <p class="legend"><span><i class="k-st"></i>Åpent studio</span><span><i class="k-ev"></i>Kurs og arrangementer</span><span><i class="k-off"></i>Stengt</span></p>
     </div>
-    <ol class="days" aria-label="Dag for dag" data-links={JSON.stringify(links)} data-kurs={course && JSON.stringify(course)} set:html={m.list} />
+    <ol class="days" aria-label="Dag for dag" data-links={JSON.stringify(links)} data-kurs={course && JSON.stringify(course)} data-utkast={from && JSON.stringify(from)} set:html={m.list} />
   </div>
   <div class="earlier" hidden={!was}>
     <h2 class="lbl" id="h-past">Tidligere arrangementer</h2>
@@ -61,58 +67,69 @@ const built = new Date(), m = html(month(akt, built.getFullYear(), built.getMont
   import { withCourse } from '../lib/innhold';
   import { month, html, soon, earlier } from '../lib/kalender';
 
-  const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;
-  const head = $('#h-month'), coming = $('.soon'), done = $('.earlier'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next'), big = $('.big') as HTMLDialogElement;
-  const links = JSON.parse(list.dataset.links!), akt = withCourse(JSON.parse(list.dataset.kurs ?? 'null'));
   const now = new Date(), LAST = 12;   // this month and the twelve after it
   // How many months from now a linked day is (#d-2027-02-22); null when the link names no day
   const monthsTo = (hash: string) => { const l = hash.match(/^#d-(\d{4})-(\d\d)-\d\d$/); return l && Math.min(LAST, Math.max(0, (+l[1] - now.getFullYear()) * 12 + +l[2] - 1 - now.getMonth())); };
   // Open on the month of a linked day (/kalender/#d-2027-02-22, from a ticket on Hjem), otherwise on this month
   const linked = monthsTo(location.hash);
   let ahead = linked ?? 0;
+  let started: Element | null = null, show = () => {};
 
-  const show = () => {
-    const m = html(month(akt, now.getFullYear(), now.getMonth() + ahead, now), links);
-    head.textContent = m.title; grid.innerHTML = m.grid; list.innerHTML = m.list;
-    if (ahead < LAST) list.querySelector('button')?.removeAttribute('hidden');   // "Se desember →", when the rest of this month is empty
-    // "Dimmed" rather than switched off: a button that is switched off while the keyboard is on it drops the keyboard's place
-    prev.setAttribute('aria-disabled', String(ahead === 0)); next.setAttribute('aria-disabled', String(ahead === LAST));
-  };
-  const step = (n: number) => { if (ahead + n >= 0 && ahead + n <= LAST) { ahead += n; show(); } };
-  prev.addEventListener('click', () => step(-1));
-  next.addEventListener('click', () => step(1));
-  // An event's picture: open the large one on top of the page, not as a page of its own ("open in a new tab" still works)
-  const enlarge = (e: MouseEvent) => {
-    const pic = (e.target as Element).closest<HTMLAnchorElement>('.pic');
-    if (!pic || e.metaKey || e.ctrlKey) return;
-    e.preventDefault();
-    Object.assign(big.querySelector('img')!, { src: pic.href, alt: pic.querySelector('img')!.alt });
-    // A card under "Tidligere arrangementer" carries its text: shown with its name and dates, and the view named after it
-    const card = pic.dataset.text === undefined ? null : pic.closest('li')!, cap = big.querySelector<HTMLElement>('.cap')!;
-    cap.hidden = !card;
-    if (card) [cap.children[0].textContent, cap.children[1].textContent, cap.children[2].textContent] = [card.querySelector('h3')!.textContent, card.querySelector('time')!.textContent, pic.dataset.text!];
-    big.setAttribute('aria-label', card?.querySelector('h3')!.textContent ?? 'Bilde');
-    big.showModal();
-  };
-  list.addEventListener('click', e => {
-    // "Se desember →" is gone once December shows: hand the keyboard's place to the right arrow, without scrolling up to it
-    if ((e.target as Element).closest('button')) { step(1); next.focus({ preventScroll: true }); }
-    else enlarge(e);
-  });
-  done.addEventListener('click', enlarge);
-  // The events still to come, on the visitor's own date and now with links: turn to the event's month, then go to its row
-  const rows = soon(akt, now);
-  coming.querySelector('ol')!.innerHTML = rows; coming.hidden = !rows;
-  coming.addEventListener('click', e => {
-    const a = (e.target as Element).closest('a');
-    if (a) { e.preventDefault(); ahead = monthsTo(a.hash)!; show(); location.replace(a.hash); }
-  });
-  // What is over, on the visitor's own date: an event moves here the day after it, with no new build
-  const was = earlier(akt, links, now);
-  done.querySelector('ol')!.innerHTML = was; done.hidden = !was;
-  show();
+  function start() {
+    // In Klipperommet's room, a new drawing with nothing new in the calendar leaves it as it is: only turned to the month
+    if (document.querySelector('.kal') === started) return show();
+    started = document.querySelector('.kal');
+    const $ = (sel: string) => document.querySelector<HTMLElement>(`.kal ${sel}`)!;
+    const head = $('#h-month'), coming = $('.soon'), done = $('.earlier'), grid = $('.grid'), list = $('.days'), prev = $('.prev'), next = $('.next'), big = $('.big') as HTMLDialogElement;
+    const links = JSON.parse(list.dataset.links!), akt = withCourse(JSON.parse(list.dataset.kurs ?? 'null'), JSON.parse(list.dataset.utkast ?? 'null') ?? undefined);
+
+    show = () => {
+      const m = html(month(akt, now.getFullYear(), now.getMonth() + ahead, now), links);
+      head.textContent = m.title; grid.innerHTML = m.grid; list.innerHTML = m.list;
+      if (ahead < LAST) list.querySelector('button')?.removeAttribute('hidden');   // "Se desember →", when the rest of this month is empty
+      // "Dimmed" rather than switched off: a button that is switched off while the keyboard is on it drops the keyboard's place
+      prev.setAttribute('aria-disabled', String(ahead === 0)); next.setAttribute('aria-disabled', String(ahead === LAST));
+    };
+    const step = (n: number) => { if (ahead + n >= 0 && ahead + n <= LAST) { ahead += n; show(); } };
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    // An event's picture: open the large one on top of the page, not as a page of its own ("open in a new tab" still works)
+    const enlarge = (e: MouseEvent) => {
+      const pic = (e.target as Element).closest<HTMLAnchorElement>('.pic');
+      if (!pic || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      Object.assign(big.querySelector('img')!, { src: pic.href, alt: pic.querySelector('img')!.alt });
+      // A card under "Tidligere arrangementer" carries its text: shown with its name and dates, and the view named after it
+      const card = pic.dataset.text === undefined ? null : pic.closest('li')!, cap = big.querySelector<HTMLElement>('.cap')!;
+      cap.hidden = !card;
+      if (card) [cap.children[0].textContent, cap.children[1].textContent, cap.children[2].textContent] = [card.querySelector('h3')!.textContent, card.querySelector('time')!.textContent, pic.dataset.text!];
+      big.setAttribute('aria-label', card?.querySelector('h3')!.textContent ?? 'Bilde');
+      big.showModal();
+    };
+    list.addEventListener('click', e => {
+      // "Se desember →" is gone once December shows: hand the keyboard's place to the right arrow, without scrolling up to it
+      if ((e.target as Element).closest('button')) { step(1); next.focus({ preventScroll: true }); }
+      else enlarge(e);
+    });
+    done.addEventListener('click', enlarge);
+    // The events still to come, on the visitor's own date and now with links: turn to the event's month, then go to its row
+    const rows = soon(akt, now);
+    coming.querySelector('ol')!.innerHTML = rows; coming.hidden = !rows;
+    coming.addEventListener('click', e => {
+      const a = (e.target as Element).closest('a');
+      if (a) { e.preventDefault(); ahead = monthsTo(a.hash)!; show(); location.replace(a.hash); }
+    });
+    // What is over, on the visitor's own date: an event moves here the day after it, with no new build
+    const was = earlier(akt, links, now);
+    done.querySelector('ol')!.innerHTML = was; done.hidden = !was;
+    show();
+  }
+  start();
   // The linked day's row did not exist when the browser first looked for it: ask it to go there again
   if (linked !== null) location.replace(location.hash);
+  // Klipperommet's room puts a new drawing of the calendar in the page (src/components/klipperommet/room.ts): started anew, on the same
+  // month, or on the month of the day she is working on
+  document.addEventListener('klipperommet', e => { ahead = monthsTo(`#d-${(e as CustomEvent).detail}`) ?? ahead; start(); });
 </script>
 
 <style>

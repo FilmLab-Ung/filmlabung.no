@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { resolve, form, choices, breaks, type Config, type Field } from './regler.ts';
+import { resolve, form, choices, breaks, refused, type Config, type Field } from './regler.ts';
 
 const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
 const why = (value: unknown, field: Field) => breaks(value, field).map(b => `${b.path.join('.')}: ${b.en} / ${b.no}`);
@@ -34,7 +34,8 @@ const PRACTICE = 'checks/ovingssider/kurs.json';
 test('the content files of the pages Klipperommet edits keep to their forms, and so do the practice pages', () => {
   for (const [name, file] of [['kurs', 'src/data/kurs.json'], ['mellom-kursene', 'src/data/mellom-kursene.json'],
     ['om-oss', 'src/data/om-oss.json'], ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json'], ['om-oss', 'checks/ovingssider/om-oss.json'],
-    ['stotte', 'src/data/stotte.json'], ['stotte', 'checks/ovingssider/stotte.json']])
+    ['stotte', 'src/data/stotte.json'], ['stotte', 'checks/ovingssider/stotte.json'],
+    ['aktiviteter', 'src/data/aktiviteter.json'], ['aktiviteter', 'checks/ovingssider/aktiviteter.json']])
     assert.deepEqual(why(JSON.parse(readFileSync(file, 'utf8')), form(config, name)), [], file);
 });
 
@@ -71,4 +72,25 @@ test('words the form asks to be written a certain way: a phone number, a web add
   Object.assign(draft.team[0], { phone: '465 88 809', website: 'https://www.navn.no/' });
   Object.assign(draft.team[1], { phone: '', website: '' });   // emptied in the room: stored as ""
   assert.deepEqual(why(draft, about), []);
+});
+
+test('several choices in one field; and what the form only asks for in words: a picture\'s description, a last day after the first', () => {
+  const kal = form(config, 'aktiviteter'), read = () => JSON.parse(readFileSync('checks/ovingssider/aktiviteter.json', 'utf8'));
+  const draft = read(), said = (d: unknown) => refused(d, kal).map(b => `${b.path.join('.')}: ${b.no}`);
+  assert.deepEqual(said(draft), []);
+  draft.studio.days = ['tirsdag', 'tirsdagen'];
+  Object.assign(draft.events[0], { end: '2020-01-01', image: '/a.jpg', alt: '' });
+  draft.closed.push({ start: '2099-02-02', end: '2099-02-01' }, {});
+  const n = draft.closed.length;
+  assert.deepEqual(said(draft), ['studio.days: Ikke et av valgene.', `closed.${n - 1}.start: Må fylles ut.`,
+    'events.0.alt: Må fylles ut når det er et bilde.', 'events.0.end: Kan ikke være før den første dagen.', `closed.${n - 2}.end: Kan ikke være før den første dagen.`]);
+  assert.deepEqual(said({ ...read(), studio: { days: [], from: 14, to: 18 } }), ['studio.days: Velg minst én.']);
+  assert.deepEqual(said({ ...read(), studio: { days: 'tirsdag', from: 14, to: 18 } }), ['studio.days: Skal være en liste.']);
+  // A one-day event as the room stores it, its last day emptied; and the course pages, which have a check of their own
+  const one = read();
+  Object.assign(one.events[0], { end: '' });
+  assert.deepEqual(said(one), []);
+  const course = JSON.parse(readFileSync(PRACTICE, 'utf8'));
+  Object.assign(course.course, { image: '/a.jpg', alt: '' });
+  assert.deepEqual(refused(course, form(config, 'kurs')), []);
 });

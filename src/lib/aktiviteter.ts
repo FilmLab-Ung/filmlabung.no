@@ -12,8 +12,10 @@
 // Dates are plain calendar days ('YYYY-MM-DD'), read in the visitor's own time zone.
 
 export interface Span { start: string; end?: string }
-export interface Event extends Span { title: string; text: string; time?: string; signup?: boolean; replacesStudio?: boolean; image?: string; alt?: string; href?: string; link?: string }
-export interface Closed extends Span { why?: string }
+// In Klipperommet's room only: n, its number in the form's list, so each word on the page can say its field (kalender.ts, felt); side, the
+// room's page that has it, for the course
+export interface Event extends Span { n?: number; side?: string; title: string; text: string; time?: string; signup?: boolean; replacesStudio?: boolean; image?: string; alt?: string; href?: string; link?: string }
+export interface Closed extends Span { n?: number; why?: string }
 export interface Activities { studio: { days: number[]; from: number; to: number }; events: Event[]; closed: Closed[] }
 export type Item = { kind: 'studio'; start: string } | ({ kind: 'event' } & Event);
 
@@ -27,8 +29,20 @@ export const MONTHS_LONG = ['januar', 'februar', 'mars', 'april', 'mai', 'juni',
 // as JavaScript counts them), in the order of the week, and lists that are always there.
 export interface Stored { studio: { days: string[]; from: number; to: number }; events?: Event[]; closed?: Closed[] }
 export const tidy = ({ studio, events = [], closed = [] }: Stored): Activities =>
-  ({ studio: { ...studio, days: studio.days.map(d => DAYS_LONG.indexOf(d)).filter(d => d >= 0).sort() }, events, closed });
+  ({ studio: { ...studio, days: studio.days.map(d => DAYS_LONG.indexOf(d)).filter(d => d >= 0).sort() }, events: events.map(oneDay), closed: closed.map(oneDay) });
+// "Siste dag" left empty: the tool leaves it out, Klipperommet stores it as ""
+const oneDay = <T extends Span>(x: T) => x.end === '' ? { ...x, end: undefined } : x;
 
+// A draft of it, from Klipperommet: perhaps not finished. What has no first day yet can be on no day, so it is left out; a name missing is
+// said. felt: in the room's drawing, each with its number (n).
+export function drafted({ studio, events, closed }: Partial<Stored>, felt = false): Activities {
+  const dated = <T extends Span>(list: T[] = []) => list.map((x, n) => ({ ...x, ...(felt && { n }) })).filter(x => /^\d{4}-\d\d-\d\d$/.test(x.start ?? ''));
+  return tidy({ studio: { days: studio?.days ?? [], from: studio?.from ?? 0, to: studio?.to ?? 0 }, closed: dated(closed),
+    events: dated(events).map(e => ({ ...e, title: e.title?.trim() || 'Navnet mangler', text: e.text ?? '' })) });
+}
+
+// Åpent studio's weekdays in a sentence: 'tirsdag og torsdag', 'tirsdag, onsdag og torsdag'
+export const weekdays = ({ studio }: Activities, names = DAYS_LONG) => studio.days.map(d => names[d]).join(', ').replace(/, (?=[^,]*$)/, ' og ');
 export const hours = ({ studio }: Activities) => `${studio.from}–${studio.to}`;
 
 export const day = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -64,9 +78,11 @@ export function holidays(y: number) {
 export const studioDay = (data: Activities, d: Date) =>
   data.studio.days.includes(d.getDay()) && !data.events.some(e => e.replacesStudio && within(key(d), e));
 
+// The closed period a day is in, if any
+export const closedOn = (data: Activities, d: Date) => data.closed.find(c => within(key(d), c));
 // Why Åpent studio is shut on a day: the holiday's name, or the closed period's "why" ('' if none was written). null = not shut.
 export function closedWhy(data: Activities, d: Date) {
-  const k = key(d), c = data.closed.find(c => within(k, c));
+  const k = key(d), c = closedOn(data, d);
   return holidays(d.getFullYear()).get(k) ?? (c ? c.why ?? '' : null);
 }
 

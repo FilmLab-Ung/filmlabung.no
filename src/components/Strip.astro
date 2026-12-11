@@ -1,0 +1,10 @@
+---
+// The strip across the top of a hidden preview (a draft saved in Klipperommet and not yet published): which page it is
+interface Props { name: string }
+---
+<p class="strip"><span>Forhåndsvisning av {Astro.props.name} – ikke publisert</span></p>
+
+<style>
+  .strip { margin: 0; padding: 6px var(--gr) 6px var(--gl); background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); text-align: center; }
+  .strip span { display: inline-block; padding: 5px 12px; background: var(--white); color: var(--black); font: 800 .9375rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .1em; }
+</style>

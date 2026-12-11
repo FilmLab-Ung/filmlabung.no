@@ -4,7 +4,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Siden
 
-- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Om oss** eller **Støttespillere**.
+- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Om oss**, **Kalender** eller **Støttespillere**.
 - På en datamaskin viser **Mobil** og **PC** siden så smal eller bred som den blir der. Mobil er viktigst: de fleste ser siden på telefonen.
 
 ## Endre
@@ -26,6 +26,15 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - **Legg til** under Teamet gir en ny person. Portrettet kan vente: **Lagre** tar vare på utkastet så lenge, og **Publiser** ber om det som mangler.
 - Dra i ⋮⋮ for å flytte en person, eller åpne personen og trykk **Flytt opp** eller **Flytt ned**. **Fjern** står nederst.
 - Et nytt portrett: trykk midt mellom øynene, så på haka. Da vet filmstripen hvor ansiktet er.
+
+## Kalender
+
+- **Legg til** under Kurs og arrangementer gir et nytt arrangement. Det kommer på siden når det har fått en dato, og kalenderen blar til riktig måned.
+- **Siste dag** står tom når det varer én dag.
+- Juleferie og andre dager uten Åpent studio legger du inn under **Stengte dager**. Helligdager regner nettsiden ut selv.
+- Dagene og klokkeslettene for Åpent studio endres bare her. De følger med til forsiden, kurssiden og bunnen av alle sider.
+- La gamle arrangementer stå: de seks siste med bilde vises nederst i kalenderen.
+- Et kurs endres i **Kurset**, og kommer hit av seg selv.
 
 ## Støttespillere
 

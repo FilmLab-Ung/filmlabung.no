@@ -16,6 +16,7 @@ const PAGES = [   // each page the editor draws, the content file its draft is a
   { side: 'mellom-kursene', draft: 'src/data/mellom-kursene.json', hidden: '/kurs/forhandsvisning/mellom-kursene/' },
   { side: 'alle-delene', draft: 'src/data/katalog.json', hidden: '/kurs/forhandsvisning/alle-delene/' },
   { side: 'om-oss', draft: 'src/data/om-oss.json', hidden: '/om-oss/' },   // the page visitors see: its hidden page is only its draft's
+  { side: 'kalender', draft: 'src/data/aktiviteter.json', hidden: '/kalender/' },
 ];
 const json = { 'Content-Type': 'application/json' };
 // Every address of Klipperommet's: the room (with and without the slash), its drawings, Lagre and the checks after it, its list of
@@ -26,12 +27,12 @@ const draw = (side: string, draft: string) => fetch(`${ON}/klipperommet/${side}/
 
 // A photo by its file, however it is asked for: made smaller at build ("/_astro/plakat_0521.V5pUf5d4_Z1abc.avif") or the original
 // on request ("/klipperommet/bilde?href=%2F_astro%2Fplakat_0521.V5pUf5d4.jpg&w=800&…")
-const ORIGINAL = /\/klipperommet\/bilde\?href=%2F_astro%2F([^"&\s,]+?\.[\w-]{8})\.\w+(?:&amp;[^"\s,]*)?/g;
+const ORIGINAL = /\/klipperommet\/bilde\?href=%2F_astro%2F([^"&\s,]+?\.[\w-]{8})\.\w+(?:&(?:amp;)?(?!quot;)[^"&\s,]*)*/g;
 const photosAside = (html: string) => html.replace(ORIGINAL, 'foto:$1').replace(/\/_astro\/([^"/\s,]+?\.[\w-]{8})_[\w-]+\.\w+/g, 'foto:$1');
 // The page's own address (also the menu's mark on the page she is on), how its styles are packed (the built pages share files; the page drawn on request has one of its own), and
-// the field each word says it comes from, which only the room's drawing says (module E8a; src/lib/deler.ts, felt)
+// the field each word says it comes from, which only the room's drawing says (module E8a; src/lib/deler.ts, felt), and the draft handed to Kalender's script
 const head = (html: string) => html
-  .replace(/ data-felt="[^"]*"| data-side="stotte"| aria-current="page"/g, '')
+  .replace(/ data-felt="[^"]*"| data-side="(?:stotte|kalender|kurset)"| data-utkast="[^"]*"| aria-current="page"/g, '')
   .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, '$1=""')
   .replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css">|<style>[^<]*<\/style>/g, '');
 
@@ -119,6 +120,25 @@ test('a changed draft is what is drawn', async () => {
   const course = JSON.parse(readFileSync('src/data/kurs.json', 'utf8'));
   course.course.name = 'Klipperommet prøver';
   expect(await (await draw('kurset', JSON.stringify(course))).text()).toContain('<title>Klipperommet prøver | FilmLab Ung</title>');
+});
+
+// What its script starts from is handed over too, and no unfinished draft may stop the build
+test('kalender: a draft not finished is drawn all the same; the footer shows its hours', async () => {
+  const kal = JSON.parse(readFileSync('checks/ovingssider/aktiviteter.json', 'utf8'));
+  for (const one of [{}, { title: 'Uten dato' }, { start: '2099-01-02' }, { start: '2099-01-02', end: '', title: ' ' }, { start: '2099-01-02', title: 'Fest', image: '/src/assets/kalender/finnes-ikke.jpg' }]) {
+    const drawn = await draw('kalender', JSON.stringify({ ...kal, events: [...kal.events, one], closed: [{}, ...kal.closed] }));
+    expect(drawn.status, JSON.stringify(one)).toBe(200);
+    const html = await drawn.text();
+    expect(html).not.toMatch(/undefined|NaN/);
+    expect(html.match(/<li><a><span/g), JSON.stringify(one)).toHaveLength(one.start ? 3 : 2);
+  }
+  const html = await (await draw('kalender', JSON.stringify({ ...kal, studio: { days: ['mandag', 'fredag', 'onsdag'], from: 10, to: 12 } }))).text();
+  expect(html).toContain('hver mandag, onsdag og fredag 10–12.');
+  expect(html).toMatch(/<span data-felt="\/studio\.days"[^>]*>Åpent studio: man, ons og fre 10–12<\/span>/);
+  for (const empty of ['{}', '{"studio":{}}']) expect((await draw('kalender', empty)).status, empty).toBe(200);
+  // On the room's other pages the hours lead to Kalender; on the site they say nothing of it
+  expect(await (await draw('om-oss', readFileSync('src/data/om-oss.json', 'utf8'))).text()).toMatch(/<span data-side="kalender"[^>]*>Åpent studio: /);
+  expect(readFileSync(`${dist}/kalender/index.html`, 'utf8')).not.toMatch(/data-felt|data-side|data-utkast/);
 });
 
 test('the drawing address takes only a draft', async () => {

@@ -32,6 +32,8 @@ export function framed(live: Document, drawn: Document) {
     if (source) c.matches('.course') ? remember(c, source) : keys.set(c, key(source));
   });
   remember(live.body.querySelector('main')!, drawn.body.querySelector('main')!);
+  // The footer shows some of a page's content too (Kalender's hours)
+  let footer = drawn.querySelector('body > footer')?.outerHTML;
 
   // Make the children of live the children of next, keeping the longest run of them, in order, that is the same; the rest go, and
   // a new copy is put in for each of next's that has none. The course page itself is kept, and done the same way one level down.
@@ -66,6 +68,11 @@ export function framed(live: Document, drawn: Document) {
       for (const el of next.head.querySelectorAll(':scope > link, :scope > style')) if (!head.has(el.outerHTML)) live.head.append(live.importNode(el, true));
       live.title = next.title;
       match(live.body.querySelector('main')!, next.body.querySelector('main')!);
+      const foot = next.querySelector('body > footer');
+      if (foot && foot.outerHTML !== footer) {
+        footer = foot.outerHTML;
+        live.querySelector('body > footer')?.replaceWith(live.importNode(foot, true));
+      }
       for (const s of next.scripts) {
         if (ran.has(script(s))) continue;
         ran.add(script(s));

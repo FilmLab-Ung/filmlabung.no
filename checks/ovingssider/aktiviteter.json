@@ -1,0 +1,42 @@
+{
+  "studio": {
+    "days": [
+      "tirsdag",
+      "torsdag"
+    ],
+    "from": 14,
+    "to": 18
+  },
+  "events": [
+    {
+      "start": "2020-03-02",
+      "title": "Øvingsfesten",
+      "time": "16–18",
+      "text": "En fest som er over, med bilde.",
+      "image": "/src/assets/kursside/jente_kamera.jpg",
+      "alt": "En jente filmer med et kamera."
+    },
+    {
+      "start": "2099-03-03",
+      "title": "Filmkveld",
+      "time": "18–20",
+      "replacesStudio": true,
+      "text": "Vi ser filmene dere har laget."
+    },
+    {
+      "start": "2099-04-07",
+      "end": "2099-04-09",
+      "title": "Opptaksdager",
+      "time": "10–15",
+      "signup": true,
+      "text": "Tre dager med kamera ute i byen."
+    }
+  ],
+  "closed": [
+    {
+      "start": "2099-07-01",
+      "end": "2099-07-31",
+      "why": "sommerferie"
+    }
+  ]
+}

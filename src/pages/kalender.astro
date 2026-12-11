@@ -1,7 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import Calendar from '../components/Calendar.astro';
+import type { Stored } from '../lib/aktiviteter';
+
+// kal: a draft, from Klipperommet: drawn on request (klipperommet/[side].astro), or at its hidden address (kalender/[utkast].astro), which
+// has a strip across the top, in the slot. Left out, the page as saved.
+interface Props { kal?: Stored }
+const { kal } = Astro.props;
 ---
-<Base title="Kalender" description="Når FilmLab Ung har Åpent studio, kurs og andre aktiviteter på Kulturkammeret i Arendal, og hvilke dager det er stengt.">
-  <Calendar />
+<Base title="Kalender" description="Når FilmLab Ung har Åpent studio, kurs og andre aktiviteter på Kulturkammeret i Arendal, og hvilke dager det er stengt." noindex={Astro.slots.has('strip')}>
+  <slot name="strip" /><Calendar draft={kal} />
 </Base>

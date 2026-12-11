@@ -19,7 +19,7 @@
 // opens the panel at the field it comes from (toField). Module E8b: on a computer she types straight on the page (write).
 // Module E11: "Tidligere versjoner", every save of the page, one looked at on the page and made her draft again (versions.ts).
 // Module E7b, the gift: Christopher's welcome the first time (welcome.ts), and the guide in the panel, behind "?" by the room's name.
-import { breaks, choices, unfilled, type Field, type Path } from '../../lib/regler';
+import { refused, choices, unfilled, type Field, type Path } from '../../lib/regler';
 import { tidied } from '../../lib/rydd';
 import { unquote } from '../../lib/sitat';
 import { drawer, type Drawing } from './draw';
@@ -145,6 +145,7 @@ function drawn(drawing: Drawing | null, side: string) {
       inFrame = drawing.html;
       if (!live) return load(next, drawing.parts);
       live.update(next);
+      started();
       shown = drawing.parts;
       mark();
       reopen();
@@ -186,11 +187,17 @@ function load(next: Document, parts: number[]) {
   }, { once: true });
 }
 
+// The calendar is drawn in the visitor's browser, so a new drawing of it is started anew (Calendar.astro), on the month of the event or the
+// closed days she is working on
+const started = () => frameDoc().dispatchEvent(new (frameDoc().defaultView as typeof window).CustomEvent('klipperommet', { detail: get(page.draft, [...place(touched).slice(0, 2), 'start']) }));
+
 // Once the newest drawing is in: the part just added, moved or brought back by Angre is scrolled to
 function settle() {
   if (goToItem && !draw.waiting) {
-    frameDoc().querySelector(`[data-felt^="/${goToItem}."]`)?.closest('article, li')?.scrollIntoView({ block: 'center' });
-    goToItem = '';
+    // Not there yet: an event with no date, shown once it has one, in its month (.days)
+    const its = `[data-felt^="/${goToItem}."]`, item = (frameDoc().querySelector(`.days ${its}`) ?? frameDoc().querySelector(its))?.closest('article, li');
+    item?.scrollIntoView({ block: 'center' });
+    if (item) goToItem = '';
   }
   if (!goTo || draw.waiting) return;
   (showsTried ? frameDoc().querySelector('.course > .s') : partOn(goTo))?.scrollIntoView({ block: 'start' });
@@ -527,7 +534,7 @@ function typedHere() {
 }
 // The tag over the words she types in: the field's name, and what the form would refuse there, as the panel says it
 function said() {
-  const w = writing!, no = breaks(page.draft, page.form).filter(b => at(b.path) === w.field).map(b => b.no).join(' ');
+  const w = writing!, no = refused(page.draft, page.form).filter(b => at(b.path) === w.field).map(b => b.no).join(' ');
   const f = fieldAt(place(w.field)), count = !kinds() && !no && counts(f) ? ` · ${counted(get(page.draft, place(w.field)), f.options!.maxlength!)}` : '';
   tagOver(w.el, `${tagName(w.field)}${count}${no ? ` · <span class="nei">${esc(no)}</span>` : ''}`, true);
 }
@@ -636,10 +643,12 @@ function close(focus = true) {
 
 // Every change goes into the draft: a step for Angre first, then the change; then it is checked against the form, kept in the
 // browser, and drawn after the pause
+let touched = '';                   // the field changed last, or shown last (reveal): on Kalender, the day in the calendar to show
 let typing: string | null = null;   // the field she is typing in: its letters are one step until she leaves it
 function step(what: string, undo?: View, redo?: View, field?: string) {
   page.steps.did({ state: { draft: JSON.stringify(page.draft) }, what, undo, redo, field });
   typing = null;
+  touched = field ?? '';
 }
 // later: typed on the page, which is drawn when she leaves the words (module E8b)
 function changed(later = false) {
@@ -687,6 +696,7 @@ function undo(way: 'undo' | 'redo') {
 // Where Angre or Gjør om changed something in the panel: the field (or the list, or its item) scrolled to, the item it is in opened, and
 // lit up for a moment. The keyboard stays on Angre. A field no longer there (its item taken away) gives way to the nearest one around it.
 function reveal(field: string) {
+  touched = field;
   let el: HTMLElement | null = null;
   for (let path = place(field); !el && path.length; path = path.slice(0, -1)) {
     const w = at(path);
@@ -707,7 +717,7 @@ redoButton.addEventListener('click', () => undo('redo'));
 // Where in the room a field is, and what was done to it, for Angre: "2 · Fakta: «Utseende» Filmklapper", "Hele siden: «Navn»"
 const where = () => typeof open === 'number' ? `${open} · ${kind(open)}` : 'Hele siden';
 function edited(path: Path, el: HTMLInputElement) {
-  const f = fieldAt(path), value = f.type === 'select' ? choices(f).find(c => c.value === el.value)?.label : f.type === 'boolean' ? el.checked ? 'på' : 'av' : '';
+  const f = fieldAt(path), value = f.options?.multiple ? `${el.value} ${el.checked ? 'på' : 'av'}` : f.type === 'select' ? choices(f).find(c => c.value === el.value)?.label : f.type === 'boolean' ? el.checked ? 'på' : 'av' : '';
   return `${where()}: «${f.label}»${value ? ` ${value}` : ''}`;
 }
 
@@ -719,7 +729,9 @@ panel.addEventListener('input', e => {
   if (!typed || typing !== el.dataset.path) step(edited(path, el), open ?? undefined, open ?? undefined, el.dataset.path);
   if (typed) typing = el.dataset.path;
   // As the tool stores it: a number as a number (anything else is left for the check to name), on or off as true or false
-  set(page.draft, path, el.type === 'checkbox' ? el.checked : el.type === 'number' && el.value !== '' ? Number(el.value) : el.value);
+  // Several choices in one field: those chosen, in the form's order
+  const several = el.dataset.flere !== undefined && [...panel.querySelectorAll<HTMLInputElement>(`[data-path="${el.dataset.path}"]:checked`)].map(c => c.value);
+  set(page.draft, path, several || el.type === 'checkbox' ? several || el.checked : el.type === 'number' && el.value !== '' ? Number(el.value) : el.value);
   summed(el);
   changed();
 });
@@ -1065,7 +1077,7 @@ async function save(to: To, approved = false) {
     changed();
     if (!pending(to)) return toast(to === 'siden' && page.shown ? 'Ingenting nytt å publisere.' : 'Ingenting nytt å lagre.');
   }
-  const p = page, broken = breaks(p.draft, p.form).filter(b => to === 'siden' || kinds(p) || !unfilled(b));   // Om oss's draft can wait for a portrait (lagring.ts)
+  const p = page, broken = refused(p.draft, p.form).filter(b => to === 'siden' || kinds(p) || !unfilled(b));   // Om oss's draft can wait for a portrait (lagring.ts)
   if (broken.length) {
     const said = broken.slice(0, 3).map(b => `${named(b.path)} ${b.no}`);
     return report(`Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først. ${said.join(' ')}${broken.length > 3 ? ' …' : ''}`, 'bad');

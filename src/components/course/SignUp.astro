@@ -3,7 +3,7 @@
 // once it is closed, "Gi meg beskjed om neste kurs" (src/lib/kurs.ts). On the page between courses: no course to sign up for,
 // the button to be told when the next one opens, and Åpent studio in the meantime.
 import { akt } from '../../lib/innhold';
-import { DAYS_LONG, hours } from '../../lib/aktiviteter';
+import { hours, weekdays } from '../../lib/aktiviteter';
 import type { Page } from '../../lib/kurs';
 import type { Felt } from '../../lib/deler';
 
@@ -14,7 +14,7 @@ const { page, felt: s } = Astro.props, { state, text, href, status } = page.sign
   <p class="status" {...s('signup')}>{status}</p>
   <a class="btn" href={href} {...s('signup')}>{text} <span aria-hidden="true">→</span></a>
   {page.kind === 'between' && (
-    <a class="lk" href="/#studio">Kom på Åpent studio i mellomtiden: {akt.studio.days.map(d => DAYS_LONG[d]).join(' og ')} kl. {hours(akt)}</a>
+    <a class="lk" href="/#studio">Kom på Åpent studio i mellomtiden: {weekdays(akt)} kl. {hours(akt)}</a>
   )}
 </div>
 

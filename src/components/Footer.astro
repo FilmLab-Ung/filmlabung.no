@@ -2,9 +2,14 @@
 // Footer on every page. Address and contact come from src/data/site.json, the hours from src/data/aktiviteter.json (stored once).
 import symbol from '../assets/symbol.svg';
 import site from '../data/site.json';
-import { akt } from '../lib/innhold';
-import { DAYS, hours } from '../lib/aktiviteter';
+import { akt as saved } from '../lib/innhold';
+import { DAYS, hours, weekdays } from '../lib/aktiviteter';
+import { feltet } from '../lib/felt';
 import Social from './Social.astro';
+
+// On the calendar drawn from a draft (kalender/[utkast].astro), the draft's hours, which say their field in Klipperommet's room; on the
+// room's other pages they say which of its pages has them (data-side), as the supporters' logos do (Supporters.astro)
+const { kal, felt } = Astro.locals, akt = kal ?? saved, where = kal ? feltet(Astro.locals)('studio', 'days') : felt ? { 'data-side': 'kalender' } : {};
 ---
 <footer class="foot">
   <div class="wrap grid">
@@ -19,7 +24,7 @@ import Social from './Social.astro';
       <span class="lbl">Besøk</span>
       <span>{site.place.name}</span>
       <span><a class="lk" href={site.place.map} target="_blank" rel="noopener">{site.place.address}</a></span>
-      <span>Åpent studio: {akt.studio.days.map(d => DAYS[d]).join(' og ')} {hours(akt)}</span>
+      <span {...where}>Åpent studio: {weekdays(akt, DAYS)} {hours(akt)}</span>
     </address>
     <address>
       <span class="lbl">Kontakt</span>

@@ -4,6 +4,7 @@
 // menu, and kept from search engines (here, and astro.config.mjs). Klipperommet draws a draft on request with this file too, without the
 // strip (src/pages/klipperommet/[side].astro). A logo missing is said in its place, so a draft never stops the build.
 import Base from '../../layouts/Base.astro';
+import Strip from '../../components/Strip.astro';
 import Supporters, { type Supporter } from '../../components/Supporters.astro';
 import { supportersDraft } from '../../lib/utkast';
 
@@ -12,7 +13,7 @@ interface Props { logos: { supporters?: Supporter[] }; strip?: boolean }
 const { logos, strip = true } = Astro.props;
 ---
 <Base title="Støttespillere" noindex>
-  {strip && <p class="strip"><span>Forhåndsvisning av Støttespillere – ikke publisert</span></p>}
+  {strip && <Strip name="Støttespillere" />}
   <section class="wrap om">
     <h1 class="hl">Støttespillere</h1>
     <p>Logoene står nederst på forsiden og på Om oss.</p>
@@ -21,8 +22,6 @@ const { logos, strip = true } = Astro.props;
 </Base>
 
 <style>
-  .strip { margin: 0; padding: 6px var(--gr) 6px var(--gl); background: repeating-linear-gradient(-45deg, var(--orange) 0 14px, var(--black) 14px 28px); text-align: center; }
-  .strip span { display: inline-block; padding: 5px 12px; background: var(--white); color: var(--black); font: 800 .9375rem/1.2 var(--display); text-transform: uppercase; letter-spacing: .1em; }
   .om { display: grid; gap: 12px; padding-block: 40px 28px; }
   .om .hl { font-size: min(13vw, 4.5rem); }
 </style>

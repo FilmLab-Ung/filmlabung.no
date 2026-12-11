@@ -2,6 +2,19 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: Kalender in Klipperommet
+
+Session 8 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). The choices below are Claude's.
+
+| Decided | Why |
+|---|---|
+| The calendar turns to the month of what is being changed | An event in March is otherwise added without anything to see |
+| An event without a date is left off the page, not shown somewhere with "mangler" | It belongs on no day. The panel says the date is missing |
+| Publiser asks for a picture's description, and a last day before the first is refused | The form asks for both in words only. A wrong last day makes an event vanish without a message |
+| Those two rules only in Klipperommet | A save from the form would be stopped by the checks, with nothing in the form to say why |
+| The hours in the footer follow, and lead to Kalender from the other pages | One place to change them, found from where they are seen |
+| Three weekdays read "tirsdag, onsdag og torsdag" | Now easy to choose; it read "tirsdag og onsdag og torsdag" |
+
 ## 2026-12-11: Støttespillere in Klipperommet
 
 Session 7 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). Built before session 6, which waits for Christopher to pick a look.

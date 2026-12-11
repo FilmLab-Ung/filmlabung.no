@@ -2,7 +2,8 @@
 // withCourse adds the published course (asEvent in src/lib/kurs.ts). The browser's scripts get the course as data in the page,
 // never by importing kurs.ts, so a draft never reaches the scripts every visitor downloads.
 import stored from '../data/aktiviteter.json';
-import { tidy, type Event } from './aktiviteter';
+import { tidy, type Activities, type Event } from './aktiviteter';
 
 export const akt = tidy(stored);
-export const withCourse = (course: Event | null) => course ? { ...akt, events: [...akt.events, course] } : akt;
+// on: what is on, from a draft (Klipperommet); left out, as saved
+export const withCourse = (course: Event | null, on: Activities = akt) => course ? { ...on, events: [...on.events, course] } : on;

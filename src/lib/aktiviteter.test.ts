@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { holidays, upcoming, label, tidy, type Activities } from './aktiviteter.ts';
+import { holidays, upcoming, label, tidy, drafted, coming, type Activities } from './aktiviteter.ts';
 
 const data: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [], closed: [] };
 const starts = (d: Activities, now: Date, n = 3) => upcoming(d, n, now).map(x => x.start);
@@ -44,4 +44,18 @@ test('events come first, but never fill every ticket', () => {
   assert.deepEqual(list.map(x => x.kind), ['event', 'studio', 'studio']);
   assert.deepEqual(label(ev), { wd: 'man–fre', d: '22.–26.', m: 'feb' });
   assert.deepEqual(label({ start: '2026-11-17' }), { wd: 'tir', d: '17.', m: 'nov' });
+});
+
+test('"Siste dag" emptied in Klipperommet, stored as "": one day, still to come', () => {
+  const d = tidy({ studio: { days: [], from: 14, to: 18 }, events: [{ start: '2026-12-24', end: '', title: 'Julaften', text: '' }], closed: [{ start: '2026-12-29', end: '' }] });
+  assert.deepEqual(coming(d, new Date(2026, 11, 24, 9)).map(e => e.title), ['Julaften']);
+  assert.deepEqual(starts({ ...data, closed: d.closed }, new Date(2026, 11, 29, 9), 1), ['2026-12-31']);
+});
+
+test('a draft not finished: what has no first day is left out, a missing name is said, and in the room each keeps its number in the form\'s list', () => {
+  const draft = { events: [{ title: 'Uten dato', text: '' }, { start: '2026-12-24' }, { start: '2026-12', title: 'Halv dato' }], closed: [{}, { start: '2026-12-21' }] } as unknown as Parameters<typeof drafted>[0];
+  assert.deepEqual(drafted(draft), { studio: { days: [], from: 0, to: 0 }, events: [{ start: '2026-12-24', title: 'Navnet mangler', text: '' }], closed: [{ start: '2026-12-21' }] });
+  const room = drafted(draft, true);
+  assert.deepEqual([room.events[0].n, room.closed[0].n], [1, 1]);
+  assert.deepEqual(drafted({}), { studio: { days: [], from: 0, to: 0 }, events: [], closed: [] });
 });

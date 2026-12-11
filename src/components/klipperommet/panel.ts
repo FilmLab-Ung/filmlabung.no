@@ -6,7 +6,7 @@
 // A photo field, and a photo's focus point, are drawn by photos.ts (module E6).
 // On a page without parts (Om oss), own: its lists are the page itself, so their items can be moved, by their grip or with the buttons;
 // and a longer text with a limit counts its letters.
-import { breaks, choices, type Break, type Field, type Path } from '../../lib/regler';
+import { choices, refused, type Break, type Field, type Path } from '../../lib/regler';
 import { photoField, aimer, facer } from './photos';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -57,6 +57,8 @@ function field(f: Field, path: Path, value: unknown, photo?: unknown, own = fals
     <details class="tall"><summary>Skriv tallene selv</summary>${help}${group(f, path, value, [], own)}</details></fieldset>`;
   if (f.type === 'object') return `<fieldset class="grp" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${
     f.component === 'fokus' ? aimer(path, photo, value) : ''}${group(f, path, value, [], own)}${msg}</fieldset>`;
+  if (f.type === 'select' && f.options?.multiple) return `<fieldset class="fld" ${described}><legend>${esc(f.label)}</legend>${help}<div class="chips">${choices(f).map(c =>
+    `<label class="chip"><input type="checkbox" value="${esc(c.value)}" data-path="${at(path)}" data-flere${Array.isArray(value) && value.includes(c.value) ? ' checked' : ''}>${esc(c.label)}</label>`).join('')}</div>${msg}</fieldset>`;
   if (f.type === 'select') {
     // Shown as the page reads it: a choice not made yet is the form's standard one, which the page shows too
     const chosen = value ?? f.default;
@@ -82,10 +84,11 @@ export const counted = (value: unknown, most: number | string) => `${String(valu
 // A list: each item folded under its line, with Fjern; and Legg til below. As many as the form allows, and no fewer.
 function list(f: Field, path: Path, items: unknown[], help: string, msg: string, described: string, own: boolean) {
   const { min = 0, max = Infinity } = typeof f.list === 'object' ? f.list : {}, item = { ...f, list: false };
+  const moves = own && !f.fields?.some(x => x.type === 'date');   // what has a date stands by its date on the page (Kalender), wherever it is in the list
   return `<fieldset class="grp list" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${items.map((v, i) =>
-    `<details class="item" data-at="${at([...path, i])}" data-summary="${esc(pattern(f))}"><summary>${own ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}<span class="t">${esc(summary(pattern(f), v, i))}</span><span class="bad-note">Må rettes</span></summary>
+    `<details class="item" data-at="${at([...path, i])}" data-summary="${esc(pattern(f))}"><summary>${moves ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}<span class="t">${esc(summary(pattern(f), v, i))}</span><span class="bad-note">Må rettes</span></summary>
       ${group(item, [...path, i], v, [], own)}
-      ${own ? `<div class="chips"><button type="button" class="tbtn" data-flytt="${at([...path, i])} -1"${i === 0 ? ' disabled' : ''}>↑ Flytt opp</button>
+      ${moves ? `<div class="chips"><button type="button" class="tbtn" data-flytt="${at([...path, i])} -1"${i === 0 ? ' disabled' : ''}>↑ Flytt opp</button>
         <button type="button" class="tbtn" data-flytt="${at([...path, i])} 1"${i === items.length - 1 ? ' disabled' : ''}>↓ Flytt ned</button></div>` : ''}
       <button type="button" class="tbtn" data-remove="${at([...path, i])}"${items.length <= min ? ' disabled' : ''}>Fjern<span class="sr"> ${esc(f.label)} ${i + 1}</span></button></details>`).join('')}
     <button type="button" class="tbtn" data-add="${at(path)}"${items.length >= max ? ' disabled' : ''}>Legg til<span class="sr"> i ${esc(f.label)}</span></button>${msg}</fieldset>`;
@@ -99,7 +102,7 @@ const play = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 // What the form would refuse, said at each field in the panel; an item that holds one is marked while folded
 export function say(panel: HTMLElement, draft: unknown, form: Field) {
   const found = new Map<string, Break[]>();
-  for (const b of breaks(draft, form)) found.set(at(b.path), [...found.get(at(b.path)) ?? [], b]);
+  for (const b of refused(draft, form)) found.set(at(b.path), [...found.get(at(b.path)) ?? [], b]);
   for (const el of panel.querySelectorAll<HTMLElement>('[data-msg]')) {
     const here = found.get(el.dataset.msg!) ?? [];
     el.textContent = here.map(b => b.no).join(' ');

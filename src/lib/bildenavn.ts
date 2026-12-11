@@ -24,7 +24,7 @@ export function readOnlyHere(image: string) {
 }
 // The drawn page with her own copy wherever such a photo stands, whatever size was asked for: url gives a photo's address in her browser
 export const putBack = (html: string, url: (image: string) => string | undefined) =>
-  html.replace(/\/klipperommet\/bilde\?href=([^"&\s,]+)(?:&(?:amp;)?[^"\s,]*)?|\/klipperommet\/lokalt\/[^"\s,)]+/g, (all, href?: string) => {
+  html.replace(/\/klipperommet\/bilde\?href=([^"&\s,]+)(?:(?:&(?!quot;|#34;)[^"\s,&]*)*)|\/klipperommet\/lokalt\/[\w./-]+/g, (all, href?: string) => {
     const here = readOnlyHere(href ? decodeURIComponent(href) : all);
     return here ? url(here.image) ?? all : all;
   });

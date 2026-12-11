@@ -2478,13 +2478,129 @@ test("a supporter's logo: only logos are offered, and a new one is made a PNG, s
   await expect.poll(() => saves.length).toBe(2);
 });
 
+// Kalender in the room (README, "Kalender in the room"): drawn in the visitor's browser, so the room hands it the draft and starts it anew
+const inMonths = (n: number, day = 15) => {
+  const d = new Date(new Date().getFullYear(), new Date().getMonth() + n, day), two = (x: number) => String(x).padStart(2, '0');
+  return { date: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(day)}`, month: new Intl.DateTimeFormat('nb', { month: 'long', year: 'numeric' }).format(d) };
+};
+test('Kalender: loaded as its file; an event added is on the page once it has a date, the calendar turned to its month; its words typed there', async ({ page }) => {
+  const sent: string[] = [], errors: string[] = [];
+  page.on('request', r => { if (drawing(r)) sent.push(r.postData()!); });
+  page.on('pageerror', e => errors.push(e.message));
+  await open(page, 'kalender');
+  await page.locator('#bredde').getByText('PC').click();
+  const inFrame = page.frameLocator('#siden'), month = inFrame.locator('#h-month'), soon = inFrame.locator('.soon b'), list = inFrame.locator('.days');
+  expect(sent.at(-1), 'loaded as its file').toBe(readFileSync(FILES.kalender, 'utf8'));
+  await expect(soon).toHaveText(['Filmkveld', 'Opptaksdager']);
+  await expect(month).toHaveText(inMonths(0).month);
+  await expect(inFrame.locator('.earlier h3')).toHaveText(['Øvingsfesten']);
+
+  // Added: no date, so on no day; what is missing is said in the panel. Nothing to move in a list the page shows by its dates
+  await page.locator('#hele').click();
+  await expect(page.locator('#panel [data-flytt], #panel .grip')).toHaveCount(0);
+  await page.locator('#panel [data-add="events"]').click();
+  await page.keyboard.type('Plakatkveld');
+  await settled(page);
+  await expect(soon).toHaveText(['Filmkveld', 'Opptaksdager']);
+  await expect(page.locator('#panel [data-msg="events.3.start"]')).toHaveText('Må fylles ut.');
+  const there = inMonths(3);
+  await field(page, ['events', 3, 'start']).fill(there.date);
+  await settled(page);
+  await expect(month).toHaveText(there.month);
+  await expect(soon).toHaveText(['Plakatkveld', 'Filmkveld', 'Opptaksdager']);
+  await expect(list.locator('h3', { hasText: 'Plakatkveld' })).toBeInViewport();
+  await field(page, ['events', 3, 'end']).fill(inMonths(3, 14).date);
+  await expect(page.locator('#panel [data-msg="events.3.end"]')).toHaveText('Kan ikke være før den første dagen.');
+  await field(page, ['events', 3, 'end']).fill('');
+  await settled(page);
+  await expect(soon.first()).toHaveText('Plakatkveld');
+
+  // Typed on the page, in the month's list; the calendar stays on that month, and its arrows turn one month at a time, however often it is drawn
+  await list.locator('h3', { hasText: 'Plakatkveld' }).click({ position: { x: 1, y: 8 } });   // her first letter
+  await expect(field(page, ['events', 3, 'title'])).toBeVisible();
+  await page.keyboard.type('Ny ');
+  await page.keyboard.press('Escape');
+  await settled(page);
+  await expect(soon.first()).toHaveText('Ny Plakatkveld');
+  await expect(month).toHaveText(there.month);
+  await inFrame.locator('.next').click();
+  await expect(month).toHaveText(inMonths(4).month);
+  await inFrame.locator('.prev').click();
+  await inFrame.locator('.prev').click();
+  await expect(month).toHaveText(inMonths(2).month);
+  // An event in the list at the top: the calendar turns to it, as on the site, and its field opens
+  await soon.first().click();
+  await expect(month).toHaveText(there.month);
+  await expect(field(page, ['events', 3, 'title'])).toBeFocused();
+
+  // A day the studio is closed: shown struck through in its month, with its reason
+  await page.locator('#panel [data-add="closed"]').click();
+  await field(page, ['closed', 1, 'start']).fill(inMonths(2, 1).date);
+  await field(page, ['closed', 1, 'end']).fill(inMonths(2, 28).date);
+  await field(page, ['closed', 1, 'why']).fill('maling');
+  await settled(page);
+  await expect(month).toHaveText(inMonths(2).month);
+  await expect(list.locator('.off [data-felt="/closed.1.why"]').first()).toHaveText('Stengt: maling');
+  expect(errors).toEqual([]);
+});
+
+test("Kalender: Åpent studio's days and hours, also in the footer, which on the other pages leads here", async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', r => { if (drawing(r)) sent.push(r.postData()!); });
+  await open(page, 'om-oss');
+  const inFrame = page.frameLocator('#siden');
+  await inFrame.locator('.foot').getByText('Åpent studio: ').click();
+  await settled(page);
+  await expect(page.locator('#side')).toHaveValue('kalender');
+  await expect(page.locator('#melding')).toHaveText('Dette endres i «Kalender». Velg «Om oss» i listen øverst for å gå tilbake.');
+  await inFrame.locator('.foot').getByText('Åpent studio: ').click();
+  await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+  const days = page.locator('#panel [data-path="studio.days"]'), intro = inFrame.locator('.intro b'), foot = inFrame.locator('.foot [data-felt]');
+  await page.locator('#panel .chip', { hasText: 'onsdag' }).click();
+  await field(page, ['studio', 'to']).fill('20');
+  await settled(page);
+  expect(JSON.parse(sent.at(-1)!).studio).toEqual({ days: ['tirsdag', 'onsdag', 'torsdag'], from: 14, to: 20 });
+  await expect(intro).toHaveText('Åpent studio hver tirsdag, onsdag og torsdag 14–20.');
+  await expect(foot).toHaveText('Åpent studio: tir, ons og tor 14–20');
+  await page.locator('#angre').click();
+  await expect(page.locator('#melding')).toHaveText(/^Angret: .*«Stenger klokka»/);
+  await page.locator('#angre').click();
+  await settled(page);
+  await expect(page.locator('#melding')).toHaveText(/^Angret: .*«Ukedager» onsdag på/);
+  expect(sent.at(-1), 'and back').toBe(readFileSync(FILES.kalender, 'utf8'));
+  await expect(foot).toHaveText('Åpent studio: tir og tor 14–18');
+  for (const day of ['tirsdag', 'torsdag']) await page.locator('#panel .chip', { hasText: day }).click();
+  await expect(days.locator('visible=true')).toHaveCount(await days.count());
+  await expect(page.locator('#panel [data-msg="studio.days"]')).toHaveText('Velg minst én.');
+});
+
+test("Kalender: an event's picture from her own file is on the page at once, in her browser; its description is asked for", async ({ page }) => {
+  await given(page, d => { d.saving = true; });
+  const saves = await saving(page);
+  await open(page, 'kalender');
+  await page.locator('#hele').click();
+  await page.locator('#panel details[data-at="events.1"] > summary > .t').click();
+  await field(page, ['events', 1, 'start']).fill(inMonths(1).date);
+  await pickFor(page, 'events.1.image');
+  await page.locator('#opp-fil').setInputFiles({ name: 'Plakat.jpg', mimeType: 'image/jpeg', buffer: await fromPhone() });
+  await expect(dialog(page)).toBeHidden({ timeout: 15_000 });
+  await settled(page);
+  const pic = page.frameLocator('#siden').locator('.days .pic'), img = pic.locator('img');
+  await expect(img).toHaveAttribute('src', /^blob:/);
+  expect(await img.evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth > 0))).toBe(true);
+  await expect(page.locator('#panel [data-msg="events.1.alt"]')).toHaveText('Må fylles ut når det er et bilde.');
+  await page.locator('#publiser').click();
+  await expect(status(page)).toContainText('«Beskrivelse av bildet» Må fylles ut når det er et bilde.');
+  expect(saves).toHaveLength(0);
+});
+
 // Om oss in the room (README, "Om oss in the room"): a page without parts, always shown on the site
 test('Om oss: picked in the list of pages, loaded as its file, drawn as it is written, with nothing about parts', async ({ page }) => {
   const sent: Buffer[] = [];
   page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
   await given(page, d => { d.saving = true; });
   await open(page);
-  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss', 'Støttespillere']);
+  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss', 'Kalender', 'Støttespillere']);
   await page.locator('#side').selectOption('om-oss');
   await settled(page);
   expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'as loaded').toBe(true);

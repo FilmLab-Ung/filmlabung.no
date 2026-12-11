@@ -108,3 +108,18 @@ test('the events that are over: latest first, six at most, only with a picture, 
   assert.deepEqual(titles(earlier({ ...data, events }, links, new Date(2027, 1, 26, 23))).slice(0, 1), ['Julefest']);
   assert.equal(earlier({ ...data, events: [at('2027-02-22', 'Vinterkurs 2027', 'a.jpg')] }, links, new Date(2027, 1, 22, 9)), '');
 });
+
+// In Klipperommet's room every word on the page says its field (n: its number in the form's list); on the site none does
+test('in the room, an event\'s words and a closed day\'s reason say their field; a holiday and the course, which have none there, do not', () => {
+  const links = { email: 'post@example.no', images: { 'a.jpg': { small: '/s', big: '/b', w: 1, h: 1 } } };
+  const d: Activities = { studio: { days: [2, 4], from: 14, to: 18 }, events: [{ n: 4, start: '2026-12-08', end: '2026-12-09', time: '10–15', title: 'Fest', text: 'Kom!', image: 'a.jpg' },
+    { start: '2026-12-14', title: 'Kurset', text: '', href: '/kurs/', side: 'kurset' }], closed: [{ n: 2, start: '2026-12-22', end: '2027-01-03', why: 'juleferie' }, { n: 3, start: '2026-12-15' }] };
+  const h = html(month(d, 2026, 11, mon), links).list;
+  assert.deepEqual([...h.matchAll(/data-felt="([^"]+)"/g)].map(m => m[1]), ['/events.4.title', '/events.4.time', '/events.4.text', '/events.4.image',
+    '/closed.3.start', ...Array(4).fill('/closed.2.why')]);
+  assert.match(h, /<div class="it" data-side="kurset"><h3>Kurset/);
+  assert.match(soon(d, mon), /<span data-felt="\/events\.4\.time"><time datetime="2026-12-08" data-felt="\/events\.4\.start">/);
+  assert.match(earlier(d, links, new Date(2027, 5, 1)), /<h3 data-felt="\/events\.4\.title">/);
+  const { n: _, ...plainEvent } = d.events[0];
+  assert.doesNotMatch(html(month({ ...d, events: [plainEvent], closed: [] }, 2026, 11, mon), links).list, /data-felt|data-side/);
+});

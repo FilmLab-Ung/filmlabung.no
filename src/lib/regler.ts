@@ -10,7 +10,7 @@ export interface Field {
   fields?: Field[]; blocks?: Field[];
   list?: boolean | { min?: number; max?: number; collapsible?: { collapsed?: boolean; summary?: string } };
   pattern?: { regex: string; message?: string };
-  options?: { maxlength?: number; min?: number; max?: number; path?: string; media?: string; values?: ({ value: string; label?: string } | string)[] };
+  options?: { maxlength?: number; min?: number; max?: number; path?: string; media?: string; multiple?: boolean; values?: ({ value: string; label?: string } | string)[] };
 }
 export interface Config { components: Record<string, Field>; content: (Field & { path?: string })[]; media?: { name: string; input: string }[] }
 
@@ -75,6 +75,11 @@ export function breaks(value: unknown, field: Field, path: Path = []): Break[] {
         : breaks(v[f.name!], f, [...path, f.name!])),
     ];
   }
+  if (field.type === 'select' && field.options?.multiple) {
+    if (!Array.isArray(value)) return no('not a list', 'Skal være en liste.');
+    if (!value.length && field.required) return no('required', 'Velg minst én.');
+    return value.every(v => choices(field).some(c => c.value === v)) ? [] : no(`${value.join(', ')} are not all offered`, 'Ikke et av valgene.');
+  }
   if (field.type === 'select') return choices(field).some(c => c.value === value) ? [] : no(`${String(value)} is not offered`, 'Ikke et av valgene.');
   if (field.type === 'boolean') return typeof value === 'boolean' ? [] : no('not true or false', 'Skal være på eller av.');
   if (field.type === 'number') {
@@ -88,3 +93,18 @@ export function breaks(value: unknown, field: Field, path: Path = []): Break[] {
   if (most && value.length > most) return no(`over ${most} characters`, `Høyst ${most} tegn (nå ${value.length}).`);
   return field.pattern && !new RegExp(field.pattern.regex).test(value) ? no(`not ${field.pattern.regex}`, `${field.pattern.message ?? 'Ikke skrevet slik det skal'}.`) : [];
 }
+
+// What a form only asks for in its words, as the tool has no rule across two fields: a picture's description, where a group has both; and a
+// last day that isn't before the first. For Klipperommet alone, in the room and at the save: a save from the form is never stopped by it.
+// Not for the course pages, which have a check of their own for what can't be shown (kurs.ts, deler.ts), and may be saved without it.
+function pairs(value: unknown, field: Field, path: Path = []): Break[] {
+  if (Array.isArray(value)) return value.flatMap((v, i) => pairs(v, field, [...path, i]));
+  if (!field.fields || typeof value !== 'object' || value === null) return [];
+  const v = value as Record<string, unknown>, is = (name: string, type: string) => field.fields!.some(f => f.name === name && f.type === type && !f.required);
+  return [
+    ...is('image', 'image') && is('alt', 'text') && !empty(v.image) && empty(v.alt) ? [{ path: [...path, 'alt'], en: 'required', no: 'Må fylles ut når det er et bilde.' }] : [],
+    ...is('end', 'date') && !empty(v.end) && !empty(v.start) && String(v.end) < String(v.start) ? [{ path: [...path, 'end'], en: 'before the first day', no: 'Kan ikke være før den første dagen.' }] : [],
+    ...field.fields.flatMap(f => pairs(v[f.name!], f, [...path, f.name!])),
+  ];
+}
+export const refused = (value: unknown, field: Field): Break[] => [...breaks(value, field), ...field.fields?.some(f => f.type === 'block') ? [] : pairs(value, field)];

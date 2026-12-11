@@ -1,0 +1,16 @@
+---
+// Kalender's hidden preview, /kalender/forhandsvisning/: the draft saved in Klipperommet and not yet published (src/lib/utkast.ts). Made
+// only while there is one; no login, but in no menu, and kept from search engines (here, and astro.config.mjs). Klipperommet draws a draft
+// on request with this file too, without the strip (src/pages/klipperommet/[side].astro). An event with no date yet is on no day, so an
+// unfinished draft never stops the build (src/lib/aktiviteter.ts, drafted). The footer shows the draft's hours as well.
+import Strip from '../../components/Strip.astro';
+import Page from '../kalender.astro';
+import { drafted, type Stored } from '../../lib/aktiviteter';
+import { calendarDraft } from '../../lib/utkast';
+
+export const getStaticPaths = () => calendarDraft ? [{ params: { utkast: 'forhandsvisning' }, props: { kal: calendarDraft } }] : [];
+interface Props { kal: Stored; strip?: boolean }
+const { kal, strip = true } = Astro.props;
+Astro.locals.kal = drafted(kal);
+---
+{strip ? <Page {kal}><Strip slot="strip" name="Kalender" /></Page> : <Page {kal} />}
