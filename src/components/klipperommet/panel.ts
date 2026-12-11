@@ -60,8 +60,10 @@ function field(f: Field, path: Path, value: unknown, photo?: unknown, own = fals
   if (f.type === 'select') {
     // Shown as the page reads it: a choice not made yet is the form's standard one, which the page shows too
     const chosen = value ?? f.default;
-    return `<fieldset class="fld" ${described}><legend>${esc(f.label)}</legend>${help}<div class="chips">${choices(f).map(c =>
-      `<label class="chip"><input type="radio" name="${id(path)}" value="${esc(c.value)}" data-path="${at(path)}"${c.value === chosen ? ' checked' : ''}>${esc(c.label)}</label>`).join('')}</div>${msg}</fieldset>`
+    // One that may stand empty, with no standard choice, can be emptied again
+    const none = own && !f.required && f.default === undefined ? [{ value: '', label: 'Ingen av disse' }] : [];
+    return `<fieldset class="fld" ${described}><legend>${esc(f.label)}</legend>${help}<div class="chips">${[...none, ...choices(f)].map(c =>
+      `<label class="chip"><input type="radio" name="${id(path)}" value="${esc(c.value)}" data-path="${at(path)}"${c.value === (chosen ?? '') ? ' checked' : ''}>${esc(c.label)}</label>`).join('')}</div>${msg}</fieldset>`
       + (path.at(-2) === 'view' && path.at(-1) === 'entrance' ? play() : '');
   }
   if (f.type === 'boolean') return `<div class="fld"><label class="sw"><input type="checkbox" id="${id(path)}" data-path="${at(path)}" ${described}${(value ?? f.default) === true ? ' checked' : ''}>${esc(f.label)}</label>${help}${msg}</div>`;

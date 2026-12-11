@@ -19,6 +19,7 @@ export const SIDES = {
     problems: (d: object) => readCourse(d as StoredCourse, true).problems },
   'mellom-kursene': { file: 'src/data/mellom-kursene.json', draft: 'src/data/utkast/mellom-kursene.json', form: 'mellom-kursene', shown: 'between',
     problems: (d: object) => readBetween(d as StoredBetween, true).problems },
+  stotte: { file: 'src/data/stotte.json', draft: 'src/data/utkast/stotte.json', form: 'stotte', shown: 'always', problems: () => [] },
   'om-oss': { file: 'src/data/om-oss.json', draft: 'src/data/utkast/om-oss.json', form: 'om-oss', shown: 'always', problems: () => [] },
 } as const;
 export type SideName = keyof typeof SIDES;

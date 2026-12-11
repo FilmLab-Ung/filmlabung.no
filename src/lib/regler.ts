@@ -10,16 +10,18 @@ export interface Field {
   fields?: Field[]; blocks?: Field[];
   list?: boolean | { min?: number; max?: number; collapsible?: { collapsed?: boolean; summary?: string } };
   pattern?: { regex: string; message?: string };
-  options?: { maxlength?: number; min?: number; max?: number; path?: string; values?: ({ value: string; label?: string } | string)[] };
+  options?: { maxlength?: number; min?: number; max?: number; path?: string; media?: string; values?: ({ value: string; label?: string } | string)[] };
 }
-export interface Config { components: Record<string, Field>; content: (Field & { path?: string })[] }
+export interface Config { components: Record<string, Field>; content: (Field & { path?: string })[]; media?: { name: string; input: string }[] }
 
-// A field with each component put in place the way the tool does it (the field's own keys win), all the way down
+// A field with each component put in place the way the tool does it (the field's own keys win), all the way down; and a photo field with
+// the folder its photos go into: its own (options.path), or its media folder's, the first one when it names none
 export function resolve(config: Config, f: Field): Field {
   const c = f.component ? config.components[f.component] : undefined;
   const r: Field = c ? { ...resolve(config, c), ...f, type: c.type ?? 'object' } : { ...f };
   if (r.fields) { r.type ??= 'object'; r.fields = r.fields.map(x => resolve(config, x)); }
   if (r.blocks) r.blocks = r.blocks.map(x => resolve(config, x));
+  if (r.type === 'image') r.options = { ...r.options, path: r.options?.path ?? (config.media?.find(m => m.name === r.options?.media) ?? config.media?.[0])?.input };
   return r;
 }
 

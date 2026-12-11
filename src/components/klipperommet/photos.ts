@@ -19,11 +19,13 @@ const fetchList = () => fetch(LIST, { cache: 'no-store' }).then(r => r.ok ? r.js
 export const loaded = fetchList().then(list => { listed = list ?? []; });
 
 const name = (image: string) => image.split('/').at(-1)!;
+const isLogo = (image: string) => image.startsWith('/src/assets/stotte/');
 // A photo's <img> attributes: its small copy (240 pixels wide), or with sizes both copies to choose from (240 and 640); the copy
 // here until the site has it; or nothing (a photo the site doesn't have)
 function img(image: string, sizes?: string) {
   const p = listed.find(x => x.image === image), local = url(image);
-  return p ? `src="${esc(p.src)}"${sizes ? ` srcset="${esc(p.srcset)}" sizes="${sizes}"` : ''}` : local ? `src="${esc(local)}"` : '';
+  const logo = isLogo(image) ? 'class="logo" ' : '';   // shown whole, on grey: it can be white, or black
+  return p ? `${logo}src="${esc(p.src)}"${sizes ? ` srcset="${esc(p.srcset)}" sizes="${sizes}"` : ''}` : local ? `${logo}src="${esc(local)}"` : '';
 }
 
 // A photo's small copy as <img> attributes, for a picture shown outside the panel (the calendar's, in the overview)
@@ -125,9 +127,10 @@ function show() {
     image === current ? ' aria-current="true"' : ''}>${pic ? `<img ${pic} loading="lazy" alt="">` : '<span class="tomt"></span>'}<span class="navn">${esc(name(image))}</span>${
     isNew ? '<span class="off">Ikke på nettsiden ennå</span>' : ''}${image === current ? '<span class="valgt">Valgt</span>' : ''}</button>${
     (isNew || listed.find(p => p.image === image)!.ledig) && !used(image) ? `<button type="button" class="slett" data-slett="${esc(image)}" aria-label="Slett bildet ${esc(name(image))}">Slett bildet</button>` : ''}</li>`; };
-  const inSite = listed.map(p => p.image), own = [...here().filter(i => inFolder(i) && !inSite.includes(i)).map(i => button(i, true)), ...inSite.filter(inFolder).map(i => button(i))];
-  list.innerHTML = `<h3>${folder.endsWith('/kursside') ? 'Til kurssiden' : folder.endsWith('/team') ? 'Portretter' : 'Til denne siden'}</h3><ul class="bildene">${own.join('') || '<li class="help">Ingen ennå.</li>'}</ul>
-    <h3>Fra resten av nettsiden</h3><ul class="bildene">${inSite.filter(i => !inFolder(i)).map(i => button(i)).join('')}</ul>`;
+  // Where a logo goes, the logos; anywhere else, the photos
+  const inSite = listed.map(p => p.image).filter(i => isLogo(i) === isLogo(`/${folder}/`)), others = inSite.filter(i => !inFolder(i)), own = [...here().filter(i => inFolder(i) && !inSite.includes(i)).map(i => button(i, true)), ...inSite.filter(inFolder).map(i => button(i))];
+  list.innerHTML = `<h3>${folder.endsWith('/kursside') ? 'Til kurssiden' : folder.endsWith('/team') ? 'Portretter' : folder.endsWith('/stotte') ? 'Logoene' : 'Til denne siden'}</h3><ul class="bildene">${own.join('') || '<li class="help">Ingen ennå.</li>'}</ul>${
+    others.length ? `<h3>Fra resten av nettsiden</h3><ul class="bildene">${others.map(i => button(i)).join('')}</ul>` : ''}`;
 }
 dialog.addEventListener('close', () => { if (asked?.opener.isConnected) asked.opener.focus(); asked = null; });
 dialog.addEventListener('click', e => {

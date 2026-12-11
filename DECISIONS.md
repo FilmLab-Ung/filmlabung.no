@@ -2,6 +2,19 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: Støttespillere in Klipperommet
+
+Session 7 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). Built before session 6, which waits for Christopher to pick a look.
+
+| Decided | Why |
+|---|---|
+| A page of its own in the list, showing only the logos, not in Om oss (the plan; only the logos: Claude) | They stand on two pages, and are saved in a file of their own. Alone they can be seen without scrolling past everything else |
+| Pulled by the corner, saved as a percent (the plan) | Seen as it will be, beside the others, which is what the number is for |
+| The logo stops where the site stops it | Pulled further, the number would grow and the logo not |
+| The order is changed in the panel, not by dragging the logos about (Claude) | The same two ways as the team. On the page, a drag and a click on a link would get in each other's way, and on a phone, scrolling too |
+| A new logo is always a PNG | An SVG can hold a script, and the editor's login is on the same address |
+| "Ingen av disse" where a choice can stand empty | A look once picked could otherwise not be taken away but with Angre |
+
 ## 2026-12-11: "Slett bildet" in Klipperommet
 
 Session 5 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10), third part.

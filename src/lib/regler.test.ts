@@ -33,7 +33,8 @@ const PRACTICE = 'checks/ovingssider/kurs.json';
 
 test('the content files of the pages Klipperommet edits keep to their forms, and so do the practice pages', () => {
   for (const [name, file] of [['kurs', 'src/data/kurs.json'], ['mellom-kursene', 'src/data/mellom-kursene.json'],
-    ['om-oss', 'src/data/om-oss.json'], ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json'], ['om-oss', 'checks/ovingssider/om-oss.json']])
+    ['om-oss', 'src/data/om-oss.json'], ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json'], ['om-oss', 'checks/ovingssider/om-oss.json'],
+    ['stotte', 'src/data/stotte.json'], ['stotte', 'checks/ovingssider/stotte.json']])
     assert.deepEqual(why(JSON.parse(readFileSync(file, 'utf8')), form(config, name)), [], file);
 });
 

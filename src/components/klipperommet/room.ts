@@ -1,4 +1,4 @@
-// Klipperommet, the room (modules E3 and E4; README, "Klipperommet"): the course page, the page between courses, or Om oss, in a frame at
+// Klipperommet, the room (modules E3 and E4; README, "Klipperommet"): the course page, the page between courses, Om oss, or the supporters' logos, in a frame at
 // phone or PC width, drawn by the site's own parts from a draft; a mark on each part (K1), which opens that part's fields in the
 // panel; "Hele siden" for the page's own (its facts, its top, its colour and headings); and "Delene" for the parts themselves: add
 // one from the gallery, move, hide and remove them, or start from a template, tried first. Angre and Gjør om go back and forth
@@ -8,7 +8,8 @@
 // GitHub refuses it if the page was saved elsewhere since, and the status line follows the automatic checks until it is live. A save the
 // checks stop is not her job to mend: the page stays as it was, her work is her draft again, and a message says so, at once or the
 // next time she opens the room (stopped).
-// Om oss has no parts to add or move (README, "Om oss in the room"): everything on it is in "Hele siden", and "Delene" is hidden.
+// Om oss and the logos have no parts to add or move (README, "Om oss in the room"): everything on them is in "Hele siden", and "Delene"
+// is hidden. A logo is made bigger or smaller by its corner (corner.ts).
 // Module E10: while visitors see the page, Lagre saves her work in the page's draft of its own on GitHub, which follows her to any
 // machine and only its hidden page shows; Publiser puts it live.
 // Photos are picked from the site's own, or new ones chosen, which go with the save (local.ts), and a photo's focus point set by tapping
@@ -30,6 +31,7 @@ import { history } from './history';
 import { fetchVersions, listed, versionList, versionView, type Listed } from './versions';
 import { loaded, pick, points, tapped, faces, faceTapped, small, renew, missing } from './photos';
 import { sendAhead } from './local';
+import { corner } from './corner';
 import { dates } from '../../lib/aktiviteter';
 import { welcome, greet } from './welcome';
 import marks from './marks.css?inline';
@@ -111,6 +113,8 @@ let goToItem = '';
 // inFrame: the drawing the frame shows, for the overview; bare: the marks hidden ("Skjul merkene")
 let inFrame = '', bare = false;
 const draw = drawer(drawn);
+// The handle at a supporter's logo (corner.ts), in the frame's page now
+let atCorner: ReturnType<typeof corner> = () => {};
 // held: a drawing back while she types on the page, which waits until she leaves the words (module E8b, write)
 let held: Parameters<typeof drawn> | null = null;
 const behind = () => draw.waiting || !!held;
@@ -173,6 +177,8 @@ function load(next: Document, parts: number[]) {
     doc.addEventListener('keydown', keys);
     if (!doc.querySelector('main > .note')) live = framed(doc, next);
     paintWatch = new (doc.defaultView as typeof window).ResizeObserver(clearOfPaint);
+    atCorner = corner(doc, { percent: i => page.draft.supporters[i].size || 100, tag: (logo, words) => tagOver(logo, words), done: resized });
+    doc.defaultView!.addEventListener('resize', () => atCorner());
     shown = parts;
     mark();
     settle();
@@ -210,7 +216,7 @@ function mark() {
   const doc = frameDoc(), course = doc.querySelector('.course');
   doc.documentElement.classList.toggle('km-prove', showsTried);   // nothing to click on a template tried, so nothing lights up (marks.css)
   if (showsTried) doc.querySelector('body > .km-navn')?.remove();
-  if (!course) return;
+  if (!course) return atCorner();
   if (showsTried) return doc.querySelectorAll('.km-merke, .km-skjult').forEach(el => el.remove());
   const drawnParts = [...course.querySelectorAll<HTMLElement>(':scope > .s')];
   drawnParts.forEach((part, i) => tab(part, shown[i]));
@@ -287,6 +293,7 @@ function clicked(e: MouseEvent) {
   const selection = frameDoc().getSelection(), selected = !!selection?.toString();
   const word = !showsTried && toField(target.closest<HTMLElement>('[data-felt]'), e, selected ? selection!.getRangeAt(0) : null);
   if (e.defaultPrevented) return;
+  if (word) atCorner(target.closest('[data-felt]'));
   const link = target.closest('a[href]');
   if (link) {
     e.preventDefault();
@@ -294,6 +301,11 @@ function clicked(e: MouseEvent) {
     if (href.startsWith('#')) return frameDoc().getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
   }
   if (word || showsTried || target.closest(OWN) || selected) return;
+  const back = page.name, other = pages.find(p => p.side === target.closest<HTMLElement>('[data-side]')?.dataset.side);
+  if (other) {   // what another of the room's pages has (the logos, on Om oss): that page opens
+    turnTo(other);
+    return toast(`Dette endres i «${other.name}». Velg «${back}» i listen øverst for å gå tilbake.`);
+  }
   const part = target.closest<HTMLElement>('.course > :is(.s, .km-skjult)');
   const n = Number(part?.querySelector<HTMLElement>(':scope > .km-merke')?.dataset.n);
   if (n) return open === n ? undefined : show(n, true, false);
@@ -349,6 +361,7 @@ function pointed(e: PointerEvent) {
   if (!name) return doc.querySelector('body > .km-navn')?.remove();
   word!.classList.toggle('km-skrivbar', !!hers(word!, at.field));
   tagOver(word!, name);
+  atCorner(word);
 }
 // A field's name in the tag: "Spørsmål", or "Hele siden · Pris" for the whole page's. Empty: a field the draft no longer has (a part
 // moved, not drawn yet).
@@ -777,7 +790,7 @@ panel.addEventListener('click', e => {
 // a photo above its focus point's numbers sets the point there. Each is one step for Angre.
 function choose(path: Path, opener: HTMLElement) {
   const f = fieldAt(path);
-  pick({ to: `${where()}: «${f.label}»`, folder: f.options?.path ?? 'src/assets', current: String(get(page.draft, path) ?? ''), chosen: image => photo(path, image), opener });
+  pick({ to: `${where()}: «${f.label}»`, folder: f.options!.path!, current: String(get(page.draft, path) ?? ''), chosen: image => photo(path, image), opener });
 }
 function photo(path: Path, image: string) {
   step(`${where()}: «${fieldAt(path).label}» ${image ? image.split('/').at(-1) : 'fjernet'}`, open ?? undefined, open ?? undefined, at(path));
@@ -834,6 +847,17 @@ function refresh() {
 // site has now, or that no draft uses any more, are let go of: as the room opens, and when a save is through.
 const inUse = (image: string) => pages.some(p => [text(p), p.utkast?.text, p.last?.text].some(t => t?.includes(`"${image}"`)));
 loaded.then(() => renew(inUse)).then(() => { if (open !== null && panel.querySelector('[data-velg]')) refresh(); });
+
+// A logo let go at another size (corner.ts), in percent; the panel's number follows, open or not
+function resized(i: number, percent: number) {
+  const path = ['supporters', i, 'size'];
+  step(`${named(path)} ${percent}`, 'page', 'page', at(path));
+  set(page.draft, path, percent);
+  const input = panel.querySelector<HTMLInputElement>(`[data-path="${at(path)}"]`);
+  if (input) input.value = String(percent);
+  frameDoc().querySelector('body > .km-navn')?.remove();
+  changed();
+}
 
 // The form's field at a place in the draft: by name in a group, by kind in "Delene på siden", an item in any other list
 function fieldAt(path: Path): Field {
@@ -1273,8 +1297,11 @@ marksButton.addEventListener('click', () => {
 whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
 helpButton.addEventListener('click', () => open === 'hjelp' ? close() : show('hjelp'));
 all.addEventListener('click', () => open === 'parts' || open === 'add' || open === 'maler' ? close() : show('parts'));
-$('#side').addEventListener('change', e => {
-  page = pages.find(p => p.side === (e.target as HTMLSelectElement).value)!;
+const picker = $<HTMLSelectElement>('#side');
+picker.addEventListener('change', () => turnTo(pages.find(p => p.side === picker.value)!));
+function turnTo(to: typeof page) {
+  page = to;
+  picker.value = to.side;
   tried = looking = null;
   showsTried = false;
   typing = null;
@@ -1284,7 +1311,7 @@ $('#side').addEventListener('change', e => {
   inFrame = '';
   frame.title = `Siden: ${page.name}`;
   opened();
-});
+}
 $('#bredde').addEventListener('change', e => { $('.stage').dataset.bredde = (e.target as HTMLInputElement).value; });
 document.addEventListener('keydown', keys);
 

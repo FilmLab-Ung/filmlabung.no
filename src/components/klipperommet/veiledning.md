@@ -4,7 +4,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Siden
 
-- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, eller **Om oss**.
+- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Om oss** eller **Støttespillere**.
 - På en datamaskin viser **Mobil** og **PC** siden så smal eller bred som den blir der. Mobil er viktigst: de fleste ser siden på telefonen.
 
 ## Endre
@@ -26,6 +26,13 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - **Legg til** under Teamet gir en ny person. Portrettet kan vente: **Lagre** tar vare på utkastet så lenge, og **Publiser** ber om det som mangler.
 - Dra i ⋮⋮ for å flytte en person, eller åpne personen og trykk **Flytt opp** eller **Flytt ned**. **Fjern** står nederst.
 - Et nytt portrett: trykk midt mellom øynene, så på haka. Da vet filmstripen hvor ansiktet er.
+
+## Støttespillere
+
+- Logoene står nederst på forsiden og på Om oss. De endres på ett sted, i **Støttespillere**.
+- Dra i prikken ved hjørnet av en logo for å gjøre den større eller mindre. Tallet står også i panelet, under **Størrelse i prosent**.
+- Rekkefølgen endrer du i **Hele siden**: dra i ⋮⋮, eller trykk **Flytt opp** og **Flytt ned**.
+- Be støttespilleren om en logo laget for mørk bakgrunn.
 
 ## Bilder
 

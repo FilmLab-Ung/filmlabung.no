@@ -7,7 +7,7 @@
 import { named, onlyHere, photosIn, putBack } from '../../lib/bildenavn';
 
 interface Copy { image: string; width: number; height: number; blob: Blob; at: number }
-const LONGEST = 2400, UNUSED = 14 * 24 * 60 * 60_000;
+const LONGEST = 2400, LOGO = 800, UNUSED = 14 * 24 * 60 * 60_000;
 // By the photo's name in the content files: the copy, its address in this browser, and GitHub's id for it once it has been sent
 const copies = new Map<string, Copy & { url: string; sha?: string }>();
 const have = (c: Copy) => copies.set(c.image, { ...c, url: URL.createObjectURL(c.blob) });
@@ -58,7 +58,8 @@ export const incoming = (html: string) => putBack(html, url);
 // A photo chosen: made anew, named after its own name and its content, and kept. Its name in the content files, in the folder the field
 // uploads to. One that can't be read throws.
 export async function take(file: File, folder: string) {
-  const made = await remake(file), image = `/${folder}/${named(file.name, await crypto.subtle.digest('SHA-256', await made.blob.arrayBuffer()))}`;
+  const logo = folder === 'src/assets/stotte', made = await remake(file, logo);
+  const image = `/${folder}/${named(file.name, await crypto.subtle.digest('SHA-256', await made.blob.arrayBuffer()), logo ? 'png' : 'jpg')}`;
   if (copies.has(image)) return image;
   const copy = { image, ...made, at: Date.now() };
   have(copy);
@@ -88,18 +89,22 @@ export async function sendAhead(text: string): Promise<{ bilder: { image: string
 
 // The photo as the site will keep it: at most LONGEST pixels on its longest side, turned the way the phone took it (an <img> does
 // that by itself), on white where it is see-through, as a JPG. A canvas keeps only the picture: nothing else from the phone's file.
-async function remake(chosen: File) {
+// A logo: see-through as it is, as a PNG at most LOGO pixels (the site shows one at most 158 wide, three times that on a sharp screen). One
+// drawn in lines (SVG) is drawn at that size too: the file itself could hold a script, and would be on the site's own address.
+async function remake(chosen: File, logo = false) {
   const url = URL.createObjectURL(chosen), photo = new Image();
   photo.src = url;
   try { await photo.decode(); } finally { URL.revokeObjectURL(url); }
-  const k = Math.min(1, LONGEST / Math.max(photo.naturalWidth, photo.naturalHeight));
+  const k = Math.min(logo && chosen.type.includes('svg') ? Infinity : 1, (logo ? LOGO : LONGEST) / Math.max(photo.naturalWidth, photo.naturalHeight));
   const size = { width: Math.round(photo.naturalWidth * k), height: Math.round(photo.naturalHeight * k) }, canvas = Object.assign(document.createElement('canvas'), size);
   const g = canvas.getContext('2d')!;
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, size.width, size.height);
+  if (!logo) {
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, size.width, size.height);
+  }
   g.imageSmoothingQuality = 'high';
   g.drawImage(photo, 0, 0, size.width, size.height);
-  const blob = await new Promise<Blob>((done, failed) => canvas.toBlob(b => b ? done(b) : failed(new Error('no JPG')), 'image/jpeg', .86));
+  const blob = await new Promise<Blob>((done, failed) => canvas.toBlob(b => b ? done(b) : failed(new Error('no picture')), logo ? 'image/png' : 'image/jpeg', .86));
   return { ...size, blob };
 }
 const base64 = (made: Blob) => new Promise<string>((done, failed) => {

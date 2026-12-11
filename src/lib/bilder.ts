@@ -26,12 +26,14 @@ export const exists = (image: string) => image in files || !!onlyInRoom(image);
 // room puts the photo in. No saved file holds such a name (src/lib/lagring.ts).
 function onlyInRoom(image?: string): ImageMetadata | undefined {
   const here = image && readOnlyHere(image);
-  return here ? { src: image, width: here.width, height: here.height, format: 'jpg' } : undefined;
+  return here ? { src: image, width: here.width, height: here.height, format: here.image.endsWith('.png') ? 'png' : 'jpg' } : undefined;
 }
 
 // The photos Klipperommet offers to pick (src/pages/klipperommet/bilder.json.ts), by name: what the editing tool's media folder
-// "bilder" holds (.pages.yml), but not the supporters' logos, which have a folder of their own there ("logoer")
-export const photos = Object.entries(files).filter(([image]) => !image.endsWith('.svg') && !image.startsWith('/src/assets/stotte/'));
+// "bilder" holds (.pages.yml), but not the supporters' logos, which have a folder of their own there ("logoer"), and are offered only where a logo goes
+const LOGOS = '/src/assets/stotte/';
+export const photos = Object.entries(files).filter(([image]) => !image.endsWith('.svg') && !image.startsWith(LOGOS));
+export const logos = Object.entries(files).filter(([image]) => image.startsWith(LOGOS));
 
 // A frame of any shape cut around a face measured on Om oss (om-oss.json, "face": the point midway between the eyes and the chin,
 // and the distance from eyes to chin, in percent of the photo), the way the film strips there are cut (Team.astro). shape: the

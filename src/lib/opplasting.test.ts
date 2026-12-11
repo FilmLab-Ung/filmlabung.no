@@ -16,17 +16,18 @@ const text = (...images: string[]) => JSON.stringify({ team: images.map(photo =>
 const main = (there: Record<string, string> = {}) => { const asked: string[] = []; return { asked, contents: async (f: string) => { asked.push(f); return new Map(Object.entries(there)); } }; };
 
 test("photos go only where the photo fields of the pages Klipperommet saves upload to", () => {
-  assert.deepEqual([...folders(config)], [COURSE, 'src/assets', TEAM]);
+  assert.deepEqual([...folders(config)].sort(), ['src/assets', COURSE, 'src/assets/stotte', TEAM]);
 });
 
-test('a photo is handed to GitHub as it was sent; anything but a JPG, or one too big, is refused, nothing handed over', async () => {
+test('a photo or a logo is handed to GitHub as it was sent; anything but a JPG or a PNG, or one too big, is refused, nothing handed over', async () => {
   const handed: string[] = [], blob = async (c: string) => { handed.push(c); return A; };
   assert.deepEqual(await lastOpp({ innhold: PHOTO }, blob), { status: 200, body: { sha: A } });
   assert.deepEqual(handed, [PHOTO]);
-  const png = readFileSync('public/favicon-192.png').toString('base64');
-  for (const innhold of [png, PHOTO.slice(0, -1), `/9j/${'A'.repeat(MOST)}`, '', undefined, 42, ['/9j/']]) assert.equal((await lastOpp({ innhold }, blob)).status, 400, String(innhold).slice(0, 20));
+  const png = readFileSync('public/favicon-192.png').toString('base64'), svg = readFileSync('src/assets/stotte/ukm.svg').toString('base64');
+  assert.equal((await lastOpp({ innhold: png }, blob)).status, 200);
+  for (const innhold of [svg, PHOTO.slice(0, -1), `/9j/${'A'.repeat(MOST)}`, '', undefined, 42, ['/9j/']]) assert.equal((await lastOpp({ innhold }, blob)).status, 400, String(innhold).slice(0, 20));
   assert.equal((await lastOpp(null, blob)).status, 400);
-  assert.equal(handed.length, 1);
+  assert.equal(handed.length, 2);
 });
 
 test('a save brings along the photos its page uses: not one she left again, nor one already on main', async () => {
@@ -43,7 +44,7 @@ test('never over another photo, never elsewhere, never under another kind of nam
     return 'status' in answer ? answer.status : answer.photos.length;
   };
   assert.equal(await save([{ image: KARI, sha: A }], { 'kari-0a1b2c.jpg': B }), 409);
-  for (const image of ['/src/data/kari-0a1b2c.jpg', '/src/assets/film/kari-0a1b2c.jpg', `/${TEAM}/../../data/kari-0a1b2c.jpg`, `/${TEAM}/rawad.jpg`, `/${TEAM}/kari-0a1b2c.svg`, `${TEAM}/kari-0a1b2c.jpg`, `/${TEAM}/Kari-0a1b2c.jpg`]) {
+  for (const image of ['/src/data/kari-0a1b2c.jpg', '/src/assets/film/kari-0a1b2c.jpg', `/${TEAM}/../../data/kari-0a1b2c.jpg`, `/${TEAM}/rawad.jpg`, `/${TEAM}/kari-0a1b2c.svg`, '/src/assets/stotte/logo-0a1b2c.svg', `${TEAM}/kari-0a1b2c.jpg`, `/${TEAM}/Kari-0a1b2c.jpg`]) {
     assert.equal(await save([{ image, sha: A }]), 404, image);
   }
   for (const bilder of ['x', {}, [null], [{ image: KARI }], [{ image: KARI, sha: 'main' }], [{ image: 3, sha: A }], Array(41).fill({ image: KARI, sha: A })]) assert.equal(await save(bilder), 400);
@@ -66,7 +67,7 @@ test('a photo is deleted only when nothing uses it, and only where the room puts
   const ask = async (image: unknown) => { const { status, body } = await slett({ image }, config, github); return [status, body.melding]; };
   assert.deepEqual(await ask(`/${TEAM}/rawad.jpg`), [409, 'Ikke slettet: rawad.jpg er i bruk: Om oss.']);
   assert.deepEqual(await ask(`/${TEAM}/borte.jpg`), [404, 'borte.jpg er alt slettet.']);
-  for (const image of ['/src/data/om-oss.json', '/src/assets/stotte/logo.png', `/${TEAM}/../../data/om-oss.json`, `${TEAM}/kari-0a1b2c.jpg`, '', undefined, 3]) assert.equal((await ask(image))[0], 404, String(image));
+  for (const image of ['/src/data/om-oss.json', '/src/assets/film/intro.jpg', `/${TEAM}/../../data/om-oss.json`, `${TEAM}/kari-0a1b2c.jpg`, '', undefined, 3]) assert.equal((await ask(image))[0], 404, String(image));
   assert.equal((await slett(null, config, github)).status, 404);
   assert.deepEqual(removed, []);
   assert.deepEqual(await ask(KARI), [200, undefined]);

@@ -1,6 +1,6 @@
 // New photos in Klipperommet, and photos deleted (README, "Photos in the room"): what they must pass on the server. A
 // photo goes with the save that uses it, in one commit: just before, its content is handed to GitHub (src/pages/klipperommet/last-opp.ts),
-// and the save then names it (lagre.ts there). The room has already made the photo anew as a JPG (its photos.ts), so a JPG is all that is
+// and the save then names it (lagre.ts there). The room has already made the photo anew as a JPG, or a logo as a PNG (its local.ts), so those are all that is
 // taken. It goes into a folder a photo field in the forms of its pages uploads to (`path` in .pages.yml), under the name the room gave it
 // (bildenavn.ts), and never over another photo. The answers carry Norwegian words for the room to show. Tested in opplasting.test.ts.
 import { resolve, type Config, type Field } from './regler.ts';
@@ -9,14 +9,14 @@ import { NAMED, photosIn } from './bildenavn.ts';
 
 // The room sends the photo in base64: at most this many characters, some 6 MB of photo (the room's are 0.3–2 MB)
 export const MOST = 8_000_000;
-const JPG = '/9j/';   // a JPG's first bytes (FF D8 FF), in base64
+const KINDS = ['/9j/', 'iVBORw0KGgo'];   // the first bytes of a JPG and of a PNG (a logo), in base64
 const SHA = /^[0-9a-f]{40}$/;
 const no = (status: number, melding: string): Answer => ({ status, body: { melding } });
 
-// The folders those forms' photo fields upload to: a field's own (options.path), or the media folder's when it names none
-export function folders(config: Config & { media?: { input: string }[] }) {
+// The folders those forms' photo fields upload to (regler.ts, resolve)
+export function folders(config: Config) {
   const found = new Set<string>(), walk = (f: Field) => {
-    if (f.type === 'image') found.add(f.options?.path ?? config.media?.[0]?.input ?? 'src/assets');
+    if (f.type === 'image' && f.options?.path) found.add(f.options.path);
     [...f.fields ?? [], ...f.blocks ?? []].forEach(walk);
   };
   for (const { form } of Object.values(SIDES)) walk(resolve(config, { type: 'object', fields: config.content.find(e => e.name === form)!.fields }));
@@ -27,7 +27,7 @@ export function folders(config: Config & { media?: { input: string }[] }) {
 export async function lastOpp(sent: unknown, blob: (content: string) => Promise<string>): Promise<Answer> {
   const { innhold } = (sent ?? {}) as Record<string, unknown>;
   // Checked no further here: GitHub refuses what isn't base64, and the checks stop at a photo that can't be read
-  if (typeof innhold !== 'string' || !innhold.startsWith(JPG) || innhold.length % 4 || innhold.length > MOST) {
+  if (typeof innhold !== 'string' || !KINDS.some(k => innhold.startsWith(k)) || innhold.length % 4 || innhold.length > MOST) {
     return no(400, 'Bildet kom ikke fram slik det skulle. Prøv igjen.');
   }
   return { status: 200, body: { sha: await blob(innhold) } };

@@ -1416,7 +1416,9 @@ test('a drawing Cloudflare turns away (over its time) is asked for again', async
 });
 
 // Photos (module E6). The list is the built site's (bilder.json); an upload, and the site's update after it, are played here.
-const PHOTOS: { image: string; src: string; srcset: string }[] = JSON.parse(readFileSync(`${dist}/klipperommet/bilder.json`, 'utf8'));
+const LISTED: { image: string; src: string; srcset: string }[] = JSON.parse(readFileSync(`${dist}/klipperommet/bilder.json`, 'utf8'));
+const isLogo = (p: { image: string }) => p.image.startsWith('/src/assets/stotte/');
+const PHOTOS = LISTED.filter(p => !isLogo(p)), LOGOS = LISTED.filter(isLogo);   // the logos are offered only where a logo goes
 const dialog = (page: Page) => page.locator('#bilder');
 const pickFor = async (page: Page, path: string) => {
   await page.locator(`#panel [data-velg="${path}"]`).click();
@@ -1433,7 +1435,6 @@ test("a photo is picked from the site's own, in small copies, and drawn; Angre p
   // Every photo but the logos, the field's own folder first; the one chosen marked, and given the keyboard; only small copies shown
   const own = (image: string) => image.startsWith('/src/assets/kursside/');
   expect(PHOTOS.map(p => p.image)).toContain('/src/assets/kurs/3_opptak_0432.jpg');
-  expect(PHOTOS.some(p => p.image.startsWith('/src/assets/stotte/'))).toBe(false);
   expect(await dialog(page).locator('[data-bilde]').evaluateAll(bs => bs.map(b => (b as HTMLElement).dataset.bilde)))
     .toEqual([...PHOTOS.filter(p => own(p.image)), ...PHOTOS.filter(p => !own(p.image))].map(p => p.image));
   const current = dialog(page).locator('[aria-current="true"]');
@@ -2394,13 +2395,96 @@ test.describe(() => {
   });
 });
 
+// Støttespillere in the room (README, "Støttespillere in the room")
+test('Støttespillere: opened by a click on the logos on Om oss; a logo pulled bigger by its corner, as far as it grows, in one step for Angre', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', r => { if (drawing(r)) sent.push(r.postData()!); });
+  await open(page, 'om-oss');
+  await page.locator('#bredde').getByText('PC').click();
+  const inFrame = page.frameLocator('#siden'), logos = inFrame.locator('.band a');
+  await logos.first().click();
+  await settled(page);
+  await expect(page.locator('#side')).toHaveValue('stotte');
+  await expect(page.locator('#melding')).toHaveText('Dette endres i «Støttespillere». Velg «Om oss» i listen øverst for å gå tilbake.');
+  expect(sent.at(-1), 'loaded as its file').toBe(readFileSync(FILES.stotte, 'utf8'));
+  await expect(logos).toHaveCount(3);
+
+  // A click opens its fields; the handle is at its corner
+  await logos.nth(1).click();
+  await expect(page.locator('#panel details[data-at="supporters.1"]')).toHaveAttribute('open', '');
+  const percent = field(page, ['supporters', 1, 'size']), grip = inFrame.locator('.km-hjorne'), logo = logos.nth(1).locator('img');
+  const pull = async (by: number) => {
+    await logo.hover();
+    const from = (await grip.boundingBox())!, [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + by, y + by, { steps: 5 });
+    await page.mouse.up();
+    await settled(page);
+  };
+  const before = (await logo.boundingBox())!;
+  await expect(percent).toHaveValue('');
+  await pull(8);
+  const now = Number(await percent.inputValue()), after = (await logo.boundingBox())!;
+  expect(now).toBeGreaterThan(110);
+  expect(JSON.parse(sent.at(-1)!).supporters[1].size).toBe(now);
+  expect(after.width / before.width, 'drawn at that size').toBeCloseTo(now / 100, 1);
+  await pull(300);
+  await expect(percent, 'as far as the form goes').toHaveValue('150');
+  await pull(-300);
+  await expect(percent, 'and as small').toHaveValue('50');
+  await page.locator('#angre').click();
+  await page.locator('#angre').click();
+  await settled(page);
+  await expect(percent).toHaveValue(String(now));
+  await page.locator('#angre').click();
+  await settled(page);
+  expect(sent.at(-1), 'and back').toBe(readFileSync(FILES.stotte, 'utf8'));
+  await expect(page.locator('#melding')).toHaveText(`Angret: Logoene, Prøvebanken: «Størrelse i prosent» ${now}.`);
+
+  // How a logo is shown can be emptied again, and a logo moved
+  await page.locator('#panel details[data-at="supporters.1"]').getByText('Ingen av disse').click();
+  await settled(page);
+  expect(JSON.parse(sent.at(-1)!).supporters[1].look).toBe('');
+  await page.locator('#panel [data-flytt="supporters.1 -1"]').click();
+  await settled(page);
+  expect(JSON.parse(sent.at(-1)!).supporters.map((s: { name: string }) => s.name)).toEqual(['Prøvebanken', 'Øvingsstiftelsen', 'Testkommunen']);
+});
+
+test("a supporter's logo: only logos are offered, and a new one is made a PNG, see-through as it was, also from a drawing in lines (SVG)", async ({ page }) => {
+  await given(page, d => { d.saving = true; });
+  const saves = await saving(page), sent: string[] = [];
+  await checks(page, 'sjekkes');
+  await page.route(`${ROOM}last-opp`, route => { sent.push(route.request().postDataJSON().innhold); return route.fulfill({ json: { sha: 'e'.repeat(40) } }); });
+  await open(page, 'stotte');
+  await page.locator('#hele').click();
+  for (const [n, name, mimeType, buffer, size] of [
+    [0, 'Banken.svg', 'image/svg+xml', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 25"><circle cx="12" cy="12" r="12" fill="red"/></svg>'), [800, 200]],
+    [1, 'Stiftelsen.png', 'image/png', await sharp({ create: { width: 300, height: 100, channels: 4, background: '#ff000000' } }).png().toBuffer(), [300, 100]],
+  ] as const) {
+    await page.locator(`#panel details[data-at="supporters.${n}"] > summary > .t`).click();
+    await pickFor(page, `supporters.${n}.logo`);
+    if (!n) expect(await dialog(page).locator('[data-bilde]').evaluateAll(bs => bs.map(b => (b as HTMLElement).dataset.bilde))).toEqual(LOGOS.map(p => p.image));
+    await page.locator('#opp-fil').setInputFiles({ name, mimeType, buffer });
+    await expect(dialog(page)).toBeHidden();
+    await settled(page);
+    await expect(page.locator(`#panel [data-photo="supporters.${n}.logo"]`)).toHaveText(new RegExp(`^${name.split('.')[0].toLowerCase()}-[0-9a-f]{6}\\.png$`));
+    await page.locator('#lagre').click();
+    await expect.poll(() => sent.length).toBe(n + 1);
+    const made = sharp(Buffer.from(sent[n], 'base64')), { format, width, height } = await made.metadata();
+    expect([format, width, height]).toEqual(['png', ...size]);
+    expect((await made.raw().ensureAlpha().toBuffer()).at(-1), 'its corner is see-through').toBe(0);
+  }
+  await expect.poll(() => saves.length).toBe(2);
+});
+
 // Om oss in the room (README, "Om oss in the room"): a page without parts, always shown on the site
 test('Om oss: picked in the list of pages, loaded as its file, drawn as it is written, with nothing about parts', async ({ page }) => {
   const sent: Buffer[] = [];
   page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
   await given(page, d => { d.saving = true; });
   await open(page);
-  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss']);
+  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss', 'Støttespillere']);
   await page.locator('#side').selectOption('om-oss');
   await settled(page);
   expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'as loaded').toBe(true);

@@ -124,5 +124,15 @@ for (const [name, size] of Object.entries(sizes)) {
     await page.locator('#panel details[data-at="team.0"] > summary > .t').click();
     await page.locator('#panel .tall > summary').first().click();
     expect(await scan(page), 'a person on Om oss open').toEqual([]);
+    // The supporters' logos, one open, and the logos to pick from
+    await page.locator('#side').selectOption('stotte');
+    await settled();
+    await page.locator('#hele').click();
+    await page.locator('#panel details[data-at="supporters.1"] > summary > .t').click();
+    expect(await scan(page), 'a supporter open').toEqual([]);
+    await page.locator('#panel [data-velg="supporters.1.logo"]').click();
+    await expect(page.locator('#bilder')).toBeVisible();
+    expect(await scan(page), 'the logos to pick from').toEqual([]);
+    await page.keyboard.press('Escape');
   });
 }

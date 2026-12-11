@@ -31,7 +31,7 @@ const photosAside = (html: string) => html.replace(ORIGINAL, 'foto:$1').replace(
 // The page's own address (also the menu's mark on the page she is on), how its styles are packed (the built pages share files; the page drawn on request has one of its own), and
 // the field each word says it comes from, which only the room's drawing says (module E8a; src/lib/deler.ts, felt)
 const head = (html: string) => html
-  .replace(/ data-felt="[^"]*"| aria-current="page"/g, '')
+  .replace(/ data-felt="[^"]*"| data-side="stotte"| aria-current="page"/g, '')
   .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, '$1=""')
   .replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css">|<style>[^<]*<\/style>/g, '');
 
@@ -188,4 +188,29 @@ test('om-oss: a draft with nothing filled in is drawn all the same, or says what
   }
   const lacking = await draw('om-oss', JSON.stringify({ team: [], board: [], photo: {} }));
   expect(await lacking.text()).toContain('bildet bak Oppdrag og Visjon mangler');
+});
+
+// The supporters' logos (README, "Støttespillere in the room"): drawn by themselves, as they stand at the foot of Hjem and Om oss
+test('stotte: the logos drawn from a draft are the ones on Hjem and Om oss, each saying its field; one not finished is drawn all the same', async ({ page }) => {
+  const saved = readFileSync('src/data/stotte.json', 'utf8'), drawn = await draw('stotte', saved);
+  expect(drawn.status).toBe(200);
+  // Each logo: where it leads, its words, its size and how it is shown; and the field it comes from
+  const logos = (html: string) => page.setContent(html, { waitUntil: 'commit' }).then(() => page.locator('.band ul a').evaluateAll(as => as.map(a => {
+    const img = a.querySelector('img')!;
+    return { href: a.getAttribute('href'), style: a.getAttribute('style'), alt: img.alt, size: [img.getAttribute('width'), img.getAttribute('height')], look: img.className, felt: (a as HTMLElement).dataset.felt };
+  })));
+  const here = await logos(await drawn.text());
+  expect(here.map(l => l.felt)).toEqual(JSON.parse(saved).supporters.map((_: object, i: number) => `/supporters.${i}.logo`));
+  for (const at of ['index.html', 'om-oss/index.html']) expect(await logos(readFileSync(`${dist}/${at}`, 'utf8')), at).toEqual(here.map(l => ({ ...l, felt: undefined })));
+  // Om oss in the room: the band leads to the page that has it
+  const about = await (await draw('om-oss', readFileSync('src/data/om-oss.json', 'utf8'))).text();
+  expect(about).toMatch(/<section class="band"[^>]* data-side="stotte"/);
+  expect(about).not.toContain('data-felt="/supporters');
+
+  for (const one of [{}, { name: 'Ny' }, { name: ' ', logo: '', url: '' }, { name: 'Ny', logo: '/src/assets/stotte/finnes-ikke.png', size: 80 }]) {
+    const html = await (await draw('stotte', JSON.stringify({ supporters: [one] }))).text();
+    expect(html, JSON.stringify(one)).toContain(one.name === 'Ny' ? 'Logoen til Ny mangler' : 'Logoen mangler');
+    expect(html).not.toMatch(/undefined|NaN/);
+  }
+  expect(await (await draw('stotte', '{"supporters":[]}')).text()).toContain('Logoene står nederst på forsiden');
 });

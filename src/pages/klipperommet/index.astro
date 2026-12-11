@@ -20,6 +20,7 @@ import kurssiden from '../../data/kurssiden.json';
 import course from '../../data/kurs.json?raw';
 import between from '../../data/mellom-kursene.json?raw';
 import about from '../../data/om-oss.json?raw';
+import supporters from '../../data/stotte.json?raw';
 import { compiledContent as welcomeText } from '../../components/klipperommet/velkommen.md';
 import { compiledContent as guideText } from '../../components/klipperommet/veiledning.md';
 
@@ -35,6 +36,7 @@ const PAGES = [
   { side: 'kurset', name: 'Kurset', built: course, ...COURSE('kurset') },
   { side: 'mellom-kursene', name: 'Mellom kursene', built: between, ...COURSE('mellom-kursene') },
   { side: 'om-oss', name: 'Om oss', built: about, address: '/om-oss/', hidden: '/om-oss/', preview: '/om-oss/forhandsvisning/' },
+  { side: 'stotte', name: 'Støttespillere', built: supporters, address: '/', hidden: '/', preview: '/stottespillere/forhandsvisning/' },
 ] satisfies { side: SideName; [k: string]: string }[];
 // Each with its draft, if any was saved when the site was built
 const drafts = import.meta.glob<string>('../../data/utkast/*.json', { eager: true, query: '?raw', import: 'default' });
@@ -496,6 +498,7 @@ const icons = {
   .bilde[aria-current="true"] { border-color: var(--t-acc); }
   .bilde:disabled { cursor: default; }
   .bilde img, .bilde .tomt { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--t-soft); }
+  .bilde img.logo, .foto img.logo { object-fit: contain; padding: 8px; background: #6E6E69; }
   .bilde .navn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
   .bilde .off, .valgt { justify-self: start; }
   .slett { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--t-mute); font: inherit; font-size: .75rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -1,0 +1,21 @@
+{
+  "supporters": [
+    {
+      "name": "Øvingsstiftelsen",
+      "url": "https://www.example.com/",
+      "logo": "/src/assets/kursside/jente_kamera.jpg",
+      "size": 110
+    },
+    {
+      "name": "Prøvebanken",
+      "url": "https://www.example.com/banken/",
+      "logo": "/src/assets/kursside/jente_kamera.jpg",
+      "look": "white"
+    },
+    {
+      "name": "Testkommunen",
+      "url": "https://www.example.com/kommunen/",
+      "logo": "/src/assets/kursside/jente_kamera.jpg"
+    }
+  ]
+}

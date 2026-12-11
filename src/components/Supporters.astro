@@ -8,35 +8,34 @@
 // These are stopgaps: replace each with the supporter's own logo for dark backgrounds when we have it, and drop its "look".
 import { Image } from 'astro:assets';
 import data from '../data/stotte.json';
-import { file } from '../lib/bilder';
+import { exists, file } from '../lib/bilder';
+import { feltet } from '../lib/felt';
+import { logoSize } from '../lib/logo';
 
-interface Props { title?: string }
-const { title = 'Støttet av' } = Astro.props;
+// draft: the list from a draft, from Klipperommet; left out, as saved. In the room each logo says the field it comes from; and on another
+// page's drawing (Om oss), the band says which of the room's pages has it (data-side), so a click there opens that one
+export interface Supporter { name: string; url: string; logo: string; look?: string; size?: number }
+interface Props { title?: string; draft?: Supporter[] }
+const { title = 'Støttet av', draft } = Astro.props, f = draft ? feltet(Astro.locals) : () => ({});
+const other = Astro.locals.felt && !draft ? { 'data-side': 'stotte' } : {};
 
-// Every logo covers about the same area (AREA square pixels), and none starts out taller than MAX_H, whatever its shape.
-// size (percent, optional) nudges one that still looks too big or small beside the others: a solid logo looks bigger.
-// None gets wider than MAX_W, about one column, whatever its size says.
-// On phones each is shown at 70% of that, in a grid of three.
-const AREA = 4000;
-const MAX_H = 48;
-const MAX_W = 158;
-const logos = (data.supporters ?? []).map((s) => {
-  const src = file(s.logo);
-  const ratio = src.width / src.height;
-  const h = Math.min(MAX_H, Math.sqrt(AREA / ratio)) * (s.size || 100) / 100;
-  const w = Math.round(Math.min(MAX_W, h * ratio));
-  return { ...s, src, w, h: Math.round(w / ratio) };
+// Every logo covers about the same area, whatever its shape (src/lib/logo.ts). On phones each is shown at 70% of that, in a grid of three.
+// In a draft a logo or a name can still be missing (a supporter just added): said in its place. On the pages visitors see, the build stops.
+const list: Supporter[] = draft ?? data.supporters ?? [];
+const logos = list.map((s) => {
+  const src = draft && !exists(s.logo) ? null : file(s.logo);
+  return { ...s, look: s.look || undefined, name: draft ? s.name?.trim() || 'Navnet mangler' : s.name, src, ...src ? logoSize(src.width / src.height, s.size) : { w: 110, h: 37 } };
 });
 ---
 {logos.length > 0 && (
-  <section class="band" aria-labelledby="h-stotte">
+  <section class="band" aria-labelledby="h-stotte" {...other}>
     <div class="wrap">
       <h2 class="lbl" id="h-stotte">{title}</h2>
       <ul>
-        {logos.map(({ name, url, logo, look, src, w, h }) => (
+        {logos.map(({ name, url, logo, look, src, w, h }, i) => (
           <li>
-            <a href={url} target="_blank" rel="noopener" style={`--w: ${w}px`}>
-              {logo.endsWith('.svg')
+            <a href={url} target="_blank" rel="noopener" style={`--w: ${w}px`} {...f('supporters', i, 'logo')}>
+              {!src ? <span class="none">{name === 'Navnet mangler' ? 'Logoen mangler' : `Logoen til ${name} mangler`}</span> : logo.endsWith('.svg')
                 ? <img class={look} src={src.src} alt={name} width={w} height={h} loading="lazy">
                 : <Image class={look} src={src} alt={name} width={w} height={h} densities={[1, 2, 3]} />}
             </a>

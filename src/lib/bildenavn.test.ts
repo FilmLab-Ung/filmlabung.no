@@ -14,7 +14,7 @@ test('plain names, as the editing tool makes them: no spaces, no æøå, nothing
   for (const [name, made] of names) {
     assert.equal(plain(name), made, name);
     assert.equal(named(name, sha), `${made}-0a1b2c.jpg`);
-    assert.match(named(name, sha), NAMED);
+    for (const kind of ['jpg', 'png'] as const) assert.match(named(name, sha, kind), NAMED);
   }
 });
 
@@ -22,6 +22,8 @@ const IMAGE = '/src/assets/team/kari-0a1b2c.jpg';
 test('a photo only in her browser: its size goes with its name to be drawn, and her own copy comes back in its place, whatever size was asked for', () => {
   const sent = onlyHere(IMAGE, { width: 1600, height: 2000 });
   assert.deepEqual(readOnlyHere(sent), { width: 1600, height: 2000, image: IMAGE });
+  const logo = '/src/assets/stotte/banken-0a1b2c.png';
+  assert.deepEqual(readOnlyHere(onlyHere(logo, { width: 800, height: 200 })), { width: 800, height: 200, image: logo });
   for (const other of [IMAGE, '/klipperommet/lokalt/x/y.jpg', `/klipperommet/lokalt/1x1${IMAGE}"onload=`, '/klipperommet/lokalt/1x1/src/data/a.json']) assert.equal(readOnlyHere(other), null, other);
   const href = encodeURIComponent(sent), url = (i: string) => i === IMAGE ? 'blob:her' : undefined;
   assert.equal(putBack(`<source srcset="/klipperommet/bilde?href=${href}&amp;w=300&amp;f=avif 300w, /klipperommet/bilde?href=${href}&amp;w=600 600w"><img src="${sent}">`, url),
