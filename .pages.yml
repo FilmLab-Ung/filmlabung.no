@@ -51,6 +51,27 @@ components:
         type: number
         default: 50
         options: { min: 0, max: 100 }
+  # Om oss: where the face is in a portrait. In Klipperommet it is placed by clicking the photo (src/lib/filmstripe.ts)
+  ansikt:
+    type: object
+    label: Ansiktet i portrettet
+    description: "Filmstripen på siden klipper tre utsnitt rundt ansiktet. Et nytt portrett må plasseres på nytt. Tallene er prosent av bildet (0–100)."
+    fields:
+      - name: x
+        label: "Midt i ansiktet (omtrent nesetippen): fra venstre kant"
+        type: number
+        required: true
+        options: { min: 0, max: 100, step: any }
+      - name: y
+        label: "Midt i ansiktet (omtrent nesetippen): fra toppen"
+        type: number
+        required: true
+        options: { min: 0, max: 100, step: any }
+      - name: d
+        label: "Avstanden fra øynene til haka, i prosent av bildets høyde"
+        type: number
+        required: true
+        options: { min: 1, max: 100, step: any }
   beskrivelse:
     type: text
     label: Beskrivelse av bildet
@@ -1606,27 +1627,7 @@ content:
             required: true
             options:
               path: src/assets/team
-          - name: face
-            label: Ansiktet i portrettet
-            description: "Filmstripen på siden klipper tre utsnitt rundt ansiktet. Mål i prosent av bildet (0–100). Et nytt portrett trenger nye tall."
-            type: object
-            required: true
-            fields:
-              - name: x
-                label: "Midt i ansiktet (omtrent nesetippen): fra venstre kant"
-                type: number
-                required: true
-                options: { min: 0, max: 100, step: any }
-              - name: y
-                label: "Midt i ansiktet (omtrent nesetippen): fra toppen"
-                type: number
-                required: true
-                options: { min: 0, max: 100, step: any }
-              - name: d
-                label: "Avstanden fra øynene til haka, i prosent av bildets høyde"
-                type: number
-                required: true
-                options: { min: 1, max: 100, step: any }
+          - { name: face, component: ansikt, required: true }
           - name: lit
             label: Utsnittet som lyser, midt i filmstripen
             type: select

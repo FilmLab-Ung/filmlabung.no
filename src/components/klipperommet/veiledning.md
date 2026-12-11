@@ -25,6 +25,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - Trykk på et ord på siden, eller på **Hele siden**, for å endre Oppdrag, Visjon, Teamet og Styret.
 - **Legg til** under Teamet gir en ny person. Portrettet kan vente: **Lagre** tar vare på utkastet så lenge, og **Publiser** ber om det som mangler.
 - Dra i ⋮⋮ for å flytte en person, eller åpne personen og trykk **Flytt opp** eller **Flytt ned**. **Fjern** står nederst.
+- Et nytt portrett: trykk midt mellom øynene, så på haka. Da vet filmstripen hvor ansiktet er.
 
 ## Bilder
 

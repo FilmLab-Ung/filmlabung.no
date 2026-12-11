@@ -7,6 +7,7 @@
 // last-opp.ts), and the site has it after the next update, a couple of minutes later: only then can a page show it. Until then it waits
 // at the top of the list, and the room says when it is ready, or that it was stopped, also if she had left meanwhile (draft.ts, uploads).
 import type { Field, Path } from '../../lib/regler';
+import { crop, faceFrom, frames, placed, MIDDLE, type Face } from '../../lib/filmstripe';
 import { esc, at, place, get } from './panel';
 import { uploads, keepUpload, forgetUpload } from './draft';
 
@@ -50,6 +51,47 @@ export function aimer(path: Path, image: unknown, focus: unknown) {
   return `<p class="help">Trykk på bildet der menneskene er, eller skriv tallene under.</p>
     <div class="sikte" data-sikte="${at(path)}" style="${point(focus)}" aria-hidden="true"><div class="flate"><img ${big} alt=""><span class="punkt"></span></div>
     <div class="utsnitt"><div class="mobil"><img ${small} alt="">Mobil</div><div class="pc"><img ${small} alt="">PC</div></div></div>`;
+}
+// The face in a portrait on Om oss ("Ansiktet i portrettet"), placed with two taps: between the eyes, then on the chin; and the film
+// strip as the page will cut it, under the photo. What to tap next is said over it. The number fields are folded under it, for the
+// keyboard and for screen readers, which the picture adds nothing for.
+export function facer(path: Path, image: unknown) {
+  const big = typeof image === 'string' && image ? img(image, '(max-width: 899px) 92vw, 340px') : '';
+  if (!big) return '<p class="steg">Velg portrettet først.</p>';
+  return `<p class="steg" role="status"></p><div class="ansikt" data-ansikt="${at(path)}" aria-hidden="true">
+    <div class="flate"><img ${big} alt=""><span class="punkt oye"></span><span class="punkt hake"></span></div>
+    <div class="stripe">${frames().map((_, i) => `<div${i === 2 ? ' class="lit"' : ''}><img ${big} alt=""></div>`).join('')}</div></div>`;
+}
+// The first tap, between the eyes, until the chin is tapped too; and what was wrong with the last two, if they were no face
+let eyes: { at: string; x: number; y: number } | null = null, amiss = false;
+const size = (photo: HTMLImageElement) => ({ width: photo.naturalWidth, height: photo.naturalHeight });
+// A tap on a portrait: the face, once both are tapped; null: only the first, or no face
+export function faceTapped(e: MouseEvent, box: HTMLElement): Face | null {
+  const flate = box.querySelector<HTMLElement>('.flate')!, r = flate.getBoundingClientRect(), tap = { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 };
+  const here = box.dataset.ansikt!, first = eyes?.at === here ? eyes : null;
+  eyes = first ? null : { at: here, ...tap };
+  const face = first && faceFrom(size(flate.querySelector('img')!), first, tap);
+  amiss = !!first && !face;
+  return face;
+}
+// The photo, the strip and the words over them follow the draft: two taps, the numbers typed, another lit frame, another portrait, Angre
+export function faces(panel: HTMLElement, draft: unknown) {
+  for (const box of panel.querySelectorAll<HTMLElement>('[data-ansikt]')) {
+    const path = place(box.dataset.ansikt!), face = get(draft, path) as Partial<Face> | undefined, set = placed(face), first = eyes?.at === box.dataset.ansikt ? eyes : null;
+    const person = get(draft, path.slice(0, -1)) as { lit?: string }, photo = box.querySelector('img')!;
+    box.previousElementSibling!.textContent = first ? '2. Trykk på haka.' : amiss ? 'Haka må være under øynene. Prøv igjen: trykk midt mellom øynene.'
+      : set ? 'Slik klippes filmstripen. Ble det feil? Trykk midt mellom øynene på nytt.' : '1. Trykk midt mellom øynene.';
+    const dot = (name: string, p: { x: number; y: number } | null) => {
+      const el = box.querySelector<HTMLElement>(name)!;
+      el.hidden = !p;
+      if (p) el.setAttribute('style', `--x:${p.x};--y:${p.y}`);
+    };
+    dot('.oye', first ?? (set ? { x: face.x, y: face.y - face.d / 2 } : null));
+    dot('.hake', !first && set ? { x: face.x, y: face.y + face.d / 2 } : null);
+    box.querySelector('.stripe')!.classList.toggle('gjettet', !set);
+    const cut = () => box.querySelectorAll('.stripe img').forEach((el, i) => el.setAttribute('style', crop(size(photo), set ? face : MIDDLE, frames(person.lit)[i])));
+    if (photo.naturalWidth) cut(); else photo.addEventListener('load', cut, { once: true });
+  }
 }
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 50;   // the page's standard: the middle
 const point = (focus: unknown) => { const f = (focus ?? {}) as Record<string, unknown>; return `--x:${num(f.x)};--y:${num(f.y)}`; };

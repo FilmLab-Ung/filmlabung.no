@@ -27,7 +27,7 @@ import { list, gallery, templates, trying, dragging, kindOf, examples, type Temp
 import { kept, keep, savedSince, keeps, knowing, sent, keepSent } from './draft';
 import { history } from './history';
 import { fetchVersions, listed, versionList, versionView, type Listed } from './versions';
-import { loaded, setup, pick, points, tapped, small } from './photos';
+import { loaded, setup, pick, points, tapped, faces, faceTapped, small } from './photos';
 import { dates } from '../../lib/aktiviteter';
 import { welcome, greet } from './welcome';
 import marks from './marks.css?inline';
@@ -604,6 +604,7 @@ function render() {
         <div class="fld"><button class="tbtn" type="button" data-fjern>Fjern delen</button><p class="help">Angre henter den tilbake.</p></div>`;
   }
   say(panel, page.draft, page.form);
+  faces(panel, page.draft);
 }
 // focus: false when Angre closes it
 function close(focus = true) {
@@ -629,6 +630,7 @@ function step(what: string, undo?: View, redo?: View, field?: string) {
 function changed(later = false) {
   say(panel, page.draft, page.form);
   points(panel, page.draft);
+  faces(panel, page.draft);
   remember();
   buttons();
   if (!later) draw.soon(page.side, text());
@@ -778,14 +780,29 @@ function choose(path: Path, opener: HTMLElement) {
 function photo(path: Path, image: string) {
   step(`${where()}: «${fieldAt(path).label}» ${image ? image.split('/').at(-1) : 'fjernet'}`, open ?? undefined, open ?? undefined, at(path));
   set(page.draft, path, image);
+  // Another portrait: the face is somewhere else in it, so it is placed anew (Om oss)
+  const person = path.slice(0, -1), face = fieldAt(person).fields?.find(f => f.component === 'ansikt')?.name;
+  if (face) delete (get(page.draft, person) as Record<string, unknown>)[face];
   refresh();
   changed();
   const alt = panel.querySelector<HTMLTextAreaElement>(`[data-path="${at([...path.slice(0, -1), 'alt'])}"]`);
+  if (face) return reveal(at([...person, face]));
   (image && alt && !alt.value.trim() ? alt : panel.querySelector<HTMLElement>(`[data-velg="${at(path)}"]`))?.focus();
 }
 panel.addEventListener('click', e => {
-  const flate = (e.target as Element).closest<HTMLElement>('.flate');
+  const flate = (e.target as Element).closest<HTMLElement>('.flate'), portrait = flate?.closest<HTMLElement>('[data-ansikt]');
   if (!flate) return;
+  if (portrait) {   // the face, placed with two taps: one step for Angre, once both are there
+    const face = faceTapped(e, portrait), path = place(portrait.dataset.ansikt!);
+    if (!face) return faces(panel, page.draft);
+    step(`${where()}: «${fieldAt(path).label}» plassert`, open ?? undefined, open ?? undefined, at(path));
+    set(page.draft, path, face);
+    for (const [k, v] of Object.entries(face)) {
+      const input = panel.querySelector<HTMLInputElement>(`[data-path="${at([...path, k])}"]`);
+      if (input) input.value = String(v);
+    }
+    return changed();
+  }
   const path = place(flate.closest<HTMLElement>('[data-sikte]')!.dataset.sikte!), { x, y } = tapped(e, flate);
   step(`${where()}: «${fieldAt(path).label}» ${x} og ${y}`, open ?? undefined, open ?? undefined, at(path));
   set(page.draft, [...path, 'x'], x);

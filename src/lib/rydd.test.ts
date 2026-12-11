@@ -24,6 +24,13 @@ test('what is not words stays as it is: photos, numbers, choices, and what is no
   assert.deepEqual(tidied(was, om), was);
 });
 
+test('the fields come in the form\'s order, as the editing tool writes them; the live file already has it', () => {
+  const { team } = tidied({ team: [{ lit: 'wide', name: 'A', face: { d: 3, x: 1, y: 2 }, annet: 1 }] }, om);
+  assert.equal(JSON.stringify(team), '[{"name":"A","face":{"x":1,"y":2,"d":3},"lit":"wide","annet":1}]');
+  const live = JSON.parse(readFileSync('src/data/om-oss.json', 'utf8')), keys = (o: unknown): unknown => o && typeof o === 'object' ? Object.entries(o).map(([k, v]) => [k, keys(v)]) : 0;
+  assert.deepEqual(keys(tidied(live, om)), keys(live));
+});
+
 test('tidied twice is tidied once, and the live page only loses what is stray', () => {
   const live = JSON.parse(readFileSync('src/data/om-oss.json', 'utf8')), once = tidied(live, om);
   assert.deepEqual(tidied(once, om), once);

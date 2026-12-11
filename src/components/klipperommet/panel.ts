@@ -7,7 +7,7 @@
 // On a page without parts (Om oss), own: its lists are the page itself, so their items can be moved, by their grip or with the buttons;
 // and a longer text with a limit counts its letters.
 import { breaks, choices, type Break, type Field, type Path } from '../../lib/regler';
-import { photoField, aimer } from './photos';
+import { photoField, aimer, facer } from './photos';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 // A field's place in the draft, written out: "sections.2.items.0.question" (data-path), and read back
@@ -53,6 +53,8 @@ function field(f: Field, path: Path, value: unknown, photo?: unknown, own = fals
   const msg = `<p class="msg" id="${id(path)}-m" data-msg="${at(path)}"></p>`;
   const ids = `${f.description ? `${id(path)}-h ` : ''}${id(path)}-m`, described = `aria-describedby="${ids}"`;
   if (f.list) return list(f, path, Array.isArray(value) ? value : [], help, msg, described, own);
+  if (f.component === 'ansikt') return `<fieldset class="grp" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${facer(path, photo)}${msg}
+    <details class="tall"><summary>Skriv tallene selv</summary>${help}${group(f, path, value, [], own)}</details></fieldset>`;
   if (f.type === 'object') return `<fieldset class="grp" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${
     f.component === 'fokus' ? aimer(path, photo, value) : ''}${group(f, path, value, [], own)}${msg}</fieldset>`;
   if (f.type === 'select') {

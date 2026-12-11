@@ -2414,6 +2414,50 @@ test('Om oss: people are moved with the buttons and by their grip, and removed; 
   expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'and Angre').toBe(true);
 });
 
+test('Om oss: the face in a portrait is placed with two taps, the film strip cut at once, there and on the page; another portrait needs it anew', async ({ page }) => {
+  await open(page, 'om-oss');
+  const inFrame = page.frameLocator('#siden'), box = page.locator('[data-ansikt="team.0.face"]'), step = page.locator('#panel details[data-at="team.0"] .steg');
+  const strip = () => box.locator('.stripe img').evaluateAll(l => l.map(i => i.getAttribute('style')));
+  await inFrame.locator('.person .strip').first().click();
+  await expect(step).toHaveText('Slik klippes filmstripen. Ble det feil? Trykk midt mellom øynene på nytt.');
+  const tap = async (x: number, y: number) => {
+    await box.locator('.flate').scrollIntoViewIfNeeded();
+    const r = (await box.locator('.flate').boundingBox())!;
+    await page.mouse.click(r.x + r.width * x / 100, r.y + r.height * y / 100);
+  };
+  const was = await strip();
+  await tap(50, 60);
+  await expect(step).toHaveText('2. Trykk på haka.');
+  expect(await strip(), 'nothing changed by the first tap').toEqual(was);
+  await tap(50, 40);
+  await expect(step).toHaveText('Haka må være under øynene. Prøv igjen: trykk midt mellom øynene.');
+  await tap(60, 30);
+  await tap(60, 60);
+  await expect(step).toHaveText('Slik klippes filmstripen. Ble det feil? Trykk midt mellom øynene på nytt.');
+  const [x, y, d] = await Promise.all(['x', 'y', 'd'].map(async k => Number(await field(page, ['team', 0, 'face', k]).inputValue())));
+  for (const [got, meant] of [[x, 60], [y, 45], [d, 30]]) expect(Math.abs(got - meant), `${got}, tapped ${meant}`).toBeLessThan(1);
+  await settled(page);
+  const drawn = await inFrame.locator('.person').first().locator('.fr img').evaluateAll(l => l.map(i => i.getAttribute('style'))), now = await strip();
+  expect(now).not.toEqual(was);
+  const numbers = (styles: (string | null)[]) => styles.flatMap(s => s!.match(/-?[\d.]+(?=;|$)/g)!.map(Number));
+  numbers(now).forEach((v, i) => expect(Math.abs(v - numbers(drawn)[i]), 'the strip in the panel is the page\'s').toBeLessThan(.02));
+
+  // One step for Angre; then another portrait: the face is gone, asked for, and Publiser waits for it
+  await page.locator('#angre').click();
+  await settled(page);
+  expect(await strip()).toEqual(was);
+  await page.locator('[data-velg="team.0.photo"]').click();
+  await page.locator('[data-bilde="/src/assets/kursside/jente_kamera.jpg"]').waitFor();
+  await page.locator('#bilder [data-bilde]:not([aria-current])').first().click();
+  await settled(page);
+  await expect(step).toHaveText('1. Trykk midt mellom øynene.');
+  await expect(box.locator('.stripe')).toBeHidden();
+  await expect(page.locator('[data-msg="team.0.face"]')).toHaveText('Må fylles ut.');
+  await expect(inFrame.locator('.person').first().locator('.fr img')).toHaveCount(5);
+  await page.locator('#publiser').click();
+  await expect(page.locator('#lagring')).toHaveText('Ikke lagret: ett felt må rettes først. Teamet, Øve Prøvesen: «Ansiktet i portrettet» Må fylles ut.');
+});
+
 test('Om oss: stray spaces and " . " for " · " are tidied as she saves, and the page she sees is the one saved', async ({ page }) => {
   let text = '';
   await given(page, d => { d.saving = true; });

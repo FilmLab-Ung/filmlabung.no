@@ -60,7 +60,7 @@ const course = JSON.parse(readFileSync(PRACTICE.kurset, 'utf8'));
 course.sections[1].show = 'Skjult';
 for (const [name, size] of Object.entries(sizes)) {
   test(`Klipperommet on a ${name}`, async ({ page }) => {
-    test.setTimeout(LONG);   // thirteen scans (27 s alone on a slowed Mac, 2026-12-07)
+    test.setTimeout(LONG);   // fourteen scans (27 s alone on a slowed Mac, 2026-12-07)
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // A draft kept in the browser from an older version of the page, with a part hidden: the warning, and the hidden part's band
@@ -116,5 +116,13 @@ for (const [name, size] of Object.entries(sizes)) {
     await page.locator('#oversikt').click();
     await expect(page.locator('#ov iframe')).toHaveCount(1);
     expect(await scan(page), 'the overview open').toEqual([]);
+    await page.keyboard.press('Escape');
+    // Om oss, its lists and a person open, the face in the portrait to place (src/components/klipperommet/photos.ts)
+    await page.locator('#side').selectOption('om-oss');
+    await settled();
+    await page.locator('#hele').click();
+    await page.locator('#panel details[data-at="team.0"] > summary > .t').click();
+    await page.locator('#panel .tall > summary').first().click();
+    expect(await scan(page), 'a person on Om oss open').toEqual([]);
   });
 }

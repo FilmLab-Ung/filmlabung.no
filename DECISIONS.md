@@ -2,6 +2,17 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: Om oss in Klipperommet: the face placed with two taps
+
+Session 5 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10), first part.
+
+| Decided | Why |
+|---|---|
+| Between the eyes, then the chin (the plan), each step said over the photo | Two taps anyone can make; the three numbers were measured by hand until now, the hardest thing in the form |
+| The strip is shown in the panel too, not only on the page (Claude) | On a phone the panel covers the page |
+| Another portrait takes the face away | The old numbers would cut the new photo at the wrong place, and nobody would be told |
+| The numbers can still be typed, folded under the photo | For the keyboard and for screen readers |
+
 ## 2026-12-11: Om oss in Klipperommet: the words and the people
 
 Session 4 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10).
