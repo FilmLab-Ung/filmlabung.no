@@ -5,7 +5,7 @@
 import { Picture } from 'astro:assets';
 import { file, at } from '../lib/bilder';
 import { poster } from '../data/hjem.json';
-import site from '../data/site.json';
+import { site } from '../lib/site';
 ---
 <section class="poster wrap">
   <div class="fold">
@@ -22,7 +22,7 @@ import site from '../data/site.json';
   </div>
   <ul class="facts">
     <li>Gratis</li>
-    <li>13–20 år</li>
+    <li>{site.ages}</li>
     <li>Ingen erfaring trengs</li>
     <li>Lån utstyr</li>
     <li class="place">

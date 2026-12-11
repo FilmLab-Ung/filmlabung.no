@@ -451,7 +451,7 @@ function typeable(word: HTMLElement, field: string) {
   try { f = fieldAt(place(field)); } catch { return null; }
   const path = place(field), value = get(page.draft, path), single = f?.type === 'string';
   if (!f || !single && f.type !== 'text' || typeof value !== 'string' || !('contentEditable' in word)) return null;
-  if (word.closest('button, a[href], label, [role="button"], [aria-hidden="true"]') || word.querySelector('[data-felt]')) return null;
+  if (word.closest('button, a[href], label, [role="button"], [aria-hidden="true"]') || word.querySelector('[data-felt], a[href]')) return null;
   const tidy = (s: string) => stored(s.replace(/[[\]]/g, '').replace(/\u00a0/g, ' ').split('\n').map(line => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n'), single);
   const quote = path.length === 3 && path[2] === 'title' && (get(page.draft, path.slice(0, 2)) as { _block?: string } | undefined)?._block === 'quote';
   return tidy(words(word)) === tidy(quote ? unquote(value) : value) ? { label: f.label ?? '', single, starting: /^\s*\[[^\]]*\]\s*$/.test(value) } : null;

@@ -9,7 +9,7 @@ import Films from '../components/Films.astro';
 import Who from '../components/Who.astro';
 import WhatsOn from '../components/WhatsOn.astro';
 import Supporters from '../components/Supporters.astro';
-import site from '../data/site.json';
+import { site } from '../lib/site';
 
 // Labels for search engines: who FilmLab Ung is, in schema.org's fixed format ("Organization"). Nobody sees them; Google's
 // Rich Results Test reads them. Built from site.json, so they always say what the footer says. On Hjem only, as Google suggests.

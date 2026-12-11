@@ -20,6 +20,7 @@ export const SIDES = {
   'mellom-kursene': { file: 'src/data/mellom-kursene.json', draft: 'src/data/utkast/mellom-kursene.json', form: 'mellom-kursene', shown: 'between',
     problems: (d: object) => readBetween(d as StoredBetween, true).problems },
   kalender: { file: 'src/data/aktiviteter.json', draft: 'src/data/utkast/aktiviteter.json', form: 'aktiviteter', shown: 'always', problems: () => [] },
+  kontakt: { file: 'src/data/site.json', draft: 'src/data/utkast/site.json', form: 'site', shown: 'always', problems: () => [] },
   stotte: { file: 'src/data/stotte.json', draft: 'src/data/utkast/stotte.json', form: 'stotte', shown: 'always', problems: () => [] },
   'om-oss': { file: 'src/data/om-oss.json', draft: 'src/data/utkast/om-oss.json', form: 'om-oss', shown: 'always', problems: () => [] },
 } as const;

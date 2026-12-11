@@ -4,7 +4,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Siden
 
-- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Om oss**, **Kalender** eller **Støttespillere**.
+- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Om oss**, **Kalender**, **Støttespillere** eller **Kontakt**.
 - På en datamaskin viser **Mobil** og **PC** siden så smal eller bred som den blir der. Mobil er viktigst: de fleste ser siden på telefonen.
 
 ## Endre
@@ -42,6 +42,13 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - Dra i prikken ved hjørnet av en logo for å gjøre den større eller mindre. Tallet står også i panelet, under **Størrelse i prosent**.
 - Rekkefølgen endrer du i **Hele siden**: dra i ⋮⋮, eller trykk **Flytt opp** og **Flytt ned**.
 - Be støttespilleren om en logo laget for mørk bakgrunn.
+
+## Kontakt
+
+- Adresse, telefon, e-post og sosiale medier står nederst på alle sider. Trykk på dem der, på hvilken som helst side, så kommer du hit.
+- Kartet følger adressen.
+- Alderen FilmLab Ung er for, skrives bare her. Den følger med til forsiden, kurssidene og tekstene. Der det står **{alder}** i en tekst, setter nettsiden den inn: «13 og 20».
+- Er et kurs for noen andre, skriver du alderen i **Kurset**. Står feltet tomt der, gjelder den herfra.
 
 ## Bilder
 

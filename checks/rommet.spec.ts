@@ -2594,13 +2594,53 @@ test("Kalender: an event's picture from her own file is on the page at once, in 
   expect(saves).toHaveLength(0);
 });
 
+// Kontakt in the room (README, "Kontakt in the room"): the contact details, at the foot of every page
+test('Kontakt: opened by a click on the phone number in a footer; changed, the footer follows, the map too; the ages are written once', async ({ page }) => {
+  const sent: string[] = [], errors: string[] = [];
+  page.on('request', r => { if (drawing(r)) sent.push(r.postData()!); });
+  page.on('pageerror', e => errors.push(e.message));
+  await open(page, 'om-oss');
+  await page.locator('#bredde').getByText('PC').click();
+  const inFrame = page.frameLocator('#siden'), foot = inFrame.locator('body > footer'), phone = foot.locator('a[href^="tel:"]');
+  await phone.click();
+  await settled(page);
+  await expect(page.locator('#side')).toHaveValue('kontakt');
+  await expect(page.locator('#melding')).toHaveText('Dette endres i «Kontakt». Velg «Om oss» i listen øverst for å gå tilbake.');
+  expect(sent.at(-1), 'loaded as its file').toBe(readFileSync(FILES.kontakt, 'utf8'));
+  await expect(phone).toHaveText('40 00 00 00');
+
+  await phone.click();
+  await expect(field(page, ['phone'])).toBeFocused();
+  await field(page, ['phone']).fill('+47 41');
+  await expect(page.locator('#panel [data-msg="phone"]')).toHaveText('Bare sifre og mellomrom.');
+  await field(page, ['phone']).fill('41 00 00 00');
+  await field(page, ['email']).fill('hei');
+  await expect(page.locator('#panel [data-msg="email"]')).toHaveText('Ikke en e-postadresse.');
+  await field(page, ['email']).fill('hei@example.com');
+  await field(page, ['place', 'address']).fill('Øvre gate 2, Arendal');
+  await field(page, ['age', 'to']).fill('25');
+  await settled(page);
+  await expect(phone).toHaveAttribute('href', 'tel:+4741000000');
+  await expect(foot.locator('a[href="mailto:hei@example.com"]')).toHaveText('hei@example.com');
+  await expect(foot.locator('a', { hasText: 'Øvre gate 2' })).toHaveAttribute('href', /query=%C3%98vingshuset%2C\+%C3%98vre\+gate\+2%2C\+Arendal$/);
+  await expect(inFrame.locator('.age')).toHaveText('12–25 år');
+  await expect(foot.locator('.about')).toContainText('mellom 12 og 25 år');
+  // The sentence holds the ages as {alder}, so it is changed in the panel, not typed over on the page
+  await foot.locator('.about').click();
+  await expect(field(page, ['about'])).toBeFocused();
+  await page.locator('#panel [data-flytt="social.1 -1"]').dispatchEvent('click');
+  await settled(page);
+  await expect(foot.locator('.social a').first()).toHaveText('Øvingskanalen');
+  expect(errors).toEqual([]);
+});
+
 // Om oss in the room (README, "Om oss in the room"): a page without parts, always shown on the site
 test('Om oss: picked in the list of pages, loaded as its file, drawn as it is written, with nothing about parts', async ({ page }) => {
   const sent: Buffer[] = [];
   page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
   await given(page, d => { d.saving = true; });
   await open(page);
-  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss', 'Kalender', 'Støttespillere']);
+  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Om oss', 'Kalender', 'Støttespillere', 'Kontakt']);
   await page.locator('#side').selectOption('om-oss');
   await settled(page);
   expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'as loaded').toBe(true);

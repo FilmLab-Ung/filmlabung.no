@@ -35,7 +35,8 @@ test('the content files of the pages Klipperommet edits keep to their forms, and
   for (const [name, file] of [['kurs', 'src/data/kurs.json'], ['mellom-kursene', 'src/data/mellom-kursene.json'],
     ['om-oss', 'src/data/om-oss.json'], ['kurs', PRACTICE], ['mellom-kursene', 'checks/ovingssider/mellom-kursene.json'], ['om-oss', 'checks/ovingssider/om-oss.json'],
     ['stotte', 'src/data/stotte.json'], ['stotte', 'checks/ovingssider/stotte.json'],
-    ['aktiviteter', 'src/data/aktiviteter.json'], ['aktiviteter', 'checks/ovingssider/aktiviteter.json']])
+    ['aktiviteter', 'src/data/aktiviteter.json'], ['aktiviteter', 'checks/ovingssider/aktiviteter.json'],
+    ['site', 'src/data/site.json'], ['site', 'checks/ovingssider/site.json']])
     assert.deepEqual(why(JSON.parse(readFileSync(file, 'utf8')), form(config, name)), [], file);
 });
 

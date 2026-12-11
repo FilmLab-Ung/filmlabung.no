@@ -3,19 +3,22 @@
 // and at the bottom of the phone menu (Header.astro); each place sets how its row lies.
 // The logos are from Simple Icons (simpleicons.org, public domain), one colour; Facebook is the bare "f" cut from its round logo, as on
 // NFFTY. A platform added in the editing tool that has no logo here shows as its name instead.
-import site from '../data/site.json';
+import { siteOn } from '../lib/site';
+import { feltet } from '../lib/felt';
 import Instagram from '../assets/sosiale/instagram.svg';
 import YouTube from '../assets/sosiale/youtube.svg';
 import Facebook from '../assets/sosiale/facebook.svg';
 import TikTok from '../assets/sosiale/tiktok.svg';
 const LOGOS: Record<string, typeof Instagram> = { instagram: Instagram, youtube: YouTube, facebook: Facebook, tiktok: TikTok };
+const site = siteOn(Astro.locals), f = feltet(Astro.locals, 'kontakt', !!Astro.locals.site);
 ---
 <ul class="social">
-  {site.social.map(({ text, href }) => {
+  {site.social.map(({ text, href }, i) => {
     const Logo = LOGOS[text.trim().toLowerCase()];
+    const felt = f('social', i, 'text');
     return <li>{Logo
-      ? <a class="ring" href={href} target="_blank" rel="noopener" aria-label={text}><Logo aria-hidden="true" /></a>
-      : <a class="lk" href={href} target="_blank" rel="noopener">{text}</a>}</li>;
+      ? <a class="ring" href={href} target="_blank" rel="noopener" aria-label={text} {...felt}><Logo aria-hidden="true" /></a>
+      : <a class="lk" href={href} target="_blank" rel="noopener" {...felt}>{text}</a>}</li>;
   })}
 </ul>
 

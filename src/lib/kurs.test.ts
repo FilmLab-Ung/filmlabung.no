@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readCourse, readBetween, check, joinable, toCourse, readMore, asEvent, forSignup, type StoredCourse, type StoredBetween } from './kurs.ts';
 import { factFields } from './deler.ts';
 
-const home = { name: 'Kulturkammeret', address: '', map: 'https://kart.example/kk' };
+const home = { place: { name: 'Kulturkammeret', address: '', map: 'https://kart.example/kk' }, ages: '13–20 år' };
 const top = { image: '/src/assets/kursside/jente_kamera.jpg', alt: 'Ei jente med kamera.' };
 const course = { name: 'Vinterkurs 2027', lead: 'Fem dager.', start: '2027-02-22', end: '2027-02-26', time: '10–15', age: '13–20 år', price: 'Gratis', seats: 15 };
 // The course as /kurs/ shows it (shown), or only on its hidden page
@@ -16,14 +16,16 @@ test('the facts, the dates and the place', () => {
   assert.equal(c.dates, '22.–26. februar');
   assert.equal(c.short, '22.–26. feb');
   assert.deepEqual(c.facts, ['Gratis', '13–20 år', '15 plasser']);
-  assert.deepEqual(c.place, home);   // left empty: Kulturkammeret
+  assert.deepEqual(c.place, home.place);   // left empty: Kulturkammeret
   assert.equal(k({ course: { ...course, end: undefined } }).dates, '22. februar');   // one day
   assert.equal(k({ course: { ...course, end: '2027-03-02' } }).short, '22. feb–2. mar');
   assert.deepEqual(k({ course: { ...course, seats: 1, price: undefined } }).facts, ['13–20 år', '1 plass']);
   // The field each fact comes from, for Klipperommet's room, in the same order, whichever are left out
   assert.deepEqual(factFields(c), ['price', 'age', 'seats']);
   assert.deepEqual(factFields(k({ course: { ...course, seats: 1, price: ' ' } })), ['age', 'seats']);
-  assert.deepEqual(factFields(k({ course: { ...course, seats: 0, age: undefined } })), ['price']);
+  // Left empty, the age is the one FilmLab Ung is for (site.ts); a course can have its own
+  assert.deepEqual(k({ course: { ...course, seats: 0, age: undefined } }).facts, ['Gratis', '13–20 år']);
+  assert.equal(k({ course: { ...course, age: '16–20 år' } }).age, '16–20 år');
   assert.match(k({ course: { ...course, place: 'Arendal bibliotek' } }).place.map, /query=Arendal%20bibliotek$/);
 });
 
@@ -51,10 +53,10 @@ test('the page between courses: no dates and no sign-up, a button to be told abo
   const p = b({ lead: ' Lag film. ' });
   assert.deepEqual([p.kind, p.name, p.lead, p.dates, p.short, p.time], ['between', 'Neste kurs', 'Lag film.', '', '', '']);
   assert.deepEqual(p.facts, ['Gratis', '13–20 år']);
-  assert.deepEqual(p.place, home);
+  assert.deepEqual(p.place, home.place);
   assert.deepEqual([p.signup.text, p.signup.href, p.signup.status], ['Gi meg beskjed om neste kurs', '/neste-kurs/', 'Ingen kurs med påmelding akkurat nå']);
   assert.equal(p.top.signHead, 'Kommer snart');   // the sign's standard words; the course's are "Vises nå"
-  assert.deepEqual(b({ age: '', price: undefined }).facts, []);
+  assert.deepEqual(b({ age: '', price: undefined }).facts, ['13–20 år']);
   assert.deepEqual(factFields(p), ['price', 'age']);
 });
 

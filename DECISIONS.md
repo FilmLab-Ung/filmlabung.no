@@ -2,6 +2,20 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: Kontakt in Klipperommet, and the ages written once
+
+The first half of session 9 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). The choices below are Claude's.
+
+| Decided | Why |
+|---|---|
+| "13–20 år" is one field, under Kontakt og adresse | It stood in eight places, half of them in the code |
+| In the two texts it is written {alder} | The sentences stay the editors' own, and the ages in them can't be forgotten |
+| On the course pages, Alder left empty means the same ages; typed, it is the course's own. Both are emptied now | A course can be for others, but seldom is |
+| The share picture and its description are left as they are | The ages are drawn in the picture, and the description must say what it shows |
+| The map's link is made from the address; its field is gone | The form said "must be changed if the address is". Now it can't be wrong |
+| E-mail and social links must look like ones | A typing mistake there is on every page |
+| The name, the menu and the organisation number moved to the code | They were in no form, and the room saves the whole file |
+
 ## 2026-12-11: Kalender in Klipperommet
 
 Session 8 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). The choices below are Claude's.

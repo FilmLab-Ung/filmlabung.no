@@ -1,0 +1,44 @@
+---
+// The contact details' hidden preview, /kontakt/forhandsvisning/: the draft saved in Klipperommet and not yet published (src/lib/utkast.ts).
+// They stand at the foot of every page, so the footer here is drawn from the draft (Astro.locals.site; src/lib/site.ts), and over it what
+// stands elsewhere: the card a shared link shows, and the ages. Made only while there is a draft; no login, but in no menu, and kept
+// from search engines (here, and astro.config.mjs). Klipperommet draws a draft on request with this file too, without the strip
+// (src/pages/klipperommet/[side].astro).
+import Base from '../../layouts/Base.astro';
+import Strip from '../../components/Strip.astro';
+import { drafted, type Contact } from '../../lib/site';
+import { feltet } from '../../lib/felt';
+import { contactDraft } from '../../lib/utkast';
+
+export const getStaticPaths = () => contactDraft ? [{ params: { utkast: 'forhandsvisning' }, props: { contact: contactDraft } }] : [];
+interface Props { contact: Contact; strip?: boolean }
+const { contact, strip = true } = Astro.props, f = feltet(Astro.locals);
+const site = Astro.locals.site = drafted(contact);
+---
+<Base title="Kontakt" noindex>
+  {strip && <Strip name="Kontakt" />}
+  <section class="wrap om">
+    <h1 class="hl">Kontakt</h1>
+    <p>Adresse, telefon, e-post og sosiale medier står nederst på alle sider, som her.</p>
+    <h2 class="lbl">Når noen deler en lenke til nettsiden</h2>
+    <div class="card">
+      <img src="/delebilde.jpg" width="1200" height="630" alt="">
+      <div><p class="t">{site.name}: lag film sammen med andre unge i Arendal</p><p {...f('description')}>{site.description || 'Teksten mangler'}</p></div>
+    </div>
+    <h2 class="lbl">Hvem FilmLab Ung er for</h2>
+    <p class="age" {...f('age', 'from')}>{site.ages}</p>
+    <p>Vises på forsiden, på kurssidene og i de to tekstene på denne siden. Alderen på bildet over er en del av bildet, og må endres der.</p>
+  </section>
+</Base>
+
+<style>
+  .om { display: grid; gap: 12px; padding-block: 40px 56px; }
+  .om > p { max-width: 42rem; }
+  .om .hl { font-size: min(13vw, 4.5rem); }
+  .om .lbl { margin-top: 24px; }
+  .card { max-width: 30rem; border: 1px solid var(--line); }
+  .card img { display: block; width: 100%; height: auto; }
+  .card div { display: grid; gap: 6px; padding: 14px 16px 16px; }
+  .card .t { font-weight: 700; color: var(--white); }
+  .age { font: 800 2rem/1 var(--display); text-transform: uppercase; color: var(--orange); }
+</style>

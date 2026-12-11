@@ -7,6 +7,7 @@ import { Picture } from 'astro:assets';
 import { file, at } from '../lib/bilder';
 import { studio } from '../data/hjem.json';
 import { akt } from '../lib/innhold';
+import { site } from '../lib/site';
 import { DAYS_LONG, hours } from '../lib/aktiviteter';
 ---
 <section class="studio" id="studio" aria-labelledby="h-studio">
@@ -19,7 +20,7 @@ import { DAYS_LONG, hours } from '../lib/aktiviteter';
   <ul class="times">
     {akt.studio.days.map(d => <li><small>{DAYS_LONG[d]}</small> <b>{hours(akt)}</b></li>)}
   </ul>
-  <p class="meta">13–20 år <i aria-hidden="true">·</i> Gratis <i aria-hidden="true">·</i> Ingen påmelding</p>
+  <p class="meta">{site.ages} <i aria-hidden="true">·</i> Gratis <i aria-hidden="true">·</i> Ingen påmelding</p>
   <p class="say">Lån utstyr, rediger, få hjelp eller jobb med egne prosjekter.</p>
   <p class="adult">Det er alltid en voksen til stede.</p>
   <a class="more" href="/kalender/">Se kalenderen →</a>

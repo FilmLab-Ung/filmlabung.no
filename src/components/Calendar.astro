@@ -14,7 +14,7 @@ import { feltet } from '../lib/felt';
 import { getImage } from 'astro:assets';
 import { month, html, soon, earlier, type Links } from '../lib/kalender';
 import { exists, file } from '../lib/bilder';
-import site from '../data/site.json';
+import { site } from '../lib/site';
 
 // draft: what is on, from a draft in Klipperommet, handed to the script as well (data-utkast); left out, as saved
 interface Props { draft?: Stored }

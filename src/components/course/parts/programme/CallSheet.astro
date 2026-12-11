@@ -1,12 +1,12 @@
 ---
 // Program, look "Dagsplan": the plan a film crew gets for each day of shooting, one day at a time, the day buttons on top choosing
 // which: meeting time, the place, the day hour by hour, the scenes shot that day (numbered through the week, their length in
-// eighths of a page, as on a real call sheet), who does what, and the part's own note. Contact from the site (src/data/site.json).
+// eighths of a page, as on a real call sheet), who does what, and the part's own note. Contact from the site (src/lib/site.ts).
 // Without scripts every day is shown, one under the other, and the buttons are not. From the course page preview (K1, version 2).
 // id: unique on the page; level: the heading level of each day, one under the part's headline. Words typed in a field that stand
 // beside the page's own (a day's title after "Dag 1 av 5") have an element of their own, so Klipperommet's room can let her type in
 // them on the page (README, "Typing on the page").
-import site from '../../../../data/site.json';
+import { site } from '../../../../lib/site';
 import { delen, siden, type Day } from '../../../../lib/deler';
 import type { Page } from '../../../../lib/kurs';
 

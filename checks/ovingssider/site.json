@@ -1,0 +1,25 @@
+{
+  "age": {
+    "from": 12,
+    "to": 19
+  },
+  "description": "Lag film sammen med andre unge, med utstyr og folk som hjelper deg i gang. Gratis for deg mellom {alder} år, på Kulturkammeret i Arendal.",
+  "about": "FilmLab Ung er et gratis filmverksted for unge mellom {alder} år på Kulturkammeret i Arendal.",
+  "place": {
+    "name": "Øvingshuset",
+    "address": "Prøveveien 1, Arendal",
+    "postcode": "4800"
+  },
+  "phone": "40 00 00 00",
+  "email": "post@example.com",
+  "social": [
+    {
+      "text": "Instagram",
+      "href": "https://www.example.com/instagram/"
+    },
+    {
+      "text": "Øvingskanalen",
+      "href": "https://www.example.com/kanalen/"
+    }
+  ]
+}

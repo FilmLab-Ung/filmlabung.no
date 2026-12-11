@@ -32,7 +32,7 @@ const photosAside = (html: string) => html.replace(ORIGINAL, 'foto:$1').replace(
 // The page's own address (also the menu's mark on the page she is on), how its styles are packed (the built pages share files; the page drawn on request has one of its own), and
 // the field each word says it comes from, which only the room's drawing says (module E8a; src/lib/deler.ts, felt), and the draft handed to Kalender's script
 const head = (html: string) => html
-  .replace(/ data-felt="[^"]*"| data-side="(?:stotte|kalender|kurset)"| data-utkast="[^"]*"| aria-current="page"/g, '')
+  .replace(/ data-felt="[^"]*"| data-side="(?:stotte|kalender|kurset|kontakt)"| data-utkast="[^"]*"| aria-current="page"/g, '')
   .replace(/(rel="canonical" href|property="og:url" content)="[^"]*"/g, '$1=""')
   .replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css">|<style>[^<]*<\/style>/g, '');
 
@@ -139,6 +139,28 @@ test('kalender: a draft not finished is drawn all the same; the footer shows its
   // On the room's other pages the hours lead to Kalender; on the site they say nothing of it
   expect(await (await draw('om-oss', readFileSync('src/data/om-oss.json', 'utf8'))).text()).toMatch(/<span data-side="kalender"[^>]*>Åpent studio: /);
   expect(readFileSync(`${dist}/kalender/index.html`, 'utf8')).not.toMatch(/data-felt|data-side|data-utkast/);
+});
+
+// The contact details stand in the footer of every page, which is drawn from the draft there
+test('kontakt: the footer drawn from a draft is the one on every page, each word saying its field; one not finished is drawn all the same', async ({ page }) => {
+  const saved = readFileSync('src/data/site.json', 'utf8'), drawn = await draw('kontakt', saved);
+  expect(drawn.status).toBe(200);
+  const foot = (html: string) => page.setContent(html, { waitUntil: 'commit' }).then(() => page.locator('body > footer').evaluate(f => ({ words: f.textContent,
+    links: [...f.querySelectorAll('a')].map(a => a.getAttribute('href')), felt: [...f.querySelectorAll<HTMLElement>('[data-felt]')].map(el => el.dataset.felt) })));
+  const here = await foot(await drawn.text()), social = JSON.parse(saved).social.map((_: object, i: number) => `/social.${i}.text`);
+  expect(here.felt).toEqual([...social, '/place.name', '/place.address', '/phone', '/email', '/about']);
+  expect(await foot(readFileSync(`${dist}/index.html`, 'utf8'))).toEqual({ ...here, felt: [] });
+  expect((await foot(await (await draw('om-oss', readFileSync('src/data/om-oss.json', 'utf8'))).text())).felt, 'another page has none of them').toEqual([]);
+
+  // The ages, written once
+  const html = await (await draw('kontakt', JSON.stringify({ ...JSON.parse(saved), age: { from: 15, to: 25 } }))).text();
+  expect(html).toContain('>15–25 år</p>');
+  expect(html.match(/mellom 15 og 25 år/g)!.length).toBeGreaterThan(1);
+  for (const one of ['{}', '{"age":{},"place":{},"social":[{}]}', '{"age":{"from":15},"social":[{"text":"Ny"}]}']) {
+    const got = await draw('kontakt', one);
+    expect(got.status, one).toBe(200);
+    expect(await got.text()).not.toMatch(/undefined|NaN|>null/);
+  }
 });
 
 test('the drawing address takes only a draft', async () => {

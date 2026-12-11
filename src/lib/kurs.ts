@@ -13,7 +13,7 @@
 import storedShow from '../data/kurssiden.json' with { type: 'json' };
 import storedBetween from '../data/mellom-kursene.json' with { type: 'json' };
 import stored from '../data/kurs.json' with { type: 'json' };
-import site from '../data/site.json' with { type: 'json' };
+import { site } from './site.ts';
 import { DAYS_LONG, MONTHS_LONG, dates, day, type Event } from './aktiviteter.ts';
 import { readParts, pick, type Dates, type Problem, type StoredPart } from './deler.ts';
 
@@ -22,6 +22,7 @@ export const COLOURS = { orange: '#FF5600', red: '#FF6B6B', gold: '#F5B82E', ice
 
 type Signup = 'open' | 'full' | 'closed';
 interface Place { name: string; address: string; map: string }   // address: empty for a place typed in the course form
+interface Home { place: Place; ages: string }   // where FilmLab Ung is and who it is for (site.ts): what a course says when its own is left empty
 // As the editing tool stores them: an empty field is left out
 interface StoredTop { look?: 'poster' | 'sign' | 'frame' | 'flyer'; image?: string; alt?: string; focus?: { x: number; y: number };
   poster?: { presents?: string; credits?: { job: string; name: string }[]; premiere?: string }; sign?: { head?: string }; frame?: { label?: string } }
@@ -73,8 +74,8 @@ const topProblems = (t: StoredTop = {}) => [
 ];
 
 // The course page. shown: it is what /kurs/ shows (the switch says "course").
-export function readCourse(data: StoredCourse, shown = false, home: Place = site.place) {
-  const c = data.course ?? {}, name = c.name?.trim() ?? '', start = c.start ?? '', end = c.end || start;
+export function readCourse(data: StoredCourse, shown = false, home: Home = site) {
+  const c = data.course ?? {}, age = c.age?.trim() || home.ages, name = c.name?.trim() ?? '', start = c.start ?? '', end = c.end || start;
   const state = pick(c.signup, ['open', 'full', 'closed'] as const), place = c.place?.trim(), time = c.time?.trim() ?? '';
   const deadline = isDate(c.deadline) ? c.deadline! : '';
   const page = shared(name, data.top, data.look, 'Vises nå', data.sections, { start, end, time, deadline });
@@ -87,10 +88,10 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
     calendar: c.image ? { image: c.image, alt: c.alt?.trim() ?? '' } : { image: page.top.image, alt: page.top.alt },
     dates: start && dates({ start, end }, MONTHS_LONG),   // '22.–26. februar'
     short: start && dates({ start, end }),                // '22.–26. feb'
-    place: place ? { name: place, address: '', map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home,
-    facts: [...words(c.price, c.age), ...(c.seats ? [`${c.seats} ${c.seats === 1 ? 'plass' : 'plasser'}`] : [])],
+    place: place ? { name: place, address: '', map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` } : home.place,
+    facts: [...words(c.price, age), ...(c.seats ? [`${c.seats} ${c.seats === 1 ? 'plass' : 'plasser'}`] : [])],
     // One by one, for the parts that show them (Fakta, Oppfordring). days: from the first to the last, both counted
-    age: c.age?.trim() ?? '', price: c.price?.trim() ?? '', seats: c.seats ?? 0,
+    age, price: c.price?.trim() ?? '', seats: c.seats ?? 0,
     days: isDate(start) && isDate(end) && end >= start ? Math.round((day(end).getTime() - day(start).getTime()) / 864e5) + 1 : 0,
     signup: { state, ...SIGNUP[state](shown ? SIGNUP_FORM.published : SIGNUP_FORM.preview, deadline && longDay(deadline)) },
     problems: found(
@@ -107,16 +108,16 @@ export function readCourse(data: StoredCourse, shown = false, home: Place = site
 
 // The page between courses: no dates and no sign-up; its button asks to be told when the next course opens (the short form).
 // shown: it is what /kurs/ shows (the switch says "between").
-export function readBetween(data: StoredBetween, shown = false, home: Place = site.place) {
-  const name = data.name?.trim() ?? '', page = shared(name, data.top, data.look, 'Kommer snart', data.sections);
+export function readBetween(data: StoredBetween, shown = false, home: Home = site) {
+  const name = data.name?.trim() ?? '', age = data.age?.trim() || home.ages, page = shared(name, data.top, data.look, 'Kommer snart', data.sections);
   return {
     kind: 'between' as const,
     published: shown,
     ...page,
     lead: data.lead?.trim() ?? '', start: '', end: '', time: '', deadline: '', replacesStudio: false, dates: '', short: '',
-    place: home,
-    facts: words(data.price, data.age),
-    age: data.age?.trim() ?? '', price: data.price?.trim() ?? '', seats: 0, days: 0,
+    place: home.place,
+    facts: words(data.price, age),
+    age, price: data.price?.trim() ?? '', seats: 0, days: 0,
     signup: { state: 'closed' as Signup, ...SIGNUP.closed('', ''), status: 'Ingen kurs med påmelding akkurat nå' },
     problems: found(!name && ['no headline', 'overskriften mangler'], ...topProblems(data.top), ...page.sections.problems),
   };

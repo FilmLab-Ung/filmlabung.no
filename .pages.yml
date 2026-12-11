@@ -6,8 +6,8 @@
 # Worth knowing before changing this file:
 # - The tool leaves out whatever is empty (no events = no "events" in the file at all). The site has to cope with that:
 #   see tidy() in src/lib/aktiviteter.ts.
-# - With "merge" on (just below), whatever a form does not mention stays in the file as it was (the menu in site.json,
-#   for one). Lists are the exception: a list is written exactly as the form has it, so every field of a list item must be listed here.
+# - With "merge" on (just below), whatever a form does not mention stays in the file as it was.
+#   Lists are the exception: a list is written exactly as the form has it, so every field of a list item must be listed here.
 # - A photo is stored as its place in the project ("/src/assets/..."), which is how the build finds it (src/lib/bilder.ts).
 # - A list written as "list: { ... }" must include "collapsible", or the tool rejects this whole file.
 
@@ -1385,7 +1385,7 @@ content:
         options: { maxlength: 100 }
       - name: age
         label: Alder
-        description: "For eksempel 13–20 år. Kan stå tomt."
+        description: "Tomt = alderen i «Kontakt og adresse». Fyll ut bare hvis kurset er for noen andre."
         type: string
       - name: price
         label: Pris
@@ -1467,7 +1467,7 @@ content:
             type: string
           - name: age
             label: Alder
-            description: "For eksempel 13–20 år."
+            description: "Tomt = alderen i «Kontakt og adresse». Fyll ut bare hvis kurset er for noen andre."
             type: string
           - name: price
             label: Pris
@@ -1705,14 +1705,21 @@ content:
     path: src/data/site.json
     format: json
     fields:
+      - name: age
+        label: Hvem FilmLab Ung er for (alder)
+        description: "Vises på forsiden, på kurssidene og i de to tekstene under. Står også på bildet som vises når noen deler en lenke; det må endres av den som passer på koden."
+        type: object
+        fields:
+          - { name: from, label: Fra, type: number, required: true, options: { min: 1, max: 99 } }
+          - { name: to, label: Til, type: number, required: true, options: { min: 1, max: 99 } }
       - name: description
         label: Kort tekst om FilmLab Ung
-        description: "Vises i søkeresultater og når noen deler en lenke til nettsiden. Omtrent 160 tegn."
+        description: "Vises i søkeresultater og når noen deler en lenke til nettsiden. Omtrent 160 tegn. Der det står {alder}, setter nettsiden inn alderen over: «13 og 20»."
         type: text
         required: true
       - name: about
         label: Hva FilmLab Ung er, i én setning
-        description: "Står nederst på hver side. Søkemotorer og KI-verktøy som ChatGPT leser den for å forstå hvem dere er: si hva, for hvem og hvor."
+        description: "Står nederst på hver side. Søkemotorer og KI-verktøy som ChatGPT leser den for å forstå hvem dere er: si hva, for hvem og hvor. Der det står {alder}, setter nettsiden inn alderen."
         type: string
         required: true
       - name: place
@@ -1720,13 +1727,8 @@ content:
         type: object
         fields:
           - { name: name, label: Sted, type: string, required: true }
-          - { name: address, label: Adresse, type: string, required: true }
+          - { name: address, label: Adresse, description: "Gate og by, for eksempel Nedre Tyholmsvei 6, Arendal. Kartet åpnes der adressen sier.", type: string, required: true }
           - { name: postcode, label: Postnummer, type: string, required: true }
-          - name: map
-            label: Lenke til kartet
-            description: "Åpnes når noen trykker på adressen. Må byttes hvis adressen endres."
-            type: string
-            required: true
       - name: phone
         label: Telefon
         description: "Bare sifrene, uten +47. For eksempel 465 88 809."
@@ -1740,6 +1742,9 @@ content:
         description: "Brukes i alle lenker som sender e-post, og i skjemaet «Gi meg beskjed om neste kurs»."
         type: string
         required: true
+        pattern:
+          regex: "^[^ @]+@[^ @]+[.][^ @]+$"
+          message: "Ikke en e-postadresse"
       - name: social
         label: Sosiale medier
         type: object
@@ -1749,4 +1754,10 @@ content:
             summary: "{text}"
         fields:
           - { name: text, label: Navn, type: string, required: true }
-          - { name: href, label: Lenke, type: string, required: true }
+          - name: href
+            label: Lenke
+            type: string
+            required: true
+            pattern:
+              regex: "^https?://[^ ]+$"
+              message: "Hele adressen, som begynner med https://"
