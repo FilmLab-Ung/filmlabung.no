@@ -4,6 +4,7 @@
 // - every field a word says is a field of the form;
 // - no word typed in a field is missed, and each says the very field it was typed in: every field for words is given a mark of its
 //   own at the end of each line ("Idé ⁂12"), and every word on the page with a mark must say the field that holds it;
+// The same on Om oss, which has no parts.
 // - the pages the site builds say no field at all (and checks/uendret.ts compares the built pages with main, byte for byte).
 // Clicking a word in the room, and where the panel then goes: checks/rommet.spec.ts.
 import { test, expect, type Page } from '@playwright/test';
@@ -22,6 +23,7 @@ const PAGES = [
   { name: 'the catalogue page', side: 'alle-delene', form: 'kurs', whole: { ...KURS, sections: read('src/data/katalog.json').sections } },
   ...['poster', 'sign', 'frame', 'flyer'].map(look => ({ name: `the course page, top ${look}`, side: 'kurset', form: 'kurs', whole: { ...KURS, top: { ...KURS.top, look } } })),
   { name: 'the page between courses', side: 'mellom-kursene', form: 'mellom-kursene', whole: read(PRACTICE['mellom-kursene']) },
+  { name: 'Om oss', side: 'om-oss', form: 'om-oss', whole: read(PRACTICE['om-oss']) },
 ];
 const WORDS = ['string', 'text'];   // the fields for words; the others (dates, numbers, choices, photos) give words the page makes
 
@@ -63,7 +65,7 @@ async function drawn(page: Page, side: string, draft: object) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement!, text = n.textContent!.trim();
-      if (!text || !el.closest('.s, .poster, .sign, section.top') || el.closest('.wait, .mark, .sr, script, style, template')) continue;
+      if (!text || !el.closest('.s, .poster, .sign, section.top, .mv, .team, .board') || el.closest('.wait, .mark, .sr, script, style, template')) continue;
       words.push({ text, felt: el.closest<HTMLElement>('[data-felt]')?.dataset.felt ?? null, part: parts.indexOf(el.closest('.s')!) });
     }
     return { parts: parts.length, words };
@@ -101,4 +103,5 @@ test('the pages the site builds say no field', () => {
   for (const hidden of ['kurset', 'mellom-kursene', 'alle-delene']) {
     expect(readFileSync(`${dist}/kurs/forhandsvisning/${hidden}/index.html`, 'utf8'), hidden).not.toContain('data-felt');
   }
+  expect(readFileSync(`${dist}/om-oss/index.html`, 'utf8'), 'Om oss').not.toContain('data-felt');
 });

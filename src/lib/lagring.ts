@@ -6,7 +6,7 @@
 // its own ('utkast'), a file beside it that only its hidden page shows, kept until it is published (the room saves there while visitors
 // see the page). A save to the page takes the draft away in the same commit. The answers carry Norwegian words for the room to show.
 // Tested in lagring.test.ts.
-import { breaks, form, type Config } from './regler.ts';
+import { breaks, form, unfilled, type Config } from './regler.ts';
 import { readCourse, readBetween } from './kurs.ts';
 import type { StoredCourse, StoredBetween } from './kurs.ts';
 import type { Change } from './github.ts';
@@ -64,7 +64,9 @@ export async function lagre(sent: unknown, config: Config, show: string, github:
   try { draft = JSON.parse(text); } catch { draft = null; }
   if (typeof draft !== 'object' || draft === null || Array.isArray(draft)) return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');
 
-  const broken = breaks(draft, form(config, page.form));
+  // A draft of a page without parts (Om oss) may be saved before it is finished, a new person's portrait still to come: what isn't
+  // filled in is asked for at Publiser. Its hidden page shows the draft as it is
+  const broken = breaks(draft, form(config, page.form)).filter(b => til === 'siden' || page.shown !== 'always' || !unfilled(b));
   if (broken.length) return { status: 422, body: { melding: `Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først.`, feil: broken.map(({ path, no }) => ({ path, no })) } };
   const shown = isShown(side as SideName, show), problems = til === 'siden' && shown ? page.problems(draft) : [];
   if (problems.length) return no(422, `Ikke lagret: siden vises på filmlabung.no/kurs/, og slik den er nå, kan den ikke vises: ${problems.map(([, no]) => no).join('; ')}.`);

@@ -11,9 +11,9 @@ export interface Person {
 export interface About { mission: string; vision: string; photo: Photo; team: Person[]; board: { role: string; name: string }[] }
 export const about: About = saved;
 
-// What keeps a draft from being drawn, in her words: a portrait, or the photo behind the top, not chosen yet or no longer there. Listed
-// on the hidden page and in the room; on the page visitors see, the build stops at it (src/lib/bilder.ts, file).
-export const missing = (om: About) => [
-  !exists(om.photo?.image) && 'bildet bak Oppdrag og Visjon mangler',
-  ...(om.team ?? []).map(p => !exists(p.photo) && `portrettet til ${p.name?.trim() || 'en person uten navn'} mangler`),
-].filter(m => m !== false);
+// Is a face placed in its portrait: the three numbers there? Not in a person just added
+export const placed = (face?: Partial<Person['face']>): face is Person['face'] => [face?.x, face?.y, face?.d].every(Number.isFinite);
+// What keeps a draft from being drawn, in her words: the photo behind the top, not chosen yet or no longer there. Listed on the hidden
+// page and in the room; on the page visitors see, the build stops at it (src/lib/bilder.ts, file). A portrait missing doesn't: the
+// person is drawn with empty frames (Team.astro).
+export const missing = (om: About) => exists(om.photo?.image) ? [] : ['bildet bak Oppdrag og Visjon mangler'];

@@ -38,6 +38,9 @@ export type Path = (string | number)[];
 // One thing the tool would refuse: where, and why, in English (the tests' and the server's messages) and in Norwegian (the editor's)
 export interface Break { path: Path; en: string; no: string }
 
+// Only not filled in yet: what Om oss's draft may be saved without, and Publiser asks for (lagring.ts)
+export const unfilled = (b: Break) => b.en === 'required';
+
 // The tool leaves an empty field out, and sometimes stores it empty: both are "not filled in"
 const empty = (v: unknown) => v === undefined || v === null || v === '';
 

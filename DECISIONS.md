@@ -2,6 +2,20 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: Om oss in Klipperommet: the words and the people
+
+Session 4 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10).
+
+| Decided | Why |
+|---|---|
+| A draft can be saved before it is finished; Publiser asks for what is missing (Claude) | A new person's portrait often comes later, and the rest shouldn't have to wait in one browser. On a course page Lagre still asks for everything: there it can save the page itself |
+| What is missing is said on the page: "Portrettet mangler", "Navnet mangler" | An empty place looks like a fault. Found on the way: an empty heading would have stopped the draft in the accessibility check on GitHub |
+| "Kort om personen": at most 160 characters, in the form too (the plan) | The texts stand side by side; the longest today is 156 |
+| Moved by the grip or with Flytt opp and Flytt ned, only on pages without parts (Claude) | The same two ways as a course page's parts. A course page's own lists (questions, photos, days) weren't asked for; the code can do it |
+| A new person's lit frame starts as Halvnært | The form asks for one, and the middle one fits most portraits |
+| Tidied at the save, in the room, so what she sees is what is saved | Tidied on the server, the room and the file would differ, and her next save would look like somebody else's change |
+| A click on a film strip opens its portrait; a click at the top, beside the words, the photo behind them (Claude) | Everything on the page leads to its field |
+
 ## 2026-12-10: Om oss in Klipperommet
 
 Session 3 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10).

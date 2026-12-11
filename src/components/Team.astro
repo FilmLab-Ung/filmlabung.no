@@ -9,11 +9,12 @@
 // the heaviest today still keep the page under the weight limit (checks/vekt.spec.ts).
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { file } from '../lib/bilder';
-import { about, type About } from '../lib/om-oss';
+import { exists, file } from '../lib/bilder';
+import { about, placed, type About } from '../lib/om-oss';
+import { feltet } from '../lib/felt';
 
 interface Props { om?: About }   // a draft, from Klipperommet; left out, the page as saved
-const { om = about } = Astro.props;
+const { om = about } = Astro.props, f = feltet(Astro.locals);   // f: in Klipperommet, the field the words come from
 
 // The three framings: how big the face is in the frame (T: eyes to chin, as a share of the frame's height) and where its centre sits
 const FRAMING = [{ T: .2665, tx: .43, ty: .406 }, { T: .426, tx: .388, ty: .546 }, { T: .64, tx: .332, ty: .612 }];
@@ -30,6 +31,8 @@ const crop = ({ width, height }: ImageMetadata, face: { x: number; y: number; d:
   return `--s:${s.toFixed(3)};--l:${clamp(tx - x * s, 1 - s).toFixed(3)};--t:${clamp(ty - y * s * hr, 1 - s * hr).toFixed(3)}`;
 };
 
+// A face not placed yet, in a draft: about where one is in most portraits
+const MIDDLE = { x: 50, y: 42, d: 20 };
 // What <Picture> writes, worked out once for each portrait and used in all its five frames: most of the time a person takes to draw
 // was the same sizes worked out five times over, and Klipperommet has 10 ms to draw the page (README, "Om oss in the room")
 const SIZES = '(min-width: 900px) 600px, 300px';
@@ -37,11 +40,14 @@ const shots = (src: ImageMetadata) => Promise.all((['avif', 'webp', 'jpg'] as co
   getImage({ src, quality: 40, alt: '', widths: [300, 600, 900, src.width].filter(w => w <= src.width), sizes: SIZES, format })));
 
 const people = await Promise.all(om.team.map(async (p, i) => {
-  const photo = file(p.photo), lit = Math.max(0, NAMES.indexOf(p.lit));
+  // In a draft the portrait can still be missing (a person just added): the strip is empty frames. On the page visitors see, the build stops
+  const photo = om !== about && !exists(p.photo) ? null : file(p.photo), lit = Math.max(0, NAMES.indexOf(p.lit));
   const [a, b] = [0, 1, 2].filter(k => k !== lit);
   // the lit frame in the middle, the other two framings mirrored either side, so no two neighbours are the same
-  const cut = p.name.lastIndexOf(' ');   // the surname goes on its own line on wide screens
-  return { ...p, shots: await shots(photo), first: p.name.slice(0, cut), last: p.name.slice(cut + 1), n: 11 + i * 3, frames: [b, a, lit, a, b].map((k, j) => ({ lit: j === 2, style: crop(photo, p.face, k) })) };
+  // The surname goes on its own line on wide screens; one name alone stands as it is. Not filled in yet, in a draft: said, as the portrait
+  // is (an empty heading would stop the draft in the checks)
+  const name = p.name?.trim() || 'Navnet mangler', cut = name.lastIndexOf(' ');
+  return { ...p, shots: photo && await shots(photo), first: cut < 0 || !p.name?.trim() ? name : name.slice(0, cut), last: cut < 0 || !p.name?.trim() ? '' : name.slice(cut + 1), n: 11 + i * 3, frames: [b, a, lit, a, b].map((k, j) => ({ lit: j === 2, style: photo && crop(photo, placed(p.face) ? p.face : MIDDLE, k) })) };
 }));
 ---
 <section class="wrap team" id="teamet" aria-labelledby="h-team">
@@ -49,35 +55,35 @@ const people = await Promise.all(om.team.map(async (p, i) => {
     <p class="lbl">Teamet</p>
     <h2 class="hl" id="h-team">Bak <span class="o">kulissene</span></h2>
   </div>
-  {people.map(({ shots: [avif, webp, jpg], ...p }) => (
+  {people.map((p, i) => (
     <article class="person">
-      <div class="strip" aria-hidden="true">
+      <div class="strip" aria-hidden="true" {...f('team', i, 'photo')}>
         <p class="edge"><span>FILMLAB UNG ▸ {p.n}</span><span>{p.n + 1}A</span><span>▸ {p.n + 2}</span></p>
         <div class="frames">
-          {p.frames.map(f => (
-            <div class:list={['fr', { lit: f.lit }]}>
-              <picture>
-                {[avif, webp].map(f => <source srcset={f.srcSet.attribute} type={`image/${f.options.format}`} sizes={SIZES} />)}
-                <img src={jpg.src} srcset={jpg.srcSet.attribute} {...jpg.attributes} style={f.style} class="bw" />
-              </picture>
+          {p.frames.map(({ lit, style }) => (
+            <div class:list={['fr', { lit }]}>
+              {p.shots ? <picture>
+                {p.shots.slice(0, 2).map(s => <source srcset={s.srcSet.attribute} type={`image/${s.options.format}`} sizes={SIZES} />)}
+                <img src={p.shots[2].src} srcset={p.shots[2].srcSet.attribute} {...p.shots[2].attributes} {style} class="bw" />
+              </picture> : lit && <p class="none">Portrettet mangler</p>}
             </div>
           ))}
         </div>
       </div>
       <div class="who">
-        <h3>{p.first} <span>{p.last}</span></h3>
-        <p class="role">{p.role}</p>
+        <h3 {...f('team', i, 'name')}>{p.first} {p.last && <span>{p.last}</span>}</h3>
+        <p class="role" {...f('team', i, 'role')}>{p.role}</p>
       </div>
       <div class="about">
         {(p.email || p.phone || p.website) && (
           <address class="contact">
-            {p.email && <a class="lk" href={`mailto:${p.email}`}>{p.email}</a>}
-            {p.phone && <a class="lk" href={`tel:+47${p.phone.replace(/\s/g, '')}`}>{p.phone.trim()}</a>}
+            {p.email && <a class="lk" href={`mailto:${p.email}`} {...f('team', i, 'email')}>{p.email}</a>}
+            {p.phone && <a class="lk" href={`tel:+47${p.phone.replace(/\s/g, '')}`} {...f('team', i, 'phone')}>{p.phone.trim()}</a>}
             {/* Whose it is, for screen readers: several people may have one */}
-            {p.website && <a class="lk" href={p.website} target="_blank" rel="noopener">Portfolio<span class="sr">: {p.name}</span></a>}
+            {p.website && <a class="lk" href={p.website} target="_blank" rel="noopener" {...f('team', i, 'website')}>Portfolio<span class="sr">: {p.name}</span></a>}
           </address>
         )}
-        <p class="bio">{p.text}</p>
+        <p class="bio" {...f('team', i, 'text')}>{p.text}</p>
       </div>
     </article>
   ))}
@@ -101,6 +107,7 @@ const people = await Promise.all(om.team.map(async (p, i) => {
   .frames { display: flex; justify-content: center; gap: 8px; }
   .fr { position: relative; flex: none; width: 150px; aspect-ratio: 3 / 2; overflow: hidden; background: #000; opacity: .45; }
   .fr.lit { opacity: 1; }
+  .none { display: grid; place-items: center; height: 100%; margin: 0; padding: 8px; border: 1px dashed var(--grey); color: var(--white); font: 600 .8125rem/1.2 var(--display); text-align: center; text-transform: uppercase; letter-spacing: .08em; }
   .fr img { position: absolute; max-width: none; width: calc(var(--s) * 100%); left: calc(var(--l) * 100%); top: calc(var(--t) * 100%); }
 
   /* The name is laid over the bottom edge of its own strip */

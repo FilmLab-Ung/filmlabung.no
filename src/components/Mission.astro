@@ -10,25 +10,26 @@ import { Picture } from 'astro:assets';
 import type { ComponentProps } from 'astro/types';
 import { file, at } from '../lib/bilder';
 import { about, type About } from '../lib/om-oss';
+import { feltet } from '../lib/felt';
 
 interface Props { om?: About }   // a draft, from Klipperommet; left out, the page as saved
-const { om = about } = Astro.props;
+const { om = about } = Astro.props, f = feltet(Astro.locals);   // f: in Klipperommet, the field the words come from
 
 // A texture behind text, darkened or washed in orange: it can be small and much harder compressed than a photo shown as it is
 const pic: ComponentProps<typeof Picture> = { src: file(om.photo.image), formats: ['avif', 'webp'], quality: 30, widths: [640, 960, 1440],
   sizes: '(min-width: 900px) 100vw, 250vw', alt: '', loading: 'eager', style: at(om.photo) };
 ---
-<section class="mv" aria-labelledby="h-om">
+<section class="mv" aria-labelledby="h-om" {...f('photo', 'image')}>
   <div class="bg"><Picture {...pic} fetchpriority="high" /></div>
   <div class="wrap">
     <h1 class="sr" id="h-om">Om oss</h1>   {/* the page's main heading, for screen readers and search engines; not shown */}
     <div class="cols">
-      {[['Oppdrag', om.mission], ['Visjon', om.vision]].map(([title, text]) => (
+      {([['Oppdrag', 'mission'], ['Visjon', 'vision']] as const).map(([title, field]) => (
         <div class="col">
-          <div class="scr">
+          <div class="scr" {...f(field)}>
             <div class="win" aria-hidden="true"><Picture {...pic} /></div>
             <h2>{title}</h2>
-            <p>{text}</p>
+            <p {...f(field)}>{om[field]}</p>
           </div>
         </div>
       ))}

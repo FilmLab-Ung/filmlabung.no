@@ -369,6 +369,7 @@ const icons = {
   .fld input:focus, .fld textarea:focus { border-color: var(--t-acc); outline: 1px solid var(--t-acc); outline-offset: 0; }
   .fld textarea { resize: vertical; }
   [aria-invalid="true"] { border-color: var(--t-bad) !important; }
+  .teller { margin: 0; color: var(--t-mute); font-size: .8125rem; }
   .msg { margin: 0; color: var(--t-bad); font-weight: 600; font-size: .8125rem; }
   .msg:empty { display: none; }
   /* A choice: one switch, as Mobil | PC in the bar, the one chosen white */
@@ -389,7 +390,7 @@ const icons = {
   /* A group of fields under its name ("Kurset", "Visning"): its name large in the site's tall letters, an orange bar beside it, and
      room above it; a group inside one ("Bare for Filmplakat") along a thin line. A list's items, each folded under its line: cards
      inside it, the open one marked. */
-  .panel > .grp { margin: 22px 0 6px; padding: 0; }
+  .panel > .grp { min-width: 0; margin: 22px 0 6px; padding: 0; }   /* min-width: a fieldset is else as wide as its longest folded line */
   .grp > legend { position: relative; margin: 0; padding: 3px 0 3px 14px; color: var(--t-fg); font: 900 1.5rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
   .grp > legend::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 5px; background: var(--t-acc); }
   .grp > legend + .help { padding-top: 8px; }
@@ -399,10 +400,14 @@ const icons = {
   .item { margin-top: 8px; padding: 0 12px; border: 1px solid var(--t-line); border-radius: 2px; background: #0F0F0E; }
   .item[open] { padding-bottom: 12px; border-color: var(--t-edge); box-shadow: inset 3px 0 0 var(--t-acc); }
   .item summary { display: flex; align-items: center; gap: 8px; min-height: 46px; font-weight: 600; list-style: none; cursor: pointer; }
+  .item summary > .grip { width: 28px; margin-left: -8px; }
+  .item.dragging { position: relative; z-index: 2; box-shadow: inset 0 0 0 1px var(--t-acc), 0 10px 30px rgb(0 0 0 / .6); }
+  .item.dragging .grip { cursor: grabbing; }
+  .item > .chips { margin-top: 12px; }
   .item summary::-webkit-details-marker { display: none; }
   .item summary::before { content: "▸"; flex: none; color: var(--t-acc); transition: rotate .15s; }
   .item[open] summary::before { rotate: 90deg; }
-  .item summary > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item summary > .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bad-note { display: none; color: var(--t-bad); font-size: .8125rem; }
   .item.bad { border-color: var(--t-bad); }
   .item.bad .bad-note { display: inline; }

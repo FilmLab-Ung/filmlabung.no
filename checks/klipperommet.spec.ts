@@ -171,3 +171,19 @@ async function whatDiffers(a: Page, b: Page, i: number) {
   const [x, y] = await Promise.all([styles(a), styles(b)]);
   return `${x.el}: on request ${x.all.filter(s => !y.all.includes(s)).slice(0, 5).join('; ')}; saved ${y.all.filter(s => !x.all.includes(s)).slice(0, 5).join('; ')}`;
 }
+
+// Om oss's draft may be saved before it is finished (src/lib/lagring.ts), and its hidden page is drawn by the same file when the site is
+// built: whatever isn't filled in yet, the drawing must go through, or the build would stop for everyone
+test('om-oss: a draft with nothing filled in is drawn all the same, or says what is missing', async () => {
+  const om = JSON.parse(readFileSync('checks/ovingssider/om-oss.json', 'utf8'));
+  for (const person of [{}, { name: 'Solo' }, { name: ' ', photo: '' }, { ...om.team[0], face: {} }, { ...om.team[0], face: { x: 50 }, lit: '' }, { photo: '/src/assets/team/finnes-ikke.jpg' }]) {
+    const drawn = await draw('om-oss', JSON.stringify({ team: [...om.team, person], board: [{}], photo: om.photo }));
+    expect(drawn.status, JSON.stringify(person)).toBe(200);
+    const html = await drawn.text();
+    expect(html.match(/<article class="person"/g), JSON.stringify(person)).toHaveLength(3);
+    expect(html).not.toMatch(/undefined|NaN/);
+    expect(html, 'an empty heading would stop the draft at the accessibility check').not.toMatch(/<h3[^>]*>\s*<\/h3>/);
+  }
+  const lacking = await draw('om-oss', JSON.stringify({ team: [], board: [], photo: {} }));
+  expect(await lacking.text()).toContain('bildet bak Oppdrag og Visjon mangler');
+});

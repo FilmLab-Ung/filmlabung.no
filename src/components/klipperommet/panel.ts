@@ -4,6 +4,8 @@
 // group's fields together under its name ("Visning", "Bare for Filmplakat"); a list's items folded, each under the line the form
 // folds it to. What the form would refuse is said at the field as she types, by the same check the tests and the server use.
 // A photo field, and a photo's focus point, are drawn by photos.ts (module E6).
+// On a page without parts (Om oss), own: its lists are the page itself, so their items can be moved, by their grip or with the buttons;
+// and a longer text with a limit counts its letters.
 import { breaks, choices, type Break, type Field, type Path } from '../../lib/regler';
 import { photoField, aimer } from './photos';
 
@@ -21,10 +23,10 @@ export function set(o: unknown, path: Path, value: unknown) {
 
 // The fields of a group at path, value being what the draft holds there. skip: fields of the form the room leaves to other modules.
 // A focus point is set on the photo in the same group, so it is handed that photo.
-export function group(f: Field, path: Path, value: unknown, skip: string[] = []): string {
+export function group(f: Field, path: Path, value: unknown, skip: string[] = [], own = false): string {
   const photo = f.fields!.find(x => x.type === 'image')?.name;
   return f.fields!.filter(x => !skip.includes(x.name!))
-    .map(x => field(x, [...path, x.name!], (value as Value)?.[x.name!], photo && (value as Value)?.[photo])).join('');
+    .map(x => field(x, [...path, x.name!], (value as Value)?.[x.name!], photo && (value as Value)?.[photo], own)).join('');
 }
 
 // A list item folded, as the form folds it ("{question}", "{index}. {alt}")
@@ -46,13 +48,13 @@ export function fresh(f: Field) {
 }
 
 // photo: the photo in the field's group, for a focus point
-function field(f: Field, path: Path, value: unknown, photo?: unknown): string {
+function field(f: Field, path: Path, value: unknown, photo?: unknown, own = false): string {
   const help = f.description ? `<p class="help" id="${id(path)}-h">${esc(f.description)}</p>` : '';
   const msg = `<p class="msg" id="${id(path)}-m" data-msg="${at(path)}"></p>`;
   const ids = `${f.description ? `${id(path)}-h ` : ''}${id(path)}-m`, described = `aria-describedby="${ids}"`;
-  if (f.list) return list(f, path, Array.isArray(value) ? value : [], help, msg, described);
+  if (f.list) return list(f, path, Array.isArray(value) ? value : [], help, msg, described, own);
   if (f.type === 'object') return `<fieldset class="grp" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${
-    f.component === 'fokus' ? aimer(path, photo, value) : ''}${group(f, path, value)}${msg}</fieldset>`;
+    f.component === 'fokus' ? aimer(path, photo, value) : ''}${group(f, path, value, [], own)}${msg}</fieldset>`;
   if (f.type === 'select') {
     // Shown as the page reads it: a choice not made yet is the form's standard one, which the page shows too
     const chosen = value ?? f.default;
@@ -64,18 +66,23 @@ function field(f: Field, path: Path, value: unknown, photo?: unknown): string {
   if (f.type === 'image') return photoField(f, path, value, help, msg, ids);
   const required = f.required ? ' aria-required="true"' : '';
   const control = f.type === 'text'
-    ? `<textarea id="${id(path)}" data-path="${at(path)}" rows="${Math.min(8, Math.max(2, String(value ?? '').split('\n').length + 1))}" ${described}${required}>${esc(value)}</textarea>`
+    ? `<textarea id="${id(path)}" data-path="${at(path)}" rows="${Math.min(8, Math.max(own && counts(f) ? 5 : 2, String(value ?? '').split('\n').length + 1))}" ${described}${required}>${esc(value)}</textarea>`
     : `<input id="${id(path)}" data-path="${at(path)}" type="${f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}" value="${esc(value)}" ${described}${required}${
       f.type === 'number' ? ` inputmode="numeric"${f.options?.min !== undefined ? ` min="${f.options.min}"` : ''}${f.options?.max !== undefined ? ` max="${f.options.max}"` : ''}` : ''}>`;
-  return `<div class="fld"><label for="${id(path)}">${esc(f.label)}</label>${help}${control}${msg}</div>`;
+  return `<div class="fld"><label for="${id(path)}">${esc(f.label)}</label>${help}${control}${counts(f) && own ? `<p class="teller" data-teller="${at(path)}" data-most="${f.options!.maxlength}"></p>` : ''}${msg}</div>`;
 }
+// How much of a longer text's limit is used, said under its field and over the words she types on the page
+export const counts = (f: Field) => f.type === 'text' && !!f.options?.maxlength;
+export const counted = (value: unknown, most: number | string) => `${String(value ?? '').length} av ${most} tegn`;
 
 // A list: each item folded under its line, with Fjern; and Legg til below. As many as the form allows, and no fewer.
-function list(f: Field, path: Path, items: unknown[], help: string, msg: string, described: string) {
+function list(f: Field, path: Path, items: unknown[], help: string, msg: string, described: string, own: boolean) {
   const { min = 0, max = Infinity } = typeof f.list === 'object' ? f.list : {}, item = { ...f, list: false };
   return `<fieldset class="grp list" data-at="${at(path)}" ${described}><legend>${esc(f.label)}</legend>${help}${items.map((v, i) =>
-    `<details class="item" data-at="${at([...path, i])}" data-summary="${esc(pattern(f))}"><summary><span>${esc(summary(pattern(f), v, i))}</span><span class="bad-note">Må rettes</span></summary>
-      ${group(item, [...path, i], v)}
+    `<details class="item" data-at="${at([...path, i])}" data-summary="${esc(pattern(f))}"><summary>${own ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}<span class="t">${esc(summary(pattern(f), v, i))}</span><span class="bad-note">Må rettes</span></summary>
+      ${group(item, [...path, i], v, [], own)}
+      ${own ? `<div class="chips"><button type="button" class="tbtn" data-flytt="${at([...path, i])} -1"${i === 0 ? ' disabled' : ''}>↑ Flytt opp</button>
+        <button type="button" class="tbtn" data-flytt="${at([...path, i])} 1"${i === items.length - 1 ? ' disabled' : ''}>↓ Flytt ned</button></div>` : ''}
       <button type="button" class="tbtn" data-remove="${at([...path, i])}"${items.length <= min ? ' disabled' : ''}>Fjern<span class="sr"> ${esc(f.label)} ${i + 1}</span></button></details>`).join('')}
     <button type="button" class="tbtn" data-add="${at(path)}"${items.length >= max ? ' disabled' : ''}>Legg til<span class="sr"> i ${esc(f.label)}</span></button>${msg}</fieldset>`;
 }
@@ -94,6 +101,9 @@ export function say(panel: HTMLElement, draft: unknown, form: Field) {
     el.textContent = here.map(b => b.no).join(' ');
     for (const control of panel.querySelectorAll(`[data-path="${el.dataset.msg}"]`))
       if (here.length) control.setAttribute('aria-invalid', 'true'); else control.removeAttribute('aria-invalid');
+  }
+  for (const el of panel.querySelectorAll<HTMLElement>('[data-teller]')) {
+    el.textContent = counted(get(draft, place(el.dataset.teller!)), el.dataset.most!);
   }
   for (const item of panel.querySelectorAll<HTMLElement>('details.item'))
     item.classList.toggle('bad', [...found.keys()].some(k => k.startsWith(`${item.dataset.at}.`)));

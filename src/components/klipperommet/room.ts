@@ -17,11 +17,12 @@
 // opens the panel at the field it comes from (toField). Module E8b: on a computer she types straight on the page (write).
 // Module E11: "Tidligere versjoner", every save of the page, one looked at on the page and made her draft again (versions.ts).
 // Module E7b, the gift: Christopher's welcome the first time (welcome.ts), and the guide in the panel, behind "?" by the room's name.
-import { breaks, choices, type Field, type Path } from '../../lib/regler';
+import { breaks, choices, unfilled, type Field, type Path } from '../../lib/regler';
+import { tidied } from '../../lib/rydd';
 import { unquote } from '../../lib/sitat';
 import { drawer, type Drawing } from './draw';
 import { prepare, framed } from './swap';
-import { group, say, summary, fresh, at, place, get, set, esc } from './panel';
+import { group, say, summary, fresh, counts, counted, at, place, get, set, esc } from './panel';
 import { list, gallery, templates, trying, dragging, kindOf, examples, type Template } from './parts';
 import { kept, keep, savedSince, keeps, knowing, sent, keepSent } from './draft';
 import { history } from './history';
@@ -103,6 +104,8 @@ const remember = (p = page) => keep(p.side, JSON.stringify(p.draft) === p.saved 
 // newest drawing is in
 let live: ReturnType<typeof framed> | null = null, shown: number[] = [];
 let tried: Template | null = null, looking: Listed['list'][number] | null = null, showsTried = false, goTo = 0;
+// The same on a page without parts: the list item just added or moved, by its place ("team.2")
+let goToItem = '';
 // inFrame: the drawing the frame shows, for the overview; bare: the marks hidden ("Skjul merkene")
 let inFrame = '', bare = false;
 const draw = drawer(drawn);
@@ -177,6 +180,10 @@ function load(next: Document, parts: number[]) {
 
 // Once the newest drawing is in: the part just added, moved or brought back by Angre is scrolled to
 function settle() {
+  if (goToItem && !draw.waiting) {
+    frameDoc().querySelector(`[data-felt^="/${goToItem}."]`)?.closest('article, li')?.scrollIntoView({ block: 'center' });
+    goToItem = '';
+  }
   if (!goTo || draw.waiting) return;
   (showsTried ? frameDoc().querySelector('.course > .s') : partOn(goTo))?.scrollIntoView({ block: 'start' });
   goTo = 0;
@@ -506,7 +513,8 @@ function typedHere() {
 // The tag over the words she types in: the field's name, and what the form would refuse there, as the panel says it
 function said() {
   const w = writing!, no = breaks(page.draft, page.form).filter(b => at(b.path) === w.field).map(b => b.no).join(' ');
-  tagOver(w.el, `${tagName(w.field)}${no ? ` · <span class="nei">${esc(no)}</span>` : ''}`, true);
+  const f = fieldAt(place(w.field)), count = !kinds() && !no && counts(f) ? ` · ${counted(get(page.draft, place(w.field)), f.options!.maxlength!)}` : '';
+  tagOver(w.el, `${tagName(w.field)}${count}${no ? ` · <span class="nei">${esc(no)}</span>` : ''}`, true);
 }
 // She leaves the words: they are hers again to click, and the page is drawn with them; the drawing held back meanwhile is older, if
 // she typed, and goes
@@ -565,7 +573,7 @@ function render() {
   const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '', over = page.name) =>
     `<div class="panel-h"><div><span class="over">${esc(over)}</span><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
   const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = kinds() ?? [];
-  if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections']);
+  if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections'], !kinds());
   else if (open === 'parts') panel.innerHTML = heading('Delene på siden', 'Trykk på en del for å endre den. Dra i ⋮⋮, eller trykk ↑ ↓, for å flytte den.')
     + list(sections(), blocks)
     + `<div class="acts"><button type="button" class="save" data-view="add">Legg til en del</button>${
@@ -701,7 +709,7 @@ panel.addEventListener('input', e => {
 // A list item's folded line, after a field in it changed
 function summed(el: Element) {
   const item = el.closest<HTMLElement>('details.item');
-  if (item) item.querySelector('summary > span')!.textContent = summary(item.dataset.summary || undefined, get(page.draft, place(item.dataset.at!)), Number(item.dataset.at!.split('.').at(-1)));
+  if (item) item.querySelector('summary > .t')!.textContent = summary(item.dataset.summary || undefined, get(page.draft, place(item.dataset.at!)), Number(item.dataset.at!.split('.').at(-1)));
 }
 panel.addEventListener('focusout', e => { if ((e.target as HTMLElement).dataset.path === typing) typing = null; });
 panel.addEventListener('click', e => {
@@ -736,10 +744,15 @@ panel.addEventListener('click', e => {
   if (d.velg) return choose(place(d.velg), button);
   if (d.uten) return photo(place(d.uten), '');
   // A list's items: one more, with the starting values the form gives a new one, opened; or one fewer. The panel is made again.
+  if (d.flytt) {
+    const [item, by] = d.flytt.split(' '), path = place(item), from = Number(path.at(-1));
+    return moveItem(path.slice(0, -1), from, from + Number(by), `[data-flytt="${at([...path.slice(0, -1), from + Number(by)])} ${by}"]`);
+  }
   if (d.add) {
     const path = place(d.add), items = (get(page.draft, path) ?? []) as unknown[];
     step(`${where()}: la til i «${fieldAt(path).label}»`, open ?? undefined, open ?? undefined, at(path));
     set(page.draft, path, [...items, fresh(fieldAt(path))]);
+    if (!kinds()) goToItem = at([...path, items.length]);
     render();
     changed();
     const item = panel.querySelector<HTMLDetailsElement>(`details[data-at="${at([...path, items.length])}"]`)!;
@@ -843,6 +856,27 @@ function move(from: number, to: number, focus?: string) {
   const keep = focus && panel.querySelector<HTMLButtonElement>(focus);
   (keep && !keep.disabled ? keep : panel.querySelector<HTMLElement>(`[data-move^="${to + 1} "]:not([disabled])`) ?? $('#panel-title')).focus({ preventScroll: true });
 }
+// An item of a list in a page's own fields (Om oss's team and board), moved one place or dragged. The items open stay open.
+function moveItem(list: Path, from: number, to: number, focus?: string) {
+  const items = get(page.draft, list) as unknown[], f = fieldAt(list);
+  if (from === to || to < 0 || to >= items.length) return refresh();
+  const lines = () => [...panel.querySelectorAll<HTMLDetailsElement>(`.list[data-at="${at(list)}"] > .item`)];
+  const put = <T>(a: T[]) => { a.splice(to, 0, ...a.splice(from, 1)); return a; };
+  // Dragged, the lines already stand as they will; with a button, as they were
+  const shown = lines(), dragged = shown[to]?.dataset.at === at([...list, from]), opened = dragged ? shown.map(d => d.open) : put(shown.map(d => d.open));
+  const name = summary(typeof f.list === 'object' ? f.list.collapsible?.summary : undefined, items[from], from);
+  step(`${where()}: flyttet ${name} til plass ${to + 1}`, open ?? undefined, open ?? undefined, at(list));
+  put(items);
+  goToItem = at([...list, to]);
+  const top = panel.scrollTop;
+  render();
+  lines().forEach((d, i) => { d.open = opened[i]; });
+  panel.scrollTop = top;
+  changed();
+  toast(`Flyttet ${name} til plass ${to + 1}.`);
+  const keep = focus && panel.querySelector<HTMLButtonElement>(focus);
+  (keep && !keep.disabled ? keep : lines()[to].querySelector<HTMLElement>(focus ? '[data-flytt]:not([disabled])' : 'summary'))?.focus({ preventScroll: !focus });
+}
 function remove(n: number) {
   const name = `${n} · ${kind(n)}`;
   step(`Fjernet ${name}`, n, null);
@@ -852,7 +886,7 @@ function remove(n: number) {
   toast(`Fjernet ${name}. Angre henter den tilbake.`);
   undoButton.focus();
 }
-dragging(panel, (from, to) => move(from, to));
+dragging(panel, (from, to, list) => list === undefined ? move(from, to) : moveItem(place(list), from, to));
 
 // "Start fra en mal": a template is tried first, on the page in the frame, with her top, look and facts; only "Bruk malen" puts its
 // parts in the draft, as the form's button does (src/lib/maler.ts): only the parts change. Angre brings back the parts before.
@@ -980,7 +1014,15 @@ async function save(to: To, approved = false) {
   if (saving) return;
   if (looking) return toast('Du ser på en tidligere versjon. Trykk «Gå tilbake til denne» for å fortsette fra den, eller «Tilbake».');
   if (!pending(to)) return toast(to === 'siden' && page.shown ? 'Ingenting nytt å publisere.' : 'Ingenting nytt å lagre.');
-  const p = page, broken = breaks(p.draft, p.form);
+  // A page's own words, tidied just before they are saved (src/lib/rydd.ts)
+  const tidy = kinds() ? page.draft : tidied(page.draft, page.form);
+  if (JSON.stringify(tidy) !== JSON.stringify(page.draft)) {
+    page.draft = tidy;
+    if (open !== null) refresh();
+    changed();
+    if (!pending(to)) return toast(to === 'siden' && page.shown ? 'Ingenting nytt å publisere.' : 'Ingenting nytt å lagre.');
+  }
+  const p = page, broken = breaks(p.draft, p.form).filter(b => to === 'siden' || kinds(p) || !unfilled(b));   // Om oss's draft can wait for a portrait (lagring.ts)
   if (broken.length) {
     const said = broken.slice(0, 3).map(b => `${named(b.path)} ${b.no}`);
     return report(`Ikke lagret: ${broken.length === 1 ? 'ett felt' : `${broken.length} felt`} må rettes først. ${said.join(' ')}${broken.length > 3 ? ' …' : ''}`, 'bad');
@@ -1027,7 +1069,10 @@ function named(path: Path) {
   const n = path[0] === 'sections' && typeof path[1] === 'number' ? path[1] + 1 : 0;
   let label: string | undefined;
   try { label = fieldAt(path)?.label; } catch { /* a field the form doesn't have */ }
-  return `${n ? `${n} · ${kind(n)}` : 'Hele siden'}${label ? `: «${label}»` : ''}`;
+  // On a page without parts, which person it is: "Teamet, Kari Nordmann: «Portrett»"
+  const list = !n && !kinds() && typeof path[1] === 'number' ? fieldAt([path[0]]) : undefined;
+  const item = list && `${list.label}, ${summary(typeof list.list === 'object' ? list.list.collapsible?.summary : undefined, get(page.draft, path.slice(0, 2)), Number(path[1]))}`;
+  return `${n ? `${n} · ${kind(n)}` : item ?? 'Hele siden'}${label ? `: «${label}»` : ''}`;
 }
 
 // What is saved on GitHub, as the room has it from now on: her work as saved is the page, or its draft

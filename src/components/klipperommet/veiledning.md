@@ -20,6 +20,12 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - Vil du skjule en del uten å fjerne den, setter du **Vis på siden** til Skjult. **Fjern delen** står nederst i panelet.
 - **Se eksempler** viser alle utseendene en del kan ha.
 
+## Om oss
+
+- Trykk på et ord på siden, eller på **Hele siden**, for å endre Oppdrag, Visjon, Teamet og Styret.
+- **Legg til** under Teamet gir en ny person. Portrettet kan vente: **Lagre** tar vare på utkastet så lenge, og **Publiser** ber om det som mangler.
+- Dra i ⋮⋮ for å flytte en person, eller åpne personen og trykk **Flytt opp** eller **Flytt ned**. **Fjern** står nederst.
+
 ## Bilder
 
 - **Velg et bilde** blant bildene på nettsiden, eller **Last opp et nytt bilde**. Et nytt bilde kan velges etter et par minutter.

@@ -51,35 +51,39 @@ export const trying = (t: Template, blocks: Field[]) =>
 // Dragging a row by its grip, with a mouse, a finger or a pen (pointer events). The rows around it make way as it passes their
 // middle, and the page follows once it is let go: moved(from, to), places in the list from 0, the same place if it was given up.
 // The dragged row itself never leaves the list, so the pointer stays with it; near the panel's edges the panel scrolls.
-export function dragging(panel: HTMLElement, moved: (from: number, to: number) => void) {
+// The same for the items of a list in a page's own fields (Om oss's team; panel.ts), folded while dragged: list is then the list's place.
+export function dragging(panel: HTMLElement, moved: (from: number, to: number, list?: string) => void) {
   let row: HTMLElement | null = null, from = 0;
-  const rows = () => [...panel.querySelectorAll<HTMLElement>('.rows > .row')];
+  const ROWS = '.rows > .row, .list > .item', rows = () => [...row!.parentElement!.children].filter(el => el.matches(ROWS));
+  const beside = (el: Element | null) => el?.matches(ROWS) ? el : null;
   const middle = (el: Element) => { const box = el.getBoundingClientRect(); return box.top + box.height / 2; };
   panel.addEventListener('pointerdown', e => {
-    const grip = (e.target as Element).closest<HTMLElement>('.row > .grip');
+    const grip = (e.target as Element).closest<HTMLElement>('.row > .grip, .item > summary > .grip');
     if (!grip || !e.isPrimary || e.button !== 0) return;
     e.preventDefault();   // no text is selected
     grip.setPointerCapture(e.pointerId);
-    row = grip.parentElement!;
+    row = grip.closest<HTMLElement>('.row, .item')!;
+    row.removeAttribute('open');
     from = rows().indexOf(row);
     row.classList.add('dragging');
   });
   panel.addEventListener('pointermove', e => {
     if (!row) return;
     let other: Element | null;
-    while ((other = row.previousElementSibling) && e.clientY < middle(other)) row.after(other);
-    while ((other = row.nextElementSibling) && e.clientY > middle(other)) row.before(other);
+    while ((other = beside(row.previousElementSibling)) && e.clientY < middle(other)) row.after(other);
+    while ((other = beside(row.nextElementSibling)) && e.clientY > middle(other)) row.before(other);
     const box = panel.getBoundingClientRect();
     if (e.clientY < box.top + 56) panel.scrollBy(0, -12);
     else if (e.clientY > box.bottom - 40) panel.scrollBy(0, 12);
   });
   const end = (e: PointerEvent) => {
     if (!row) return;
-    const to = e.type === 'pointerup' ? rows().indexOf(row) : from;
+    const to = e.type === 'pointerup' ? rows().indexOf(row) : from, list = row.closest<HTMLElement>('.list')?.dataset.at;
     row.classList.remove('dragging');
     row = null;
-    moved(from, to);
+    moved(from, to, list);
   };
   panel.addEventListener('pointerup', end);
   panel.addEventListener('pointercancel', end);
+  panel.addEventListener('click', e => { if ((e.target as Element).closest('summary > .grip')) e.preventDefault(); });   // the grip only drags
 }

@@ -1593,7 +1593,12 @@ content:
             pattern:
               regex: "^(https?://[^ ]+)?$"
               message: "Hele adressen, som begynner med https://"
-          - { name: text, label: Kort om personen, type: text, required: true }
+          - name: text
+            label: Kort om personen
+            description: "Én eller to setninger, høyst 160 tegn."
+            type: text
+            required: true
+            options: { maxlength: 160 }
           - name: photo
             label: Portrett
             description: "Ansiktet mot kameraet, minst 800 piksler bredt."
@@ -1605,6 +1610,7 @@ content:
             label: Ansiktet i portrettet
             description: "Filmstripen på siden klipper tre utsnitt rundt ansiktet. Mål i prosent av bildet (0–100). Et nytt portrett trenger nye tall."
             type: object
+            required: true
             fields:
               - name: x
                 label: "Midt i ansiktet (omtrent nesetippen): fra venstre kant"
@@ -1624,6 +1630,7 @@ content:
           - name: lit
             label: Utsnittet som lyser, midt i filmstripen
             type: select
+            default: medium
             required: true
             options:
               values:

@@ -2294,6 +2294,7 @@ test('Om oss: picked in the list of pages, loaded as its file, drawn as it is wr
 
   // A click on the page opens its fields, the form's own; a change is drawn, and only the section it is in is put in anew
   await inFrame.locator('.person h3').first().click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('#panel-title')).toHaveText('Hele siden');
   const f = await frame(page);
   await f.evaluate(() => document.querySelectorAll<HTMLElement & { kept?: boolean }>('main > *').forEach(el => { el.kept = true; }));
@@ -2311,18 +2312,130 @@ test('Om oss: picked in the list of pages, loaded as its file, drawn as it is wr
   await expect(page.locator('#delene')).toBeVisible();
 });
 
-test('Om oss: a person added without a portrait is said, and the page stays as it was; a phone number the form refuses is said at the field', async ({ page }) => {
+test('Om oss: a person added is on the page at once, with empty frames until the portrait is chosen; the draft can be saved meanwhile, and Publiser asks for what is missing', async ({ page }) => {
+  const saves: { til: string; text: string }[] = [];
+  await given(page, d => { d.saving = true; });
+  await page.route('**/klipperommet/lagre', async route => {
+    saves.push(route.request().postDataJSON());
+    await route.fulfill({ json: { commit: 'a'.repeat(40), version: 'b'.repeat(40), base: blob(readFileSync(FILES['om-oss'], 'utf8')), by: 'Bilge', saved: '2026-12-11T08:00:00Z' } });
+  });
   await open(page, 'om-oss');
+  const inFrame = page.frameLocator('#siden');
   await page.locator('#hele').click();
   await page.locator('#panel [data-add="team"]').click();
-  await field(page, ['team', 2, 'name']).fill('Ny Person');
-  await expect(page.locator('#status')).toHaveText('Siden kan ikke vises slik den er nå: portrettet til Ny Person mangler.');
-  await expect(page.frameLocator('#siden').locator('.person')).toHaveCount(2);
+  await expect(field(page, ['team', 2, 'name'])).toBeFocused();
+  await settled(page);
+  await expect(inFrame.locator('.person h3').nth(2)).toHaveText('Navnet mangler');
+  await page.keyboard.type('Solo');   // one name alone stands as it is
+  await settled(page);
+  await expect(inFrame.locator('.person h3')).toHaveText(['Øve Prøvesen', 'Prøve Maria Øvingsdal', 'Solo']);
+  await expect(inFrame.locator('.person').nth(2)).toBeInViewport();
+  await expect(inFrame.locator('.person').nth(2).locator('.strip')).toContainText('Portrettet mangler');
+  await expect(page.locator('#status')).toBeEmpty();
   await field(page, ['team', 2, 'phone']).fill('12 34');
   await expect(page.locator('#panel .fld', { has: page.locator('[data-path="team.2.phone"]') })).toContainText('Åtte sifre, uten +47 (mellomrom går fint).');
-  await page.locator('#panel [data-remove="team.2"]').click();
+  await page.locator('#lagre').click();
+  await expect(page.locator('#lagring'), 'a phone number that is wrong is asked for also in a draft').toHaveText('Ikke lagret: ett felt må rettes først. Teamet, Solo: «Telefon» Åtte sifre, uten +47 (mellomrom går fint).');
+  await field(page, ['team', 2, 'phone']).fill('');
+  await page.locator('#publiser').click();
+  await expect(page.locator('#lagring')).toContainText('Ikke lagret: 4 felt må rettes først. Teamet, Solo: «Rolle» Må fylles ut.');
+  await page.locator('#lagre').click();
+  await expect(page.locator('#lagring')).toContainText('Utkastet er lagret');
+  expect(saves.map(({ til, text }) => [til, JSON.parse(text).team[2]])).toEqual([['utkast', { lit: 'medium', name: 'Solo', phone: '' }]]);
+});
+
+test('Om oss: words are typed on the page where she clicks, a text with a limit counting its letters; a click on the film strip opens the portrait', async ({ page }) => {
+  await open(page, 'om-oss');
+  const inFrame = page.frameLocator('#siden');
+  for (const [words, path, name] of [
+    [inFrame.locator('.scr p').nth(1), ['vision'], 'Hele siden · Visjon'],
+    [inFrame.locator('.person h3').nth(1), ['team', 1, 'name'], 'Hele siden · Navn'],
+    [inFrame.locator('.person .role').first(), ['team', 0, 'role'], 'Hele siden · Rolle'],
+    [inFrame.locator('.person .bio').first(), ['team', 0, 'text'], 'Hele siden · Kort om personen · 63 av 160 tegn'],
+    [inFrame.locator('.board li').nth(1).locator('span').last(), ['board', 1, 'name'], 'Hele siden · Navn'],
+  ] as const) {
+    const was = (await words.textContent())!;
+    await words.click();
+    await expect(page.locator('#panel-title')).toHaveText('Hele siden');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type(' Ny');
+    await expect(inFrame.locator('.km-navn')).toHaveText(name);
+    await expect(field(page, [...path])).toHaveValue(`${was} Ny`);
+    await page.keyboard.press('Escape');
+    await settled(page);
+    await expect(words).toHaveText(`${was} Ny`);
+  }
+  await expect(page.locator('[data-teller="team.0.text"]')).toHaveText('63 av 160 tegn');
+  await field(page, ['team', 0, 'text']).fill('a'.repeat(161));
+  await expect(page.locator('[data-msg="team.0.text"]')).toHaveText('Høyst 160 tegn (nå 161).');
+
+  // An address on the page is a link there, so it is changed in the panel; the strip leads to the portrait
+  await inFrame.locator('.person .contact a').first().click();
+  await expect(field(page, ['team', 0, 'email'])).toBeFocused();
+  await inFrame.locator('.person .strip').nth(1).click();
+  await expect(page.locator('[data-velg="team.1.photo"]')).toBeFocused();
+  await expect(page.locator('#panel details[data-at="team.1"]')).toHaveAttribute('open', '');
+});
+
+test('Om oss: people are moved with the buttons and by their grip, and removed; the items open stay open, and Angre gives back the file', async ({ page }) => {
+  const sent: Buffer[] = [];
+  page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
+  await open(page, 'om-oss');
+  const names = page.frameLocator('#siden').locator('.person h3'), item = (n: number) => page.locator(`#panel details[data-at="team.${n}"]`);
+  await page.locator('#hele').click();
+  await item(0).locator('summary .t').click();
+  await page.locator('[data-flytt="team.0 1"]').click();
   await settled(page);
-  await expect(page.locator('#status')).toBeEmpty();
+  await expect(names).toHaveText(['Prøve Maria Øvingsdal', 'Øve Prøvesen']);
+  await expect(item(1)).toHaveAttribute('open', '');
+  await expect(item(0)).not.toHaveAttribute('open', '');
+  await expect(page.locator('[data-flytt="team.1 -1"]'), 'last now: the other way is left').toBeFocused();
+  await expect(page.locator('#melding')).toHaveText('Flyttet Øve Prøvesen til plass 2.');
+
+  await item(1).locator('summary .t').click();
+  const grips = page.locator('#panel .list[data-at="team"] > .item > summary > .grip');
+  await grips.first().evaluate(el => el.scrollIntoView({ block: 'center' }));
+  const [a, b] = [(await grips.nth(1).boundingBox())!, (await grips.first().boundingBox())!];
+  await page.mouse.move(a.x + 8, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 8, b.y + 4, { steps: 8 });
+  await page.mouse.up();
+  await settled(page);
+  await expect(names).toHaveText(['Øve Prøvesen', 'Prøve Maria Øvingsdal']);
+  expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'moved back: the file as it was').toBe(true);
+
+  await item(0).locator('summary .t').click();
+  await page.locator('[data-remove="team.0"]').click();
+  await settled(page);
+  await expect(names).toHaveText(['Prøve Maria Øvingsdal']);
+  for (let i = 0; i < 3; i++) await page.locator('#angre').click();
+  await settled(page);
+  expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'and Angre').toBe(true);
+});
+
+test('Om oss: stray spaces and " . " for " · " are tidied as she saves, and the page she sees is the one saved', async ({ page }) => {
+  let text = '';
+  await given(page, d => { d.saving = true; });
+  await page.route('**/klipperommet/lagre', async route => {
+    text = route.request().postDataJSON().text;
+    await route.fulfill({ json: { commit: 'a'.repeat(40), version: 'b'.repeat(40), base: blob(readFileSync(FILES['om-oss'], 'utf8')), by: 'Bilge', saved: '2026-12-11T08:00:00Z' } });
+  });
+  await open(page, 'om-oss');
+  await page.locator('#hele').click();
+  const role = field(page, ['team', 0, 'role']);
+  await page.locator('#panel details[data-at="team.0"] summary .t').click();
+  await role.fill(' Øver på roller . Kamera  ');
+  await page.locator('#lagre').click();
+  await expect(page.locator('#melding'), 'nothing but a stray mark: the page as saved').toHaveText('Ingenting nytt å lagre.');
+  await expect(role).toHaveValue('Øver på roller · Kamera');
+  await role.fill('Øver  på roller . Lyd');
+  await page.locator('#lagre').click();
+  await expect(page.locator('#lagring')).toContainText('Utkastet er lagret');
+  expect(JSON.parse(text).team[0].role).toBe('Øver på roller · Lyd');
+  await expect(role).toHaveValue('Øver på roller · Lyd');
+  await expect(page.frameLocator('#siden').locator('.person .role').first()).toHaveText('Øver på roller · Lyd');
+  await expect(page.locator('#lagre'), 'nothing left to save').toHaveAttribute('aria-disabled', 'true');
 });
 
 test('Om oss: Lagre keeps a draft, Publiser shows the overview first and then puts it on the page, each said with its own address', async ({ page }) => {

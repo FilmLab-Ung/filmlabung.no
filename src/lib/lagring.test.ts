@@ -164,9 +164,24 @@ test('Om oss, which visitors always see: Lagre keeps a draft of its own, Publise
   assert.equal(drafted.saved[0].changes[0].text, undefined, 'the page itself only held to its version');
   assert.equal((await lagre({ ...sent, til: 'siden' }, config, 'none', published.saver, WHO)).status, 200);
   assert.deepEqual(published.saved, [{ said: 'Publisert', changes: [{ file: 'src/data/om-oss.json', version: BASE, text }, { file: 'src/data/utkast/om-oss.json', version: '', text: null }] }]);
-  // Held to its form, as the course pages are
+  // Published, held to its form, as the course pages are
   const nameless = JSON.parse(text);
   nameless.team[0].name = '';
-  const answer = await lagre({ ...sent, text: JSON.stringify(nameless), til: 'utkast' }, config, 'none', github().saver, WHO);
+  const answer = await lagre({ ...sent, text: JSON.stringify(nameless), til: 'siden' }, config, 'none', github().saver, WHO);
   assert.deepEqual([answer.status, answer.body.feil], [422, [{ path: ['team', 0, 'name'], no: 'Må fylles ut.' }]]);
+});
+
+test('Om oss: a draft may be saved before it is finished (a person without a portrait); published, everything must be there, the face placed too', async () => {
+  const om = JSON.parse(readFileSync('checks/ovingssider/om-oss.json', 'utf8'));
+  om.team.push({ name: 'Kari Nordmann', lit: 'medium' });
+  const sent = { side: 'om-oss', text: JSON.stringify(om), base: BASE, utkast: '' };
+  const drafted = github(), answer = await lagre({ ...sent, til: 'utkast' }, config, 'none', drafted.saver, WHO);
+  assert.equal(answer.status, 200);
+  const published = github(), refused = await lagre({ ...sent, til: 'siden' }, config, 'none', published.saver, WHO);
+  assert.equal(refused.status, 422);
+  assert.deepEqual((refused.body.feil as { path: (string | number)[] }[]).map(f => f.path.join('.')), ['team.2.role', 'team.2.text', 'team.2.photo', 'team.2.face']);
+  assert.deepEqual(published.saved, []);
+  // What is wrong, not only missing, is refused in a draft too
+  om.team[2].website = 'navn.no';
+  assert.equal((await lagre({ ...sent, text: JSON.stringify(om), til: 'utkast' }, config, 'none', github().saver, WHO)).status, 422);
 });
