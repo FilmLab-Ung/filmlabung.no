@@ -7,7 +7,7 @@
 //   lit = which framing the middle frame uses: "wide", "medium" or "close"
 // A phone fetches every portrait at once, so they are compressed harder than the site's other photos (quality 40): four as heavy as
 // the heaviest today still keep the page under the weight limit (checks/vekt.spec.ts).
-import { Picture } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { file } from '../lib/bilder';
 import { about, type About } from '../lib/om-oss';
@@ -30,27 +30,36 @@ const crop = ({ width, height }: ImageMetadata, face: { x: number; y: number; d:
   return `--s:${s.toFixed(3)};--l:${clamp(tx - x * s, 1 - s).toFixed(3)};--t:${clamp(ty - y * s * hr, 1 - s * hr).toFixed(3)}`;
 };
 
-const people = om.team.map((p, i) => {
+// What <Picture> writes, worked out once for each portrait and used in all its five frames: most of the time a person takes to draw
+// was the same sizes worked out five times over, and Klipperommet has 10 ms to draw the page (README, "Om oss in the room")
+const SIZES = '(min-width: 900px) 600px, 300px';
+const shots = (src: ImageMetadata) => Promise.all((['avif', 'webp', 'jpg'] as const).map(format =>
+  getImage({ src, quality: 40, alt: '', widths: [300, 600, 900, src.width].filter(w => w <= src.width), sizes: SIZES, format })));
+
+const people = await Promise.all(om.team.map(async (p, i) => {
   const photo = file(p.photo), lit = Math.max(0, NAMES.indexOf(p.lit));
   const [a, b] = [0, 1, 2].filter(k => k !== lit);
   // the lit frame in the middle, the other two framings mirrored either side, so no two neighbours are the same
   const cut = p.name.lastIndexOf(' ');   // the surname goes on its own line on wide screens
-  return { ...p, photo, first: p.name.slice(0, cut), last: p.name.slice(cut + 1), n: 11 + i * 3, frames: [b, a, lit, a, b].map((k, j) => ({ lit: j === 2, style: crop(photo, p.face, k) })) };
-});
+  return { ...p, shots: await shots(photo), first: p.name.slice(0, cut), last: p.name.slice(cut + 1), n: 11 + i * 3, frames: [b, a, lit, a, b].map((k, j) => ({ lit: j === 2, style: crop(photo, p.face, k) })) };
+}));
 ---
 <section class="wrap team" id="teamet" aria-labelledby="h-team">
   <div class="head">
     <p class="lbl">Teamet</p>
     <h2 class="hl" id="h-team">Bak <span class="o">kulissene</span></h2>
   </div>
-  {people.map(p => (
+  {people.map(({ shots: [avif, webp, jpg], ...p }) => (
     <article class="person">
       <div class="strip" aria-hidden="true">
         <p class="edge"><span>FILMLAB UNG ▸ {p.n}</span><span>{p.n + 1}A</span><span>▸ {p.n + 2}</span></p>
         <div class="frames">
           {p.frames.map(f => (
             <div class:list={['fr', { lit: f.lit }]}>
-              <Picture class="bw" src={p.photo} formats={['avif', 'webp']} quality={40} alt="" style={f.style} widths={[300, 600, 900, p.photo.width].filter(w => w <= p.photo.width)} sizes="(min-width: 900px) 600px, 300px" />
+              <picture>
+                {[avif, webp].map(f => <source srcset={f.srcSet.attribute} type={`image/${f.options.format}`} sizes={SIZES} />)}
+                <img src={jpg.src} srcset={jpg.srcSet.attribute} {...jpg.attributes} style={f.style} class="bw" />
+              </picture>
             </div>
           ))}
         </div>

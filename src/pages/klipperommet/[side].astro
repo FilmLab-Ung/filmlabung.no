@@ -9,7 +9,7 @@
 // if the switch shows it, or /om-oss/ once it is published (checks/klipperommet.spec.ts). Photos show as their original files: only the built pages make them smaller.
 // Not made when the site is built (prerender), like the room beside it (index.astro), and reached only while the KLIPPEROMMET
 // setting is on (worker/index.ts).
-// Om oss is drawn whole each time: timed on the Mac 2026-12-10, it takes little more than a course page (README, "Om oss in the room").
+// Om oss is drawn whole each time: timed on Cloudflare 2026-12-11, about as long as a course page (README, "Om oss in the room").
 // A course page, one part at a time: Cloudflare's free plan allows 10 ms of drawing per request, and each part takes time to draw, so the room
 // draws only the parts that changed (its draw.ts). Beside the page, the answer names each part's fingerprint; the room sends back
 // those of the parts it has (Klipperommet-Har), and each of those is left out, a placeholder in its place, for the room to put back.

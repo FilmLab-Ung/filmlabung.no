@@ -9,11 +9,23 @@ Session 3 of the plan for Klipperommet on the whole site (approved by Christophe
 | Decided | Why |
 |---|---|
 | Om oss is drawn from a draft by its own page file, as the course page is | What she sees can't differ from what visitors get (checked: the drawing of the saved file is the built page) |
-| Drawn whole each time (Claude; to be confirmed on Cloudflare) | Four people take about 1 ms more than nothing on the Mac; by the course page's numbers from 2026-12-03, about 5 ms on Cloudflare, of 10. Drawing a section at a time is more code, and can be added if needed |
+| Drawn whole each time (Claude; confirmed on Cloudflare, below) | A typical drawing takes 4 ms of the free plan's 10. Drawing a section at a time is more code, and can be added if needed |
+| A portrait's sizes are worked out once, not once for each of its five frames | Measured first as it was, 13 of 96 drawings went over 10 ms. Each person cost some 0.8 ms on Cloudflare, most of it the same sizes worked out five times |
 | The pages are a list in the bar, the browser's own (the list: the plan; the browser's own: Claude) | Up to seven pages to come; a row of buttons has no room for them on a phone. The browser's own works with keyboard, screen reader and thumb with no code |
 | Om oss is always shown, so Lagre keeps a draft and Publiser puts it live | The same two buttons mean the same on every page |
 | A hidden preview while there is a draft, `/om-oss/forhandsvisning/` | Someone in the team can approve their own text without logging in |
 | What the form asks of a phone number and a web address is held to in the room too | Pages CMS did, Klipperommet didn't: its course forms have no such fields |
+
+**Measured on Cloudflare** (2026-12-10 and 11; Christopher's go), as on 2026-12-03 (below): a temporary Worker, `klipperommet-maling-tmp`, with the built server code and `KLIPPEROMMET` as `local` (draws, saves nothing, has no keys), nothing else. Drawings sent in turn, so a slow spell at Cloudflare hits all alike. Deleted after (Cloudflare: "This Worker does not exist on your account"). The first copy stood overnight, as the session was cut off before it was deleted.
+
+| Drawing | Before: median (over 10 ms) | After: median, 9 in 10 at most, worst | After: over 10 ms |
+|---|---|---|---|
+| Om oss, four people | 3, 5 and 6 ms in three passes (13 of 96) | 4, 8, 41 ms | 1 of 33 |
+| Om oss, eight people | 6, 8 and 8 ms (18 of 60) | 5, 9, 19 ms | 2 of 32 |
+| Om oss, no people | 1 and 2 ms (0 of 60) | 3, 6, 27 ms | 1 of 35 |
+| The course page (live since 2026-12-04) | 2, 3 and 3 ms (4 of 59) | 3, 7, 16 ms | 1 of 26 |
+
+The 1,140 counted were all answered: Cloudflare refused none. The few over 10 ms now come as often on the course page and on an empty Om oss. Not in the numbers: the door's check of the login, which the test copy has no use for.
 
 Found on the way: the Manus part's button "Vis hele manuset" had its style on every `.skip`, so on a page with a Manus that types itself, the site's hidden "Hopp til innholdet" link took up 14 px at the top. Held to its own button now.
 
