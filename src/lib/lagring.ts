@@ -10,6 +10,7 @@ import { breaks, form, unfilled, type Config } from './regler.ts';
 import { readCourse, readBetween } from './kurs.ts';
 import type { StoredCourse, StoredBetween } from './kurs.ts';
 import type { Change } from './github.ts';
+import { hasOnlyHere } from './bildenavn.ts';
 
 // The pages Klipperommet saves: by the room's name for each, its content file, its draft's file, its form in .pages.yml, and when
 // visitors see it: a course page when "Kurssiden: hva vises" says so, any other always
@@ -60,6 +61,7 @@ export async function lagre(sent: unknown, config: Config, show: string, github:
     || typeof fromDraft !== 'string' || (fromDraft && !VERSION.test(fromDraft)) || (til !== 'siden' && til !== 'utkast')) {
     return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');
   }
+  if (hasOnlyHere(text)) return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');   // a photo as the room draws it, never saved
   let draft: unknown;
   try { draft = JSON.parse(text); } catch { draft = null; }
   if (typeof draft !== 'object' || draft === null || Array.isArray(draft)) return no(400, 'Lagringen kom ikke fram slik den skulle. Prøv igjen.');

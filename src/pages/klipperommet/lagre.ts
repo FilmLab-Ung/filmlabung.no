@@ -1,14 +1,15 @@
 // Lagre and Publiser: a save from Klipperommet's room (README, "Klipperommet"). Reached only through the door (worker/index.ts), and
 // taken only from the room's own page (its Origin) and as JSON, so no page on another site can send one. Who saves is read from
 // Access's token again, for the name the save is signed with. What a save must pass before it goes to GitHub, where it goes (the page,
-// or its draft), and the answers: src/lib/lagring.ts. Switched on with "on" only: the copy on the Mac ("local") saves nothing.
+// or its draft), and the answers: src/lib/lagring.ts. New photos it brings along: src/lib/opplasting.ts. Switched on with "on" only: the copy on the Mac ("local") saves nothing.
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import config from '../../../.pages.yml';
 import kurssiden from '../../data/kurssiden.json';
 import { who } from '../../lib/tilgang';
 import { lagre } from '../../lib/lagring';
-import { commit, read } from '../../lib/github';
+import { brought } from '../../lib/opplasting';
+import { commit, contents, read } from '../../lib/github';
 
 export const prerender = false;
 
@@ -24,8 +25,10 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (!name) return answer(403, { melding: 'Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.' });
   const app = { id: env.GITHUB_APP, key: env.GITHUB_NOKKEL };
   try {
-    const { status, body } = await lagre(await request.json().catch(() => null), config, kurssiden.show, {
-      commit: (changes, said) => commit(app, { changes, said, name }),
+    const sent = await request.json().catch(() => null), photos = await brought(sent, config, folder => contents(app, folder));
+    if ('status' in photos) return answer(photos.status, photos.body);
+    const { status, body } = await lagre(sent, config, kurssiden.show, {
+      commit: (changes, said) => commit(app, { changes, ...photos, said, name }),
       read: file => read(app, file),
     }, { name, at: new Date().toISOString() });
     return answer(status, body);

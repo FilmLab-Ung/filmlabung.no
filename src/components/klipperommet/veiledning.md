@@ -29,7 +29,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Bilder
 
-- **Velg et bilde** blant bildene på nettsiden, eller **Last opp et nytt bilde**. Et nytt bilde kan velges etter et par minutter.
+- **Velg et bilde** blant bildene på nettsiden, eller **Last opp et nytt bilde**. Et nytt bilde vises på siden med en gang, og lagres når du trykker **Lagre**.
 - Trykk på bildet der menneskene er. Da holder siden dem i bildet både på mobil og PC.
 - Skriv én setning om hva bildet viser. Den leses opp for dem som ikke ser bildet.
 

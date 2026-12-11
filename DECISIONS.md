@@ -2,6 +2,18 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: A new photo in Klipperommet goes with the save
+
+Session 5 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10), second part. Changes 2026-12-04, when a photo was uploaded at once and could be used a couple of minutes later.
+
+| Decided | Why |
+|---|---|
+| Photo and text in one save, one commit (the plan) | No waiting, one round of checks, and a photo that was only tried never reaches the public repository |
+| The page is drawn with the photo's size, and the room puts her copy in (Claude) | The server has 10 ms for a drawing, and the photo is already in her browser. The page's own code draws it as any other photo |
+| The content is handed over first, one photo in each request, and the save names them (Claude) | A photo takes most of the time Cloudflare allows a request; two with the text would go over |
+| A name ends in six characters of the photo's content | Without it, the room would have to ask GitHub for a free name before it could show the page |
+| A photo in a draft that neither the site nor this browser has stops the save, with words | The automatic checks would stop it some minutes later, and that message says it isn't hers to mend. This one she can mend |
+
 ## 2026-12-11: Om oss in Klipperommet: the face placed with two taps
 
 Session 5 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10), first part.

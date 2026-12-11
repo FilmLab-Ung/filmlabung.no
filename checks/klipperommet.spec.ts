@@ -68,7 +68,7 @@ test('the copy on the Mac ("local") saves nothing, uploads nothing, follows no c
   expect(save.status).toBe(403);
   expect((await save.json()).melding).toBe('Dette er en prøve på denne maskinen: herfra lagres ingenting.');
   const upload = await fetch(`${ON}/klipperommet/last-opp`, { method: 'POST', headers: { ...json, Origin: ON },
-    body: JSON.stringify({ mappe: 'src/assets/kursside', navn: 'x.jpg', innhold: readFileSync('src/assets/kursside/jente_kamera.jpg').toString('base64') }) });
+    body: JSON.stringify({ innhold: readFileSync('src/assets/kursside/jente_kamera.jpg').toString('base64') }) });
   expect(upload.status).toBe(403);
   expect((await upload.json()).melding).toBe('Dette er en prøve på denne maskinen: herfra lastes ingenting opp.');
   expect((await fetch(`${ON}/klipperommet/sjekk?lagring=${'d'.repeat(40)}`)).status).toBe(403);

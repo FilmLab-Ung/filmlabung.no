@@ -11,7 +11,8 @@
 // Om oss has no parts to add or move (README, "Om oss in the room"): everything on it is in "Hele siden", and "Delene" is hidden.
 // Module E10: while visitors see the page, Lagre saves her work in the page's draft of its own on GitHub, which follows her to any
 // machine and only its hidden page shows; Publiser puts it live.
-// Photos are picked from the site's own, or uploaded, and a photo's focus point set by tapping it (module E6, photos.ts).
+// Photos are picked from the site's own, or new ones chosen, which go with the save (local.ts), and a photo's focus point set by tapping
+// it (module E6, photos.ts).
 // Module E7a: the overview of the whole page, which is also the last look before Publiser; the marks hidden to see the page as visitors
 // will; Angre and Gjør om showing the field they changed; "Se eksempler ↗" for each kind. Module E8a: a click on a word on the page
 // opens the panel at the field it comes from (toField). Module E8b: on a computer she types straight on the page (write).
@@ -27,7 +28,8 @@ import { list, gallery, templates, trying, dragging, kindOf, examples, type Temp
 import { kept, keep, savedSince, keeps, knowing, sent, keepSent } from './draft';
 import { history } from './history';
 import { fetchVersions, listed, versionList, versionView, type Listed } from './versions';
-import { loaded, setup, pick, points, tapped, faces, faceTapped, small } from './photos';
+import { loaded, pick, points, tapped, faces, faceTapped, small, renew, missing } from './photos';
+import { sendAhead } from './local';
 import { dates } from '../../lib/aktiviteter';
 import { welcome, greet } from './welcome';
 import marks from './marks.css?inline';
@@ -828,10 +830,10 @@ function refresh() {
   if (caret && now && typeof now.selectionStart === 'number') now.setSelectionRange(...caret);
   panel.scrollTop = top;
 }
-// The photos' small copies are fetched as the room opens, and a panel open by then is made again with them. An upload is ready once
-// the site has it, after its update: no field can hold it before, so the panel stays as it is.
-setup(data.saving, image => toast(`Bildet ${image.split('/').at(-1)} er klart. Velg det med «Velg et bilde».`), notPublished);
-loaded.then(() => { if (open !== null && panel.querySelector('[data-velg]')) refresh(); });
+// The photos' small copies are fetched as the room opens, and a panel open by then is made again with them. New photos kept here that the
+// site has now, or that no draft uses any more, are let go of: as the room opens, and when a save is through.
+const inUse = (image: string) => pages.some(p => [text(p), p.utkast?.text, p.last?.text].some(t => t?.includes(`"${image}"`)));
+loaded.then(() => renew(inUse)).then(() => { if (open !== null && panel.querySelector('[data-velg]')) refresh(); });
 
 // The form's field at a place in the draft: by name in a group, by kind in "Delene på siden", an item in any other list
 function fieldAt(path: Path): Field {
@@ -1019,7 +1021,7 @@ warning.addEventListener('click', e => {
 
 // Lagre (module E5): the draft, checked by the form's rules here first and by the server again, saved on GitHub as one commit in
 // place of the version it began from (src/pages/klipperommet/lagre.ts). Then the status line follows the automatic checks until the
-// save is live, or stopped (post@ gets the notice). Saved elsewhere since: nothing is overwritten, the room is handed what is saved
+// save is live, or stopped (post@ gets the notice). New photos go with it, in the same commit (local.ts). Saved elsewhere since: nothing is overwritten, the room is handed what is saved
 // now, and the warning lets her choose. Her draft is kept in the browser until the save is through.
 // Where it goes (module E10, To): the page itself ('siden'), or the page's draft on GitHub ('utkast'). While visitors see the page,
 // Lagre saves the draft, and Publiser the page, which puts it live: the overview comes first, with the choice (approved), and the draft
@@ -1050,9 +1052,21 @@ async function save(to: To, approved = false) {
   buttons();
   clearTimeout(p.following);
   report('Lagrer …');
+  const not = (why = 'Ikke lagret: fikk ikke kontakt. Er du logget ut? Last inn siden på nytt; utkastet ditt er husket i denne nettleseren.') => {
+    saving = false;
+    report(why, 'bad');
+    buttons();
+  };
+  const lacking = await missing(words);
+  if (lacking.length) {
+    return not(`Ikke lagret: ${lacking.length === 1 ? `bildet ${lacking[0]} er` : `bildene ${lacking.join(', ')} er`} ikke på nettsiden ennå. Er det nettopp lagret fra en annen maskin, vent et par minutter. Ellers velg det på nytt.`);
+  }
+  // Her new photos first, for the save to bring along (local.ts). The copy on the Mac sends none: its save is refused below
+  const photos = data.saving ? await sendAhead(words) : { bilder: [] };
+  if (!('bilder' in photos)) return not(photos.melding);
   // Not followed anywhere: logged out, Access would send it to its login page, and that is no save
   const answer = await fetch('/klipperommet/lagre', { method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
-    body: JSON.stringify({ side: p.side, text: words, base: p.base, utkast: p.drafted, til: to, ...known }) }).catch(() => null);
+    body: JSON.stringify({ side: p.side, text: words, base: p.base, utkast: p.drafted, til: to, ...known, ...(photos.bilder.length && photos) }) }).catch(() => null);
   const body = await answer?.json().catch(() => null) ?? {};
   saving = false;
   if (answer?.ok && typeof body.version === 'string' && typeof body.commit === 'string') {
@@ -1074,9 +1088,7 @@ async function save(to: To, approved = false) {
     p.warn = true;
     if (p === page) warn();
     report(`${body.melding} Velg i den gule boksen.`, 'bad');
-  } else {
-    report(body.melding ?? 'Ikke lagret: fikk ikke kontakt. Er du logget ut? Last inn siden på nytt; utkastet ditt er husket i denne nettleseren.', 'bad');
-  }
+  } else not(body.melding);
   buttons();
 }
 saveButton.addEventListener('click', () => save(lagre()));
@@ -1111,6 +1123,7 @@ async function follow(p: typeof page, opening = false) {
     settled(p);
     p.known = knowing(undefined, [], []);
     remember(p);
+    renew(inUse, !opening);
     if (!opening) report(s.to === 'utkast' ? `Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.preview}`
       : p.shown ? `Publisert ✓ ${p.name} er ute på filmlabung.no${p.address}.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok');
     return;

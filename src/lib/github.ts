@@ -86,12 +86,12 @@ export async function read(app: App, file: string, fetcher: Fetch = fetch, now =
 // and what becomes of it: its new text, null to take it away, or nothing: only held to its version. If any has been saved since the
 // draft began, nothing is saved ('utdatert'). Otherwise the commit, named the way the notice to post@ knows it (src/lib/varsel.ts) by
 // the first file it changes and what made it (via), saying what was done ("Lagret", "Publisert") and signed with the editor's name;
-// and each file written, with its new version. In git's own steps (a tree, a commit, main moved on to it), and as main only moves
+// and each file written, with its new version. photos: new photos the save brings along, sent ahead (blob, below). In git's own steps (a tree, a commit, main moved on to it), and as main only moves
 // forward: if anything was saved on main in between, it starts again and looks at the versions anew. The nightly check
 // (kursslutt.ts) saves the same way, with a name and words of its own (via, note).
 export interface Change { file: string; version: string; text?: string | null }
-export async function commit(app: App, { changes, said, name, via = 'Klipperommet', note = `${said} av ${name} i Klipperommet.` }:
-  { changes: Change[]; said?: string; name: string; via?: string; note?: string },
+export async function commit(app: App, { changes, photos = [], said, name, via = 'Klipperommet', note = `${said} av ${name} i Klipperommet.` }:
+  { changes: Change[]; photos?: { file: string; sha: string }[]; said?: string; name: string; via?: string; note?: string },
   fetcher: Fetch = fetch, now = Date.now()): Promise<{ commit: string; versions: Record<string, string> } | 'utdatert'> {
   // What changes: a file written, or one that is there taken away (one that isn't there is only held to not being there)
   const made = changes.filter(c => typeof c.text === 'string' || (c.text === null && c.version));
@@ -103,7 +103,8 @@ export async function commit(app: App, { changes, said, name, via = 'Klipperomme
     const versions = await Promise.all(changes.map(c => read(app, c.file, fetcher, now, head.sha).then(f => f?.version ?? '')));
     if (changes.some((c, i) => versions[i] !== c.version)) return 'utdatert';
     const tree = await answered(await call(app, '/git/trees', fetcher, now, { method: 'POST', body: JSON.stringify({ base_tree: head.commit.tree.sha,
-      tree: made.map(c => ({ path: c.file, mode: '100644', type: 'blob', ...(c.text === null ? { sha: null } : { content: c.text }) })) }) }), 'No tree');
+      tree: [...made.map(c => ({ path: c.file, mode: '100644', type: 'blob', ...(c.text === null ? { sha: null } : { content: c.text }) })),
+        ...photos.map(p => ({ path: p.file, mode: '100644', type: 'blob', sha: p.sha }))] }) }), 'No tree');
     const next = await answered(await call(app, '/git/commits', fetcher, now, { method: 'POST', body: JSON.stringify({
       message, tree: tree.sha, parents: [head.sha], author: { name, email: AUTHOR } }) }), 'No commit');
     const moved = await call(app, '/git/refs/heads/main', fetcher, now, { method: 'PATCH', body: JSON.stringify({ sha: next.sha, force: false }) });
@@ -116,25 +117,19 @@ export async function commit(app: App, { changes, said, name, via = 'Klipperomme
   throw new Error('GitHub: main kept moving');
 }
 
-// The names of the files in a folder on main now (none if there is no such folder yet)
-export async function names(app: App, folder: string, fetcher: Fetch = fetch, now = Date.now()): Promise<string[]> {
+// The files in a folder on main now, each name with git's id for its content (none if there is no such folder yet)
+export async function contents(app: App, folder: string, fetcher: Fetch = fetch, now = Date.now()): Promise<Map<string, string>> {
   const answer = await call(app, `/contents/${folder}?ref=main`, fetcher, now);
-  if (answer.status === 404) return [];
+  if (answer.status === 404) return new Map();
   const found = await answered(answer, `${folder} could not be read`);
-  return Array.isArray(found) ? found.map((f: { name: string }) => f.name) : [];
+  return new Map(Array.isArray(found) ? found.map((f: { name: string; sha: string }) => [f.name, f.sha]) : []);
 }
 
-// A new file on main, as one commit, named the way the editing tool names an upload ("Create src/assets/… (via Pages CMS)"), so the
-// notice to post@ knows it too (src/lib/varsel.ts), and signed with the editor's name. content: the file in base64, as the room sent
-// it. Sent with no version to replace, so GitHub never writes it over a file that is there: it refuses instead ('finnes').
-export async function upload(app: App, { file, content, name }: { file: string; content: string; name: string },
-  fetcher: Fetch = fetch, now = Date.now()): Promise<{ commit: string } | 'finnes'> {
-  const answer = await call(app, `/contents/${file}`, fetcher, now, { method: 'PUT', body: JSON.stringify({
-    message: `Create ${file} (via Klipperommet)\n\nLastet opp av ${name} i Klipperommet.`, content, branch: 'main', author: { name, email: AUTHOR },
-  }) });
-  if (answer.status === 422) return 'finnes';
-  const { commit } = await answered(answer, `${file} could not be uploaded`);
-  return { commit: commit.sha };
+// A photo's content handed to GitHub (base64, as the room sent it), for the save that comes right after to put on main in its own commit
+// (commit, photos). Until then it is in no branch and on no page; GitHub clears away what no commit takes. Its id there.
+export async function blob(app: App, content: string, fetcher: Fetch = fetch, now = Date.now()): Promise<string> {
+  const { sha } = await answered(await call(app, '/git/blobs', fetcher, now, { method: 'POST', body: JSON.stringify({ content, encoding: 'base64' }) }), 'A photo could not be sent');
+  return sha;
 }
 
 // What has become of a save (the job "sjekk" in sjekk.yml checks it, and puts it live on main):

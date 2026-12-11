@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import { createHash } from 'node:crypto';
-import { read, commit, versionOf, names, upload, checked, history, type App, type Fetch } from './github.ts';
+import { read, commit, versionOf, contents, blob, checked, history, type App, type Fetch } from './github.ts';
 import { undoMessage } from './angre.ts';
 
 // The private key in the file GitHub gives (RSA's own format, PKCS #1), as it is pasted into Cloudflare
@@ -164,25 +164,23 @@ test('anything else GitHub refuses is said, never taken for a save', async () =>
   await assert.rejects(read({ id: 'x' }, 'src/data/kurs.json', notInstalled.fetcher, NOW), /no GitHub App/);
 });
 
-test("a folder's names on main; none when it isn't there yet", async () => {
-  const { app, fetcher } = github({ [`GET ${REPO}/contents/src/assets/kursside?ref=main`]: () => Response.json([{ name: 'jente_kamera.jpg', type: 'file' }, { name: 'eldre', type: 'dir' }]) });
-  assert.deepEqual(await names(app, 'src/assets/kursside', fetcher, NOW), ['jente_kamera.jpg', 'eldre']);
-  assert.deepEqual(await names(app, 'src/assets/ny', fetcher, NOW), []);
+test("a folder's files on main, each with its id; none when it isn't there yet", async () => {
+  const { app, fetcher } = github({ [`GET ${REPO}/contents/src/assets/kursside?ref=main`]: () => Response.json([{ name: 'jente_kamera.jpg', sha: V('a'), type: 'file' }, { name: 'eldre', sha: V('b'), type: 'dir' }]) });
+  assert.deepEqual([...await contents(app, 'src/assets/kursside', fetcher, NOW)], [['jente_kamera.jpg', V('a')], ['eldre', V('b')]]);
+  assert.deepEqual([...await contents(app, 'src/assets/ny', fetcher, NOW)], []);
 });
 
-test('uploads a photo on main as one commit, named for the notice, signed with her name, never over a file that is there', async () => {
-  const content = Buffer.from('foto').toString('base64');
-  const { app, asked, fetcher } = github({ [`PUT ${REPO}/contents/src/assets/kursside/premiere.jpg`]: () => Response.json({ content: { sha: 'c'.repeat(40) }, commit: { sha: 'd'.repeat(40) } }) });
-  assert.deepEqual(await upload(app, { file: 'src/assets/kursside/premiere.jpg', content, name: 'Bilge' }, fetcher, NOW), { commit: 'd'.repeat(40) });
-  const { body } = asked.at(-1)!;
-  assert.equal(body.content, content);
-  assert.equal(String(body.message).split('\n')[0], 'Create src/assets/kursside/premiere.jpg (via Klipperommet)');
-  assert.deepEqual([body.sha, body.branch, body.author], [undefined, 'main', { name: 'Bilge', email: 'klipperommet@nettside.filmlabung.no' }]);
-  // The name taken meanwhile: GitHub refuses a new file where one is (422, as no version was sent to replace)
-  const taken = github({ [`PUT ${REPO}/contents/src/assets/kursside/premiere.jpg`]: () => Response.json({ message: '"sha" wasn\'t supplied.' }, { status: 422 }) });
-  assert.equal(await upload(taken.app, { file: 'src/assets/kursside/premiere.jpg', content, name: 'Bilge' }, taken.fetcher, NOW), 'finnes');
-  const down = github({ [`PUT ${REPO}/contents/src/assets/kursside/premiere.jpg`]: () => new Response(null, { status: 500 }) });
-  await assert.rejects(upload(down.app, { file: 'src/assets/kursside/premiere.jpg', content, name: 'Bilge' }, down.fetcher, NOW), /could not be uploaded \(500\)/);
+test("a photo's content is handed to GitHub, on no page yet; the save then puts it on main in its own commit, with the text", async () => {
+  const gh = github({ [`POST ${REPO}/git/blobs`]: () => Response.json({ sha: V('e') }) });
+  assert.equal(await blob(gh.app, '/9j/AAAA', gh.fetcher, NOW), V('e'));
+  assert.deepEqual(gh.asked.at(-1)!.body, { content: '/9j/AAAA', encoding: 'base64' });
+  const down = github({ [`POST ${REPO}/git/blobs`]: () => new Response(null, { status: 500 }) });
+  await assert.rejects(blob(down.app, '/9j/AAAA', down.fetcher, NOW), /could not be sent \(500\)/);
+  const save = main({ 'src/data/kurs.json': V('b') });
+  await commit(save.app, { changes: [{ file: 'src/data/kurs.json', version: V('b'), text: '{}\n' }], photos: [{ file: 'src/assets/kursside/premiere-0a1b2c.jpg', sha: V('e') }], said: 'Lagret', name: 'Bilge' }, save.fetcher, NOW);
+  assert.deepEqual(save.sent(`POST ${REPO}/git/trees`)[0].tree, [{ path: 'src/data/kurs.json', mode: '100644', type: 'blob', content: '{}\n' },
+    { path: 'src/assets/kursside/premiere-0a1b2c.jpg', mode: '100644', type: 'blob', sha: V('e') }]);
+  assert.equal(save.sent(`POST ${REPO}/git/commits`).length, 1);
 });
 
 const GRAPHQL = 'POST https://api.github.com/graphql';

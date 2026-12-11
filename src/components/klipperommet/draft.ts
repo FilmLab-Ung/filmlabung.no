@@ -3,7 +3,7 @@
 // version of the content file the draft started from, and of the page's draft on GitHub if it started from one (module E10), so the
 // room can tell when the page was saved elsewhere since (in the form, or from another browser). Where the browser keeps nothing (a
 // private window, storage blocked), the room works all the same, and the draft lasts until the tab is closed.
-// Beside it, her last save of the page (Sent) and her uploads, until it is known what became of them: a save the checks stop is set
+// Beside it, her last save of the page (Sent), until it is known what became of it: a save the checks stop is set
 // aside on GitHub some minutes later (README, "When a save is stopped"), and the room tells her, also if she had left by then, and
 // puts her work back as her draft.
 import type { Known } from '../../lib/lagring';
@@ -62,8 +62,6 @@ export const knowing = (known: Known | undefined, side: string[], utkast: string
 // and its draft on GitHub as the room had them before it (before: before the first of them, if she has saved again since), to go back to
 // if it is stopped. Kept in this browser until it is live or she has been told it isn't.
 export interface Sent<Before = unknown> { commit: string; at: string; to: 'siden' | 'utkast'; version: string; text: string; before: Before; eller: Known }
-// An upload, the same way: the photo's name in the content files, and its commit
-export interface Uploaded { image: string; commit: string; at: string }
 const sentKey = (side: string) => key(`${side}:lagret`);
 function stored<T>(k: string): T | null {
   try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; }
@@ -80,7 +78,3 @@ export const sent = <Before>(side: string) => {
   return s?.commit && s.text && s.before && s.eller ? s : null;
 };
 export const keepSent = (side: string, s: Sent | null) => store(sentKey(side), s);
-const UPLOADS = sentKey('bilder');
-export const uploads = () => { const u = stored<Uploaded[]>(UPLOADS); return Array.isArray(u) ? u : []; };
-export const keepUpload = (u: Uploaded) => store(UPLOADS, [...uploads(), u]);
-export const forgetUpload = (image: string) => { const left = uploads().filter(u => u.image !== image); store(UPLOADS, left.length ? left : null); };

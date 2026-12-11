@@ -19,9 +19,9 @@
 // - a save the checks stop: the message, once, at once or the next time she opens the room; her work her draft again, and saved once more
 //   without a warning, whether GitHub has set the stopped one aside yet or not.
 // - photos (module E6): picked from the site's own, in small copies, and drawn; the focus point tapped on the photo, the numbers, the
-//   crops and the page following; an upload made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), waiting
-//   until the site has it, and said when it is ready or stopped. GitHub's side is played here too; the server's is in
-//   src/lib/opplasting.test.ts and github.test.ts.
+//   crops and the page following; a new photo made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), on the
+//   page at once, kept in this browser, and sent only with a save that uses it. GitHub's side is played here too; the server's is in
+//   src/lib/opplasting.test.ts, bildenavn.test.ts and github.test.ts.
 import { test, expect, type Page, type Request } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -1524,96 +1524,158 @@ test('the focus point is tapped on the photo: the numbers, the crops and the pag
 const fromPhone = () => sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#7f8c8d' } })
   .withMetadata({ orientation: 6 }).withExifMerge({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '58/1 27/1 40/1', GPSLongitudeRef: 'E', GPSLongitude: '8/1 46/1 20/1' } })
   .jpeg().toBuffer();
-const NEW = '/src/assets/kursside/premiere-pa-kulturkammeret.jpg';
-// The site, played: its list of photos (with the new one once updated is set), and the upload's answer
-async function site(page: Page, answer: { status?: number; json: object } = { json: { image: NEW, commit: 'd'.repeat(40) } }) {
-  const played = { updated: false, uploads: [] as { mappe: string; navn: string; innhold: string }[] };
-  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: played.updated ? [...PHOTOS, { ...PHOTOS[0], image: NEW }] : PHOTOS }));
+// The site, played: its list of photos (with more of them once it has been updated), and what GitHub takes of a photo sent ahead of a save
+const SHA = 'e'.repeat(40);
+async function site(page: Page, ...answers: { status?: number; json: object }[]) {
+  const played = { more: [] as string[], photos: [] as { innhold: string }[] };
+  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: [...PHOTOS, ...played.more.map(image => ({ ...PHOTOS[0], image }))] }));
   await page.route(`${ROOM}last-opp`, route => {
-    played.uploads.push(route.request().postDataJSON());
-    return route.fulfill(answer);
+    played.photos.push(route.request().postDataJSON());
+    return route.fulfill(answers.shift() ?? { json: { sha: SHA } });
   });
   return played;
 }
-
-test('an upload is made anew (a JPG, at most 2400 pixels, upright, nothing else from the phone), waits until the site has it, and is then offered', async ({ page }) => {
-  await page.clock.install();
-  await given(page, d => { d.saving = true; });
-  const played = await site(page), asked = await checks(page, 'sjekkes');
-  await open(page);
-  await page.locator('#hele').click();
+const NEW = /^\/src\/assets\/kursside\/premiere-pa-kulturkammeret-[0-9a-f]{6}\.jpg$/;
+const choosePhoto = async (page: Page, buffer: Buffer, name = 'Premiere på Kulturkammeret.jpg') => {
   await pickFor(page, 'top.image');
-  await expect(page.locator('#opp-hjelp')).toHaveText('Fra telefonen eller maskinen. Bildet lagres med en gang, og kan brukes på siden om et par minutter, når nettsiden er oppdatert.');
-  const photo = await fromPhone();
-  const phone = await sharp(photo).metadata();
-  expect([phone.orientation, !!phone.exif], "the phone's photo: on its side, and saying where it was taken").toEqual([6, true]);
-  await page.locator('#opp-fil').setInputFiles({ name: 'Premiere på Kulturkammeret.jpg', mimeType: 'image/jpeg', buffer: photo });
-  await expect(page.locator('#opp-status')).toHaveText('Lastet opp ✓ premiere-pa-kulturkammeret.jpg er lagret, og kan brukes om et par minutter, når nettsiden er oppdatert. Du kan jobbe videre imens.');
-  expect(played.uploads.map(u => [u.mappe, u.navn])).toEqual([['src/assets/kursside', 'Premiere på Kulturkammeret.jpg']]);
-  const made = await sharp(Buffer.from(played.uploads[0].innhold, 'base64')).metadata();
-  expect([made.format, made.width, made.height, made.exif, made.orientation]).toEqual(['jpeg', 1800, 2400, undefined, undefined]);
-  // Waiting at the top of its folder, not to be picked yet
-  const waiting = dialog(page).locator(`[data-bilde="${NEW}"]`);
-  await expect(dialog(page).locator('[data-bilde]').first()).toHaveAttribute('data-bilde', NEW);
-  await expect(waiting).toBeDisabled();
-  await expect(waiting).toContainText('Klar om et par minutter');
-  await page.clock.fastForward(10_000);
-  await expect.poll(() => asked.times).toBe(1);
-  await expect(waiting).toBeDisabled();
-  // The site updated: ready, said, and offered
-  played.updated = true;
-  // (two seconds at a time, so the note over the page, shown for six, is still there to be read)
-  await expect.poll(async () => { await page.clock.fastForward(2_000); return page.locator('#opp-status').textContent(); }, { intervals: [100] })
-    .toBe('premiere-pa-kulturkammeret.jpg er klart ✓');
-  await expect(page.locator('#melding')).toHaveText('Bildet premiere-pa-kulturkammeret.jpg er klart. Velg det med «Velg et bilde».');
-  await expect(waiting).toBeEnabled();
-  await expect(waiting).not.toContainText('Klar om et par minutter');
+  await page.locator('#opp-fil').setInputFiles({ name, mimeType: 'image/jpeg', buffer });
+  if (name === 'notat.jpg') return;
+  await expect(dialog(page), 'chosen: back on the page').toBeHidden({ timeout: 15_000 });
+  await settled(page);
+};
+// Her own copies on the page in the frame, loaded: the shape of each (width by height; an <img> with a srcset gives its size as shown)
+const ownCopies = (page: Page) => page.frameLocator('#siden').locator('body').evaluate(async body => {
+  const own = [...body.querySelectorAll('img')].filter(i => i.srcset.includes('blob:') || i.src.startsWith('blob:'));
+  return Promise.all(own.map(i => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth / i.naturalHeight); }));
 });
 
-test('an upload the checks stop, one the server refuses, and a file that is no photo are said; the copy on the Mac uploads nothing', async ({ page }) => {
+test('a new photo is on the page at once, made anew (a JPG, at most 2400 pixels, upright, nothing else from the phone), and goes to GitHub with the save, not before', async ({ page }) => {
   await page.clock.install();
   await given(page, d => { d.saving = true; });
-  await site(page);
+  const played = await site(page), drafts = posted(page), saves = await saving(page), asked = await checks(page, 'sjekkes', 'ferdig');
+  await open(page);
+  await page.locator('#hele').click();
+  const photo = await fromPhone(), phone = await sharp(photo).metadata();
+  expect([phone.orientation, !!phone.exif], "the phone's photo: on its side, and saying where it was taken").toEqual([6, true]);
+  await choosePhoto(page, photo);
+  const name = `/src/assets/kursside/${await page.locator('#panel [data-photo="top.image"]').textContent()}`;
+  expect(name).toMatch(NEW);
+  expect(drafts.at(-1), 'the server is told its size only').toContain(`"image": "/klipperommet/lokalt/1800x2400${name}"`);
+  expect(await ownCopies(page), 'and the page shows it, upright').toContainEqual(1800 / 2400);
+  expect(await page.frameLocator('#siden').locator('html').evaluate(html => html.outerHTML.includes('klipperommet/lokalt') || html.outerHTML.includes('klipperommet%2Flokalt'))).toBe(false);
+  await expect(page.locator('#status')).toHaveText('');
+  // In the list, at the top of its folder, and chosen
+  await pickFor(page, 'top.image');
+  const first = dialog(page).locator('[data-bilde]').first();
+  await expect(first).toHaveAttribute('data-bilde', name);
+  await expect(first).toContainText('Ikke på nettsiden ennå');
+  await expect(first).toContainText('Valgt');
+  await page.keyboard.press('Escape');
+  expect(played.photos, 'nothing has left her computer yet').toEqual([]);
+  // Saved: the photo first, then the text that names it
+  await page.locator('#lagre').click();
+  await expect(status(page)).toContainText('Kurset er lagret');
+  expect(played.photos).toHaveLength(1);
+  const made = await sharp(Buffer.from(played.photos[0].innhold, 'base64')).metadata();
+  expect([made.format, made.width, made.height, made.exif, made.orientation]).toEqual(['jpeg', 1800, 2400, undefined, undefined]);
+  expect(saves).toMatchObject([{ side: 'kurset', bilder: [{ image: name, sha: SHA }] }]);
+  expect(JSON.parse(saves[0].text).top.image, 'the text names the photo as the site will').toBe(name);
+  // Saved once more before the site has it: named again, not sent again
+  await field(page, ['top', 'alt']).fill('Full sal på premieren.');
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect([played.photos.length, saves[1]]).toMatchObject([1, { bilder: [{ image: name, sha: SHA }] }]);
+  // Live: the site's own from now on, and the copy here is let go of
+  played.more = [name];
+  await expect.poll(async () => { await page.clock.fastForward(10_000); return status(page).textContent(); }, { intervals: [100] }).toContain('Lagret ✓');
+  expect(asked.times).toBeGreaterThan(0);
+  await pickFor(page, 'top.image');
+  await expect(dialog(page).locator(`[data-bilde="${name}"]`)).not.toContainText('Ikke på nettsiden ennå');
+});
+
+test('a new photo is kept in this browser until it is saved: after a reload, and when the save is refused or stopped; one left again never leaves', async ({ page }) => {
+  await page.clock.install();
+  await given(page, d => { d.saving = true; });
+  const refused = 'Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.';
+  const played = await site(page, { status: 403, json: { melding: refused } }), drafts = posted(page), saves = await saving(page);
   await checks(page, 'stoppet');
   await open(page);
   await page.locator('#hele').click();
-  await pickFor(page, 'top.image');
-  await page.locator('#opp-fil').setInputFiles({ name: 'premiere.jpg', mimeType: 'image/jpeg', buffer: await fromPhone() });
-  await expect(page.locator('#opp-status')).toContainText('Lastet opp ✓');
-  await page.clock.fastForward(10_000);
-  await expect(page.locator('#opp-status')).toHaveText('Bildet premiere-pa-kulturkammeret.jpg er ikke publisert ennå.');
-  await expect(notOut(page)).toBeVisible();
+  await choosePhoto(page, await fromPhone());
+  const name = `/src/assets/kursside/${await page.locator('#panel [data-photo="top.image"]').textContent()}`;
+  await page.locator('#lagre').click();
+  await expect(status(page), 'the photo refused: no save').toHaveText(refused);
+  expect(saves).toEqual([]);
+  await page.reload();
+  await settled(page);
+  expect(await ownCopies(page)).toContainEqual(1800 / 2400);
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(1);
+  await after(page, STOPPED);
   await page.keyboard.press('Escape');
-  await expect(dialog(page), 'the message only: the list is still open').toBeVisible();
-  await expect(dialog(page).locator(`[data-bilde="${NEW}"]`)).toHaveCount(0);
-  await page.locator('#opp-fil').setInputFiles({ name: 'notat.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('ikke et bilde') });
-  await expect(page.locator('#opp-status')).toHaveText('Bildet kunne ikke leses. Velg et bilde i JPG, PNG eller WebP.');
-  await page.unrouteAll({ behavior: 'wait' });
-  await site(page, { status: 403, json: { melding: 'Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.' } });
-  await page.locator('#opp-fil').setInputFiles({ name: 'premiere.jpg', mimeType: 'image/jpeg', buffer: await fromPhone() });
-  await expect(page.locator('#opp-status')).toHaveText('Du er ikke logget inn lenger. Last inn siden på nytt; utkastet ditt er husket.');
+  await settled(page);
+  expect(drafts.at(-1), 'stopped: still hers, and still on the page').toContain(`1800x2400${name}`);
+  // Another photo instead: the one left is not sent
+  await page.locator('#hele').click();
+  await pickFor(page, 'top.image');
+  await dialog(page).locator('[data-bilde="/src/assets/kurs/3_opptak_0432.jpg"]').click();
+  await settled(page);
+  played.photos.length = 0;
+  await page.locator('#lagre').click();
+  await expect.poll(() => saves.length).toBe(2);
+  expect([played.photos, 'bilder' in saves[1]]).toEqual([[], false]);
 
-  // Stopped after she had left: told at the next opening, once
-  await page.unrouteAll({ behavior: 'wait' });
-  await given(page, d => { d.saving = true; });
-  await site(page);
-  const asked = await checks(page, 'stoppet');
-  await page.evaluate(image => localStorage.setItem('klipperommet:bilder:lagret', JSON.stringify([{ image, commit: 'd'.repeat(40), at: new Date().toISOString() }])), NEW);
-  for (const told of [true, false]) {
+  // Two weeks on, in no draft: let go of (her drafts in this browser forgotten)
+  await page.evaluate(() => Object.keys(localStorage).filter(k => k !== 'klipperommet:velkommen').forEach(k => localStorage.removeItem(k)));
+  for (const [days, there] of [[13, 1], [15, 0]]) {
+    await page.clock.setSystemTime(Date.now() + days * 24 * 60 * 60_000);
     await page.reload();
     await settled(page);
-    await expect(notOut(page)).toBeVisible({ visible: told });
+    await page.keyboard.press('Escape');
+    await page.locator('#hele').click();
+    await pickFor(page, 'top.image');
+    await expect(dialog(page).locator(`[data-bilde="${name}"]`), `after ${days} days`).toHaveCount(there);
   }
-  expect(asked.times).toBe(1);
-  await page.evaluate(() => localStorage.clear());
+});
 
-  const mac = await page.context().newPage();
+test('a file that is no photo, and a photo neither the site nor this browser has, are said; the copy on the Mac sends nothing', async ({ page }) => {
+  const other = '/src/assets/kursside/fra-en-annen-maskin-0a1b2c.jpg';
+  await given(page, d => { d.saving = true; });
+  const played = await site(page), saves = await saving(page);
+  await checks(page, 'sjekkes');
+  await open(page);
+  await page.locator('#hele').click();
+  await choosePhoto(page, Buffer.from('ikke et bilde'), 'notat.jpg');
+  await expect(page.locator('#opp-status')).toHaveText('Bildet kunne ikke leses. Velg et bilde i JPG, PNG eller WebP.');
+  await page.keyboard.press('Escape');
+  // A draft from another machine, its photo saved a moment ago: not in the list yet, and then it is
+  await page.evaluate(([image, base]) => {
+    const text = JSON.stringify({ ...JSON.parse(base.text), top: { ...JSON.parse(base.text).top, image } });
+    localStorage.setItem('klipperommet:kurset', JSON.stringify({ base: base.version, utkast: '', text }));
+  }, [other, { text: KURS, version: blob(KURS) }] as const);
+  await page.reload();
+  await settled(page);
+  await page.locator('#lagre').click();
+  await expect(status(page)).toHaveText('Ikke lagret: bildet fra-en-annen-maskin-0a1b2c.jpg er ikke på nettsiden ennå. Er det nettopp lagret fra en annen maskin, vent et par minutter. Ellers velg det på nytt.');
+  expect(saves).toEqual([]);
+  played.more = [other];
+  await page.locator('#lagre').click();
+  await expect(status(page)).toContainText('Kurset er lagret');
+  expect([saves.length, played.photos]).toEqual([1, []]);
+
+  await page.unrouteAll({ behavior: 'wait' });
+  await page.evaluate(() => localStorage.clear());
+  const mac = await page.context().newPage(), asked: string[] = [];
+  mac.on('request', r => { if (r.method() === 'POST') asked.push(new URL(r.url()).pathname); });
   await open(mac);
   await mac.keyboard.press('Escape');   // the welcome, as nothing is kept in this browser now
   await mac.locator('#hele').click();
-  await pickFor(mac, 'top.image');
-  await expect(mac.locator('#opp-fil')).toBeDisabled();
-  await expect(mac.locator('#opp-hjelp')).toHaveText('En prøve på denne maskinen: herfra lastes ingenting opp.');
+  await choosePhoto(mac, await fromPhone());
+  expect(await ownCopies(mac)).toContainEqual(1800 / 2400);
+  await mac.locator('#lagre').click();
+  await expect(status(mac)).toHaveText('Dette er en prøve på denne maskinen: herfra lagres ingenting.');
+  expect(asked).not.toContain('/klipperommet/last-opp');
 });
 
 // Module E7a: the overview (also the last look before Publiser, above), the marks hidden, Angre and Gjør om showing where they changed

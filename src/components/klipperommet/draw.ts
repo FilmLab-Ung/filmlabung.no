@@ -7,8 +7,11 @@
 // A drawing Cloudflare turns away (503, over its time) is asked for again, twice at most, unless a newer draft is waiting: that one
 // goes instead, as it holds the same change.
 // Nothing is sent while she is still typing (PAUSE), and never more than one request at a time: a draft changed while one is on
-// its way waits for it, and only the newest is sent. A draft the frame already shows isn't sent again (a template tried and then
+// its way waits for it, and only the newest is sent. A photo only this browser has goes as its size, and her copy is put in the page
+// that comes back (local.ts). A draft the frame already shows isn't sent again (a template tried and then
 // taken, a word typed and taken back within the pause).
+
+import { incoming, outgoing } from './local';
 
 // text: the draft it was drawn from; parts: the number in the form's list of each part shown
 export interface Drawing { side: string; text: string; html: string; parts: number[] }
@@ -54,11 +57,11 @@ export function drawer(shown: (drawing: Drawing | null, side: string) => void) {
   // mangler") is handed on as it is: the room says what is missing, and the parts are kept from the page before it.
   async function draw(side: string, text: string): Promise<Drawing | 'refused' | null> {
     const had = before.get(side);
-    const answer = await fetch(`/klipperommet/${side}/`, { method: 'POST', body: text,
+    const answer = await fetch(`/klipperommet/${side}/`, { method: 'POST', body: await outgoing(text),
       headers: { 'Content-Type': 'application/json', ...had && { 'Klipperommet-Har': had.prints.join(' ') } } }).catch(() => null);
     if (answer?.status === 503) return 'refused';
     if (!answer?.ok) return null;
-    const html = await answer.text().catch(() => null), parts = list(answer.headers.get('Klipperommet-Deler')).map(Number);
+    const html = await answer.text().then(incoming, () => null), parts = list(answer.headers.get('Klipperommet-Deler')).map(Number);
     if (html === null) return null;
     const page = new DOMParser().parseFromString(html, 'text/html'), prints = list(answer.headers.get('Klipperommet-Avtrykk'));
     if (!page.querySelector('.course')) return { side, text, html, parts };

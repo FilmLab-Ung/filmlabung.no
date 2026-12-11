@@ -1,6 +1,7 @@
 // Photos and logos named in the content files (src/data/). A content file names a photo by its place in the project,
 // "/src/assets/kurs/1_ide_0650.jpg": that is what the editing tool writes (.pages.yml), and what the build finds the file by.
 import type { ImageMetadata } from 'astro';
+import { readOnlyHere } from './bildenavn.ts';
 
 const files = import.meta.glob<ImageMetadata>('/src/assets/**/*.{jpg,jpeg,png,webp,svg}', { eager: true, import: 'default' });
 
@@ -10,7 +11,7 @@ export interface Photo { image: string; alt?: string; focus?: { x: number; y: nu
 
 // The file behind a name. A name with no file stops the build, so a missing picture never reaches the site.
 export function file(image: string) {
-  const found = files[image];
+  const found = files[image] ?? onlyInRoom(image);
   if (!found) throw new Error(`No picture at "${image}". Check the name in the content file (src/data/) and that the file is in src/assets/.`);
   return found;
 }
@@ -20,7 +21,13 @@ export function file(image: string) {
 export const at = ({ focus }: Photo) => focus && `object-position: ${focus.x}% ${focus.y}%`;
 
 // Is there a file behind this name? For the hidden course pages, which list a missing picture instead of stopping the build.
-export const exists = (image: string) => image in files;
+export const exists = (image: string) => image in files || !!onlyInRoom(image);
+// A new photo in a draft drawn in Klipperommet's room, only in her browser so far (bildenavn.ts): its size is all the page needs; the
+// room puts the photo in. No saved file holds such a name (src/lib/lagring.ts).
+function onlyInRoom(image?: string): ImageMetadata | undefined {
+  const here = image && readOnlyHere(image);
+  return here ? { src: image, width: here.width, height: here.height, format: 'jpg' } : undefined;
+}
 
 // The photos Klipperommet offers to pick (src/pages/klipperommet/bilder.json.ts), by name: what the editing tool's media folder
 // "bilder" holds (.pages.yml), but not the supporters' logos, which have a folder of their own there ("logoer")
