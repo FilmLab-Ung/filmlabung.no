@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import { createHash } from 'node:crypto';
-import { read, commit, versionOf, contents, blob, checked, history, type App, type Fetch } from './github.ts';
+import { read, commit, versionOf, contents, blob, texts, checked, history, type App, type Fetch } from './github.ts';
 import { undoMessage } from './angre.ts';
 
 // The private key in the file GitHub gives (RSA's own format, PKCS #1), as it is pasted into Cloudflare
@@ -184,6 +184,18 @@ test("a photo's content is handed to GitHub, on no page yet; the save then puts 
 });
 
 const GRAPHQL = 'POST https://api.github.com/graphql';
+test("every content file on main with its text, the drafts and the templates in their folders too; one that can't be read as none", async () => {
+  const file = (path: string, text: string | null, isTruncated = false) => ({ path, object: { text, isTruncated } });
+  const gh = github({ [GRAPHQL]: () => Response.json({ data: { repository: { object: { entries: [file('src/data/om-oss.json', '{}'), file('src/data/stor.json', '{', true),
+    { path: 'src/data/utkast', object: { entries: [file('src/data/utkast/kurs.json', '{ }')] } }] } } } }) });
+  assert.deepEqual(await texts(gh.app, gh.fetcher, NOW), [{ file: 'src/data/om-oss.json', text: '{}' }, { file: 'src/data/stor.json', text: null }, { file: 'src/data/utkast/kurs.json', text: '{ }' }]);
+});
+test('a photo deleted: a commit of its own, named as the notice knows it', async () => {
+  const gh = main({});
+  await commit(gh.app, { changes: [], photos: [{ file: 'src/assets/team/kari-0a1b2c.jpg', sha: null }], said: 'Slettet', name: 'Bilge' }, gh.fetcher, NOW);
+  assert.deepEqual(gh.sent(`POST ${REPO}/git/trees`)[0].tree, [{ path: 'src/assets/team/kari-0a1b2c.jpg', mode: '100644', type: 'blob', sha: null }]);
+  assert.equal(gh.sent(`POST ${REPO}/git/commits`)[0].message, 'Delete src/assets/team/kari-0a1b2c.jpg (via Klipperommet)\n\nSlettet av Bilge i Klipperommet.');
+});
 test('what the checks said about a save', async () => {
   const states: [object | undefined, string][] = [
     [undefined, 'venter'], [{ status: 'queued' }, 'sjekkes'], [{ status: 'in_progress' }, 'sjekkes'],

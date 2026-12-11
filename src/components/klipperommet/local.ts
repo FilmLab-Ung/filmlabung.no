@@ -41,10 +41,11 @@ export const here = () => [...copies.keys()].reverse();   // the newest first
 // still show it.
 export async function letGo(inSite: (image: string) => boolean, used: (image: string) => boolean) {
   await read;
-  for (const { image, at } of [...copies.values()]) if (inSite(image) || !used(image) && Date.now() - at > UNUSED) {
-    copies.delete(image);
-    on('readwrite', b => b.delete(image));
-  }
+  for (const { image, at } of [...copies.values()]) if (inSite(image) || !used(image) && Date.now() - at > UNUSED) forget(image);
+}
+export function forget(image: string) {
+  copies.delete(image);
+  on('readwrite', b => b.delete(image));
 }
 
 // A draft as it is sent to be drawn, with the size of each photo only this browser has; and the page drawn, with her copies in

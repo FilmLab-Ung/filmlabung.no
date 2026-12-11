@@ -1,4 +1,4 @@
-// New photos in Klipperommet (README, "Photos in the room"): what they must pass before they go to GitHub. The server's side of it. A
+// New photos in Klipperommet, and photos deleted (README, "Photos in the room"): what they must pass on the server. A
 // photo goes with the save that uses it, in one commit: just before, its content is handed to GitHub (src/pages/klipperommet/last-opp.ts),
 // and the save then names it (lagre.ts there). The room has already made the photo anew as a JPG (its photos.ts), so a JPG is all that is
 // taken. It goes into a folder a photo field in the forms of its pages uploads to (`path` in .pages.yml), under the name the room gave it
@@ -54,4 +54,29 @@ export async function brought(sent: unknown, config: Config, contents: (folder: 
     if (!there) photos.push({ file, sha: b.sha });
   }
   return { photos };
+}
+
+// Can a photo be deleted, as far as the content files tell? Those that name it, by their form's name in the editing tool. Deleted is only
+// a photo no file names, a draft, a template or the catalogue page (where the parts' examples are) included. A file that can't be read
+// counts as naming it.
+export function usedIn(image: string, texts: { file: string; text: string | null }[], config: Config): string[] {
+  return texts.filter(t => t.text === null || t.text.includes(`"${image}"`)).map(({ file }) => {
+    const page = file.replace('src/data/utkast/', 'src/data/'), form = config.content.find(e => e.path === page)?.label;
+    return form ? `${form}${page === file ? '' : ' (utkastet)'}` : 'eksemplene og malene';
+  });
+}
+// "Slett bildet": taken off main, in a commit of its own. sent: what the room sent, read as JSON (image: its name in the content files)
+export async function slett(sent: unknown, config: Config, github: {
+  texts(): Promise<{ file: string; text: string | null }[]>;
+  contents(folder: string): Promise<Map<string, string>>;
+  remove(file: string): Promise<unknown>;
+}): Promise<Answer> {
+  const { image } = (sent ?? {}) as Record<string, unknown>, file = typeof image === 'string' && image.startsWith('/') ? image.slice(1) : '';
+  const cut = file.lastIndexOf('/'), folder = file.slice(0, cut), name = file.slice(cut + 1);
+  if (!folders(config).has(folder)) return no(404, 'Dette bildet kan ikke slettes her.');
+  const [used, there] = await Promise.all([github.texts().then(t => usedIn(image as string, t, config)), github.contents(folder)]);
+  if (used.length) return no(409, `Ikke slettet: ${name} er i bruk: ${[...new Set(used)].join(', ')}.`);
+  if (!there.has(name)) return no(404, `${name} er alt slettet.`);
+  await github.remove(file);
+  return { status: 200, body: {} };
 }

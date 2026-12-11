@@ -19,9 +19,9 @@ const PAGES = [   // each page the editor draws, the content file its draft is a
 ];
 const json = { 'Content-Type': 'application/json' };
 // Every address of Klipperommet's: the room (with and without the slash), its drawings, Lagre and the checks after it, its list of
-// photos (a file made when the site is built, behind the door all the same), its uploads and its earlier versions
+// photos (a file made when the site is built, behind the door all the same), new photos, photos deleted, and its earlier versions
 const EVERY = ['/klipperommet', '/klipperommet/', '/klipperommet/kurset/', '/klipperommet/alle-delene/', '/klipperommet/lagre', `/klipperommet/sjekk?lagring=${'d'.repeat(40)}`,
-  '/klipperommet/bilder.json', '/klipperommet/last-opp', '/klipperommet/versjoner?side=kurset'];
+  '/klipperommet/bilder.json', '/klipperommet/last-opp', '/klipperommet/slett-bilde', '/klipperommet/versjoner?side=kurset'];
 const draw = (side: string, draft: string) => fetch(`${ON}/klipperommet/${side}/`, { method: 'POST', headers: json, body: draft });
 
 // A photo by its file, however it is asked for: made smaller at build ("/_astro/plakat_0521.V5pUf5d4_Z1abc.avif") or the original
@@ -71,6 +71,8 @@ test('the copy on the Mac ("local") saves nothing, uploads nothing, follows no c
     body: JSON.stringify({ innhold: readFileSync('src/assets/kursside/jente_kamera.jpg').toString('base64') }) });
   expect(upload.status).toBe(403);
   expect((await upload.json()).melding).toBe('Dette er en prøve på denne maskinen: herfra lastes ingenting opp.');
+  const gone = await fetch(`${ON}/klipperommet/slett-bilde`, { method: 'POST', headers: { ...json, Origin: ON }, body: JSON.stringify({ image: '/src/assets/team/rawad.jpg' }) });
+  expect([gone.status, (await gone.json()).melding]).toEqual([403, 'Dette er en prøve på denne maskinen: herfra slettes ingenting.']);
   expect((await fetch(`${ON}/klipperommet/sjekk?lagring=${'d'.repeat(40)}`)).status).toBe(403);
   const versions = await fetch(`${ON}/klipperommet/versjoner?side=kurset`);
   expect(versions.status).toBe(403);

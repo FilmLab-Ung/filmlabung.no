@@ -31,6 +31,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 - **Velg et bilde** blant bildene på nettsiden, eller **Last opp et nytt bilde**. Et nytt bilde vises på siden med en gang, og lagres når du trykker **Lagre**.
 - Trykk på bildet der menneskene er. Da holder siden dem i bildet både på mobil og PC.
+- **Slett bildet** står i listen under bilder som ikke brukes noe sted. Ber noen om å få et bilde av seg fjernet, si også fra til nettsideansvarlig: det ligger fortsatt i historikken på GitHub.
 - Skriv én setning om hva bildet viser. Den leses opp for dem som ikke ser bildet.
 
 ## Angre og gå tilbake

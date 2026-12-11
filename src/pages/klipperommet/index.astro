@@ -196,9 +196,9 @@ const icons = {
      om, the overview and the marks; and alone at the right, the line about the draft and Lagre. On a phone three short rows. */
   .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--t-bg); border-bottom: 1px solid var(--t-line);
     padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
-  .navn { max-width: 14rem; margin-right: 8px; }
+  .bar .navn { max-width: 14rem; margin-right: 8px; }
   /* Narrower where room is short, so the bar stays one line on a PC from 1280 px with Lagre and Publiser both in it (module E10) */
-  @media (max-width: 1399px) { .navn { max-width: 10.5rem; } }
+  @media (max-width: 1399px) { .bar .navn { max-width: 10.5rem; } }
   .bar h1 { margin: 0; font: 900 1.75rem/.85 var(--display); text-transform: uppercase; letter-spacing: .01em; }
   .hvor { margin: 5px 0 0; color: var(--t-mute); font-size: .8125rem; line-height: 1.2; }
   .vis, .verk { display: flex; align-items: center; gap: 8px; }
@@ -228,7 +228,7 @@ const icons = {
     .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-top: 8px; padding-bottom: 8px;
       grid-template-areas: "navn save" "utkast save" "vis vis" "verk verk"; }
     .ut { display: contents; }
-    .navn { grid-area: navn; max-width: none; margin: 0; }
+    .bar .navn { grid-area: navn; max-width: none; margin: 0; }
     .bar h1 { font-size: 1.5rem; }
     .hvor { margin-top: 3px; font-size: .75rem; }
     .utkast { grid-area: utkast; max-width: none; margin: 0; font-size: .75rem; text-align: left; }
@@ -498,6 +498,10 @@ const icons = {
   .bilde img, .bilde .tomt { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--t-soft); }
   .bilde .navn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
   .bilde .off, .valgt { justify-self: start; }
+  .slett { min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--t-mute); font: inherit; font-size: .75rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .slett:hover { color: inherit; }
+  .sikker { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px; font-size: .75rem; }
+  .sikker p { flex-basis: 100%; margin: 0; }
   .valgt { padding: 2px 7px; background: var(--t-acc); color: #0B0B0B; font-size: .75rem; font-weight: 600; }
 
   /* The overview (room.ts, overview()): the whole page at once, small, as a phone shows it, with a line where each phone screen ends;

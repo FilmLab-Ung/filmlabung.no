@@ -2,6 +2,18 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-11: "Slett bildet" in Klipperommet
+
+Session 5 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10), third part.
+
+| Decided | Why |
+|---|---|
+| Only a photo nothing uses has the button (the plan); the others have none, not a greyed one (Claude) | Nothing to explain, and nothing to press by mistake |
+| The catalogue page counts as using a photo | Its examples are the site's own photos, and the checks use them too |
+| Asked once more where the button was, with "Behold" ready for the keyboard | It can't be taken back in the room |
+| The guide says a photo is still in GitHub's history | Someone who asks for their photo to be removed must get all of it removed, and that is a job for whoever looks after the code |
+| The list on a phone: each photo fills its place again | A rule meant for the bar's name also caught the photos' names, so the photos were a third of their size. Live since 2026-12-04 |
+
 ## 2026-12-11: A new photo in Klipperommet goes with the save
 
 Session 5 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10), second part. Changes 2026-12-04, when a photo was uploaded at once and could be used a couple of minutes later.

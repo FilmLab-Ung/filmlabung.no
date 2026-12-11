@@ -86,18 +86,19 @@ export async function read(app: App, file: string, fetcher: Fetch = fetch, now =
 // and what becomes of it: its new text, null to take it away, or nothing: only held to its version. If any has been saved since the
 // draft began, nothing is saved ('utdatert'). Otherwise the commit, named the way the notice to post@ knows it (src/lib/varsel.ts) by
 // the first file it changes and what made it (via), saying what was done ("Lagret", "Publisert") and signed with the editor's name;
-// and each file written, with its new version. photos: new photos the save brings along, sent ahead (blob, below). In git's own steps (a tree, a commit, main moved on to it), and as main only moves
-// forward: if anything was saved on main in between, it starts again and looks at the versions anew. The nightly check
+// and each file written, with its new version. photos: new photos the save brings along, sent ahead (blob, below), or one to delete
+// (sha: null), which can also be all there is to it. In git's own steps (a tree, a commit, main moved on to it), and as main only
+// moves forward: if anything was saved on main in between, it starts again and looks at the versions anew. The nightly check
 // (kursslutt.ts) saves the same way, with a name and words of its own (via, note).
 export interface Change { file: string; version: string; text?: string | null }
 export async function commit(app: App, { changes, photos = [], said, name, via = 'Klipperommet', note = `${said} av ${name} i Klipperommet.` }:
-  { changes: Change[]; photos?: { file: string; sha: string }[]; said?: string; name: string; via?: string; note?: string },
+  { changes: Change[]; photos?: { file: string; sha: string | null }[]; said?: string; name: string; via?: string; note?: string },
   fetcher: Fetch = fetch, now = Date.now()): Promise<{ commit: string; versions: Record<string, string> } | 'utdatert'> {
   // What changes: a file written, or one that is there taken away (one that isn't there is only held to not being there)
   const made = changes.filter(c => typeof c.text === 'string' || (c.text === null && c.version));
-  if (!made.length) throw new Error('A commit with nothing in it');
-  const first = made[0], verb = first.text === null ? 'Delete' : first.version ? 'Update' : 'Create';
-  const message = `${verb} ${first.file} (via ${via})\n\n${note}`;
+  if (!made.length && !photos.length) throw new Error('A commit with nothing in it');
+  const first = made[0], verb = first ? first.text === null ? 'Delete' : first.version ? 'Update' : 'Create' : photos[0].sha ? 'Create' : 'Delete';
+  const message = `${verb} ${(first ?? photos[0]).file} (via ${via})\n\n${note}`;
   for (let tries = 0; tries < 3; tries++) {
     const { commit: head } = await answered(await call(app, '/branches/main', fetcher, now), 'main could not be read');
     const versions = await Promise.all(changes.map(c => read(app, c.file, fetcher, now, head.sha).then(f => f?.version ?? '')));
@@ -130,6 +131,19 @@ export async function contents(app: App, folder: string, fetcher: Fetch = fetch,
 export async function blob(app: App, content: string, fetcher: Fetch = fetch, now = Date.now()): Promise<string> {
   const { sha } = await answered(await call(app, '/git/blobs', fetcher, now, { method: 'POST', body: JSON.stringify({ content, encoding: 'base64' }) }), 'A photo could not be sent');
   return sha;
+}
+
+// Every content file on main now with its text: src/data/ and the folders in it (the drafts and the templates). One question to GitHub's
+// GraphQL API. text: null where it can't be read as text.
+const TEXTS = `query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { object(expression: "main:src/data") { ... on Tree { entries { path object { ...text ... on Tree { entries { path object { ...text } } } } } } } }
+}
+fragment text on Blob { text isTruncated }`;
+interface Entry { path: string; object: { text?: string | null; isTruncated?: boolean; entries?: Entry[] } | null }
+export async function texts(app: App, fetcher: Fetch = fetch, now = Date.now()): Promise<{ file: string; text: string | null }[]> {
+  const found = await graphql(app, TEXTS, {}, 'The content files', fetcher, now);
+  const flat = (list: Entry[]): { file: string; text: string | null }[] => list.flatMap(({ path, object: o }) => o?.entries ? flat(o.entries) : { file: path, text: o?.isTruncated ? null : o?.text ?? null });
+  return flat(found.entries);
 }
 
 // What has become of a save (the job "sjekk" in sjekk.yml checks it, and puts it live on main):

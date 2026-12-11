@@ -2,17 +2,19 @@
 // opens the list of the site's photos in a dialog (index.astro), as small copies made when the site is built (src/pages/klipperommet/
 // bilder.json.ts); a new photo can be chosen from there. Where a photo has a focus point ("Hvor i bildet er menneskene?"), the photo
 // is there to tap where the people are, with how a phone and a PC may cut it around that point.
-// A new photo is shown from the copy here until the site has it, and goes to GitHub with the save that uses it (local.ts).
+// A new photo is shown from the copy here until the site has it, and goes to GitHub with the save that uses it (local.ts). One that no
+// page uses can be deleted from the list.
 import type { Field, Path } from '../../lib/regler';
 import { crop, faceFrom, frames, placed, MIDDLE, type Face } from '../../lib/filmstripe';
 import { esc, at, place, get } from './panel';
 import { photosIn } from '../../lib/bildenavn';
-import { here, letGo, take, url } from './local';
+import { forget, here, letGo, take, url } from './local';
 
-interface Photo { image: string; src: string; srcset: string }
+interface Photo { image: string; src: string; srcset: string; ledig?: boolean }   // ledig: in no content file as the site was built
 const LIST = '/klipperommet/bilder.json';
 let listed: Photo[] = [];
-const fetchList = () => fetch(LIST, { cache: 'no-store' }).then(r => r.ok ? r.json() as Promise<Photo[]> : null).catch(() => null);
+const deleted = new Set<string>();   // from here: the site's list has them until its next update is through
+const fetchList = () => fetch(LIST, { cache: 'no-store' }).then(r => r.ok ? r.json() as Promise<Photo[]> : null).then(l => l && l.filter(p => !deleted.has(p.image))).catch(() => null);
 // The list, once it is in: the room makes the panel again then, so its photos show
 export const loaded = fetchList().then(list => { listed = list ?? []; });
 
@@ -106,10 +108,11 @@ export function tapped(e: MouseEvent, flate: HTMLElement) {
 interface Ask { to: string; folder: string; current: string; chosen(image: string): void; opener: HTMLElement }
 const dialog = document.getElementById('bilder') as HTMLDialogElement, list = document.getElementById('bilder-liste')!;
 const file = document.getElementById('opp-fil') as HTMLInputElement, status = document.getElementById('opp-status')!;
-let asked: Ask | null = null;
+let asked: Ask | null = null, used: (image: string) => boolean = () => true;
 
 export function pick(a: Ask) {
   asked = a;
+  say('');
   document.getElementById('bilder-til')!.textContent = a.to;
   show();
   dialog.showModal();
@@ -120,7 +123,8 @@ function show() {
   const { folder, current } = asked, inFolder = (image: string) => image.slice(0, image.lastIndexOf('/')) === `/${folder}`;
   const button = (image: string, isNew = false) => { const pic = img(image); return `<li><button type="button" class="bilde" data-bilde="${esc(image)}"${
     image === current ? ' aria-current="true"' : ''}>${pic ? `<img ${pic} loading="lazy" alt="">` : '<span class="tomt"></span>'}<span class="navn">${esc(name(image))}</span>${
-    isNew ? '<span class="off">Ikke på nettsiden ennå</span>' : ''}${image === current ? '<span class="valgt">Valgt</span>' : ''}</button></li>`; };
+    isNew ? '<span class="off">Ikke på nettsiden ennå</span>' : ''}${image === current ? '<span class="valgt">Valgt</span>' : ''}</button>${
+    (isNew || listed.find(p => p.image === image)!.ledig) && !used(image) ? `<button type="button" class="slett" data-slett="${esc(image)}" aria-label="Slett bildet ${esc(name(image))}">Slett bildet</button>` : ''}</li>`; };
   const inSite = listed.map(p => p.image), own = [...here().filter(i => inFolder(i) && !inSite.includes(i)).map(i => button(i, true)), ...inSite.filter(inFolder).map(i => button(i))];
   list.innerHTML = `<h3>${folder.endsWith('/kursside') ? 'Til kurssiden' : folder.endsWith('/team') ? 'Portretter' : 'Til denne siden'}</h3><ul class="bildene">${own.join('') || '<li class="help">Ingen ennå.</li>'}</ul>
     <h3>Fra resten av nettsiden</h3><ul class="bildene">${inSite.filter(i => !inFolder(i)).map(i => button(i)).join('')}</ul>`;
@@ -131,12 +135,47 @@ dialog.addEventListener('click', e => {
   const button = (e.target as Element).closest<HTMLButtonElement>('button');
   if (!button) return;
   if (button.dataset.lukk !== undefined) return dialog.close();
+  if (button.dataset.slett) return sure(button);
+  if (button.dataset.slettet) return remove(button.dataset.slettet);
+  if (button.dataset.behold !== undefined) {
+    const image = button.dataset.behold;
+    show();
+    return list.querySelector<HTMLElement>(`[data-slett="${image}"]`)?.focus();
+  }
   if (!button.dataset.bilde || !asked) return;
   const { chosen } = asked;
   asked = null;   // the room puts the keyboard where it belongs next
   dialog.close();
   chosen(button.dataset.bilde);
 });
+
+// "Slett bildet", on a photo nothing uses: asked once more in its place, then taken off the site (src/pages/klipperommet/slett-bilde.ts,
+// which looks again at what is saved now). One only this browser has is just let go of.
+function sure(button: HTMLElement) {
+  const image = esc(button.dataset.slett!);
+  button.outerHTML = `<div class="sikker"><p>Slette bildet? Det kan ikke angres.</p><button type="button" class="tbtn" data-slettet="${image}">Ja, slett</button><button type="button" class="tbtn" data-behold="${image}">Behold</button></div>`;
+  list.querySelector<HTMLElement>(`[data-behold="${image}"]`)!.focus();
+}
+async function remove(image: string) {
+  const inSite = listed.some(p => p.image === image), done = (words: string, how?: 'bad') => {
+    say(words, how);
+    show();
+    document.getElementById('bilder-tittel')!.focus();   // at the top, where the words are
+  };
+  if (inSite) {
+    say('Sletter …');
+    const answer = await fetch('/klipperommet/slett-bilde', { method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
+      body: JSON.stringify({ image }) }).catch(() => null);
+    if (!answer?.ok) {
+      const { melding } = await answer?.json().catch(() => null) ?? {};
+      return done(melding ?? 'Ikke slettet: fikk ikke kontakt. Er du logget ut? Last inn siden på nytt; utkastet ditt er husket i denne nettleseren.', 'bad');
+    }
+    deleted.add(image);
+    listed = listed.filter(p => p.image !== image);
+  }
+  forget(image);
+  done(`${name(image)} er slettet.${inSite ? ' Det er borte fra nettsiden om et par minutter.' : ''}`);
+}
 
 // A new photo: made anew here (local.ts), and on the page at once. The list closed meanwhile: it is there to pick, at the top.
 const say = (words: string, how: '' | 'bad' = '') => { status.textContent = words; status.className = `lagring ${how}`; };
@@ -158,7 +197,8 @@ file.addEventListener('change', async () => {
 
 // The copies here that the site has now are let go of; once a save is through (again), its list is fetched anew first. used: whether a
 // draft uses the photo (room.ts)
-export async function renew(used: (image: string) => boolean, again = false) {
+export async function renew(inUse: (image: string) => boolean, again = false) {
+  used = inUse;
   if (again) listed = await fetchList() ?? listed;
   await letGo(image => listed.some(p => p.image === image), used);
 }

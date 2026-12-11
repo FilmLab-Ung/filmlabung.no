@@ -20,7 +20,7 @@
 //   without a warning, whether GitHub has set the stopped one aside yet or not.
 // - photos (module E6): picked from the site's own, in small copies, and drawn; the focus point tapped on the photo, the numbers, the
 //   crops and the page following; a new photo made anew here (a JPG, at most 2400 pixels, upright, nothing else from the phone), on the
-//   page at once, kept in this browser, and sent only with a save that uses it. GitHub's side is played here too; the server's is in
+//   page at once, kept in this browser, and sent only with a save that uses it; one nothing uses deleted. GitHub's side is played here too; the server's is in
 //   src/lib/opplasting.test.ts, bildenavn.test.ts and github.test.ts.
 import { test, expect, type Page, type Request } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -1443,6 +1443,12 @@ test("a photo is picked from the site's own, in small copies, and drawn; Angre p
   expect(await dialog(page).locator('[data-bilde] img').evaluateAll(imgs => imgs.map(i => [i.getAttribute('src'), i.getAttribute('srcset')])),
     'the small copies only, 240 pixels wide').toEqual([...PHOTOS.filter(p => own(p.image)), ...PHOTOS.filter(p => !own(p.image))].map(p => [p.src, null]));
   expect(PHOTOS.every(p => /^\/_astro\/\S+\.webp 240w, \/_astro\/\S+\.webp \d+w$/.test(p.srcset)), 'each with a bigger copy for the focus point').toBe(true);
+  // On a phone as well each photo fills its place in the list, its name under it
+  await page.setViewportSize({ width: 375, height: 740 });
+  const boxes = await current.evaluate(b => ['img', '.navn'].map(q => b.querySelector(q)!.getBoundingClientRect()).concat(b.getBoundingClientRect()).map(r => [Math.round(r.left), Math.round(r.width), Math.round(r.top)]));
+  expect(boxes[0][1], 'the photo').toBeGreaterThan(boxes[2][1] - 16);
+  expect([boxes[1][0], boxes[1][2] > boxes[0][2] + 40], 'its name').toEqual([boxes[0][0], true]);
+  await page.setViewportSize({ width: 1280, height: 800 });
   // Closed without a pick: nothing changes, and the keyboard is back on the button
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
@@ -1543,10 +1549,10 @@ const choosePhoto = async (page: Page, buffer: Buffer, name = 'Premiere på Kult
   await expect(dialog(page), 'chosen: back on the page').toBeHidden({ timeout: 15_000 });
   await settled(page);
 };
-// Her own copies on the page in the frame, loaded: the shape of each (width by height; an <img> with a srcset gives its size as shown)
+// Her own copies on the page in the frame, loaded: the shape of each (width by height, to two decimals; an <img> with a srcset gives its size as shown)
 const ownCopies = (page: Page) => page.frameLocator('#siden').locator('body').evaluate(async body => {
   const own = [...body.querySelectorAll('img')].filter(i => i.srcset.includes('blob:') || i.src.startsWith('blob:'));
-  return Promise.all(own.map(i => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth / i.naturalHeight); }));
+  return Promise.all(own.map(i => { i.loading = 'eager'; return i.decode().then(() => Math.round(i.naturalWidth / i.naturalHeight * 100) / 100); }));
 });
 
 test('a new photo is on the page at once, made anew (a JPG, at most 2400 pixels, upright, nothing else from the phone), and goes to GitHub with the save, not before', async ({ page }) => {
@@ -1676,6 +1682,57 @@ test('a file that is no photo, and a photo neither the site nor this browser has
   await mac.locator('#lagre').click();
   await expect(status(mac)).toHaveText('Dette er en prøve på denne maskinen: herfra lagres ingenting.');
   expect(asked).not.toContain('/klipperommet/last-opp');
+});
+
+test('"Slett bildet": only on a photo nothing uses, asked once more, and refused if it is in use after all; one only here is let go of', async ({ page }) => {
+  const OLD = '/src/assets/team/sluttet-0a1b2c.jpg', USED = '/src/assets/kursside/brukt-0a1b2c.jpg';
+  await given(page, d => { d.saving = true; });
+  await site(page);
+  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: [...PHOTOS, ...[OLD, USED].map(image => ({ ...PHOTOS[0], image, ledig: true }))] }));
+  const asked: string[] = [], answers = [{ status: 409, json: { melding: 'Ikke slettet: sluttet-0a1b2c.jpg er i bruk: Om oss.' } }, { json: {} }];
+  await page.route(`${ROOM}slett-bilde`, route => { asked.push(route.request().postDataJSON().image); return route.fulfill(answers.shift()!); });
+  await open(page);
+  await page.locator('#hele').click();
+  // In her draft: not to be deleted, though nothing saved uses it
+  await pickFor(page, 'top.image');
+  await dialog(page).locator(`[data-bilde="${USED}"]`).click();
+  await settled(page);
+  await pickFor(page, 'top.image');
+  const buttons = dialog(page).locator('[data-slett]');
+  expect(await buttons.evaluateAll(bs => bs.map(b => (b as HTMLElement).dataset.slett)), 'the photos in use have no button').toEqual([OLD]);
+  await expect(buttons).toHaveAccessibleName('Slett bildet sluttet-0a1b2c.jpg');
+  await buttons.click();
+  await expect(dialog(page).getByRole('button', { name: 'Behold' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(buttons, 'kept: back on its button').toBeFocused();
+  expect(asked).toEqual([]);
+  const sure = async () => { await buttons.click(); await dialog(page).getByRole('button', { name: 'Ja, slett' }).click(); };
+  await sure();
+  await expect(page.locator('#opp-status')).toHaveText('Ikke slettet: sluttet-0a1b2c.jpg er i bruk: Om oss.');
+  await expect(dialog(page).locator(`[data-bilde="${OLD}"]`)).toBeVisible();
+  await sure();
+  await expect(page.locator('#opp-status')).toHaveText('sluttet-0a1b2c.jpg er slettet. Det er borte fra nettsiden om et par minutter.');
+  await expect(dialog(page).locator(`[data-bilde="${OLD}"]`)).toHaveCount(0);
+  await expect(page.locator('#bilder-tittel')).toBeFocused();
+  expect(asked).toEqual([OLD, OLD]);
+  await page.keyboard.press('Escape');
+
+  // A new photo tried and left again: let go of here, GitHub not asked
+  await choosePhoto(page, await fromPhone());
+  await pickFor(page, 'top.image');
+  await dialog(page).locator('[data-bilde="/src/assets/kurs/3_opptak_0432.jpg"]').click();
+  await settled(page);
+  await pickFor(page, 'top.image');
+  const mine = dialog(page).locator('[data-slett*="premiere-pa-kulturkammeret"]');
+  await mine.click();
+  await dialog(page).getByRole('button', { name: 'Ja, slett' }).click();
+  await expect(page.locator('#opp-status')).toHaveText(/^premiere-pa-kulturkammeret-[0-9a-f]{6}\.jpg er slettet\.$/);
+  expect(asked).toHaveLength(2);
+  await page.reload();
+  await settled(page);
+  await page.locator('#hele').click();
+  await pickFor(page, 'top.image');
+  await expect(dialog(page).locator('[data-bilde*="premiere-pa-kulturkammeret"]')).toHaveCount(0);
 });
 
 // Module E7a: the overview (also the last look before Publiser, above), the marks hidden, Angre and Gjør om showing where they changed
