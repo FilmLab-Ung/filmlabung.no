@@ -33,7 +33,8 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
 const saving = env.KLIPPEROMMET === 'on', app = { id: env.GITHUB_APP, key: env.GITHUB_NOKKEL };
 // The pages, by the room's name for each: the name in the bar, the file the site was built from, and its addresses: where visitors see
-// it, and its hidden pages, of the page as saved (a page not shown) and of its draft. In the order of the bar's list.
+// it, and its hidden pages, of the page as saved (a page not shown) and of its draft. In the order of the bar's list. Where it is seen,
+// in her words; the contact details have no page of their own (Christopher found "Kontakt" taken for one, 2026-12-15).
 const COURSE = (side: string) => ({ address: '/kurs/', hidden: `/kurs/forhandsvisning/${side}/`, preview: `/kurs/forhandsvisning/utkast-${side}/` });
 const PAGES = [
   { side: 'kurset', name: 'Kurset', built: course, ...COURSE('kurset') },
@@ -42,7 +43,7 @@ const PAGES = [
   { side: 'om-oss', name: 'Om oss', built: about, address: '/om-oss/', hidden: '/om-oss/', preview: '/om-oss/forhandsvisning/' },
   { side: 'kalender', name: 'Kalender', built: calendar, address: '/kalender/', hidden: '/kalender/', preview: '/kalender/forhandsvisning/' },
   { side: 'stotte', name: 'Støttespillere', built: supporters, address: '/', hidden: '/', preview: '/stottespillere/forhandsvisning/' },
-  { side: 'kontakt', name: 'Kontakt', built: contact, address: '/', hidden: '/', preview: '/kontakt/forhandsvisning/' },
+  { side: 'kontakt', name: 'Kontaktinfo', built: contact, address: '/', hidden: '/', preview: '/kontakt/forhandsvisning/', where: 'på filmlabung.no, nederst på alle sider' },
 ] satisfies { side: SideName; [k: string]: string }[];
 // Each with its draft, if any was saved when the site was built
 const drafts = import.meta.glob<string>('../../data/utkast/*.json', { eager: true, query: '?raw', import: 'default' });
@@ -58,9 +59,9 @@ if (!files?.every(([file]) => file)) return new Response('Klipperommet fikk ikke
 // Handed to the room: each page with its file, its draft and its form (the forms' names in .pages.yml, as in maler.ts), the templates for
 // the form, by the names the form's button uses, and whether visitors see it now (a course page: "Kurssiden: hva vises"): then Lagre
 // keeps her work in the page's draft and Publiser puts it live; otherwise Lagre saves the page, seen on its hidden page
-const sides = PAGES.map(({ side, name, address, hidden, preview }, i) => {
+const sides = PAGES.map(({ side, name, address, hidden, preview, ...p }, i) => {
   const [file, draft] = files[i], id = SIDES[side].form;
-  return { side, name, address, hidden, preview, ...file!, utkast: draft && opened(draft), form: form(config, id), shown: isShown(side, kurssiden.show),
+  return { side, name, address, hidden, preview, where: 'where' in p ? p.where : `på filmlabung.no${address}`, ...file!, utkast: draft && opened(draft), form: form(config, id), shown: isShown(side, kurssiden.show),
     templates: Object.entries(TEMPLATES).filter(([, t]) => t.for === id).map(([key, t]) => ({ id: key, name: t.name, about: t.about, sections: t.sections })) };
 });
 const start = kurssiden.show === 'course' ? 'kurset' : 'mellom-kursene';   // the page /kurs/ shows, otherwise the page between
@@ -104,8 +105,8 @@ const icons = {
       </label>
       <fieldset class="seg wide" id="bredde">
         <legend class="sr">Vis siden som</legend>
-        <label><input type="radio" name="bredde" value="mobil" checked>Mobil</label>
-        <label><input type="radio" name="bredde" value="pc">PC</label>
+        <label><input type="radio" name="bredde" value="mobil">Mobil</label>
+        <label><input type="radio" name="bredde" value="pc" checked>PC</label>
       </fieldset>
       <button class="tbtn" type="button" id="hele" aria-expanded="false" aria-controls="panel">Hele siden</button>
     </div>
@@ -133,7 +134,7 @@ const icons = {
     <p class="status" id="status" role="status"></p>
     <p class="lagring" id="lagring" role="status"></p>
   </header>
-  <main class="stage" data-bredde="mobil" aria-label="Siden">
+  <main class="stage" data-bredde="pc" aria-label="Siden">
     <iframe id="siden" title="Siden" aria-busy="true"></iframe>
     <p class="melding" id="melding" role="status"></p>
   </main>
@@ -290,7 +291,7 @@ const icons = {
     border-radius: 2px; background: #241D08; }
   .varsel p { flex: 1 1 20rem; margin: 0; }
 
-  /* The page: at a phone's width in a phone's frame, or as wide as there is room for */
+  /* The page: as wide as there is room for (PC, which the room opens on: Christopher, 2026-12-15), or at a phone's width in a phone's frame */
   .stage { grid-area: stage; position: relative; display: grid; overflow: clip; background: #1A1A18; }
   /* What was just done, for a few seconds, over the top of the page (K1's note) */
   .melding { position: absolute; z-index: 1; top: 12px; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% - 32px); margin: 0;
@@ -313,6 +314,13 @@ const icons = {
     }
   }
   @media (min-width: 900px) { .panel { width: 380px; border-left: 1px solid var(--t-line); } }
+  /* On PC, which the room opens on, the panel's column is kept, open or not: the page keeps its width, so nothing on it moves when a
+     panel opens or closes (as at Mobil, whose frame is narrower than what is left). Closed, it says what opens it */
+  @media (min-width: 900px) {
+    body:has(> .stage[data-bredde="pc"]) { grid-template-columns: minmax(0, 1fr) 380px; }
+    body:has(> .stage[data-bredde="pc"]):has(> .panel[hidden])::after { content: "Trykk på noe på siden for å endre det."; grid-area: panel;
+      padding: 24px 16px; background: var(--t-panel); border-left: 1px solid var(--t-line); color: var(--t-mute); font-size: .9375rem; }
+  }
   /* Its top, kept in view: the page's name spaced out over the heading, as the site's small labels ("FILMLAB UNG PRESENTERER"); the
      heading in the site's tall letters; what the panel is for under it */
   .panel-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -4px; padding: 16px 4px 14px;

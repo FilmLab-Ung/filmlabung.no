@@ -1969,6 +1969,7 @@ test('a Spraytekst\'s words take a click in the room, and are typed on the page,
 test('words typed in a field are typed straight on the page: the cursor where she clicked, the panel following; nothing drawn until she leaves them, then the page as the site shows it; Angre takes it back in one step', async ({ page }) => {
   const sent = posted(page);
   await open(page);
+  await page.locator('#bredde').getByText('Mobil').click();   // where it was written: the mouse's place, after, is the phone's layout's
   const inFrame = page.frameLocator('#siden'), faq = parts(KURS).findIndex(p => p._block === 'faq') + 1;
   const part = inFrame.locator(`.course > .s:has(> .km-merke[data-n="${faq}"])`), title = part.locator('[data-felt="title"]');
   const path = ['sections', faq - 1, 'title'], was = parts(KURS)[faq - 1].title!;   // "Lurer du\npå noe?"
@@ -2168,6 +2169,8 @@ test('on every kind of part, in every look, words typed in a field are typed on 
     sessionStorage.setItem('sjekk', '1');
   }, ['klipperommet:kurset', JSON.stringify({ base: blob(KURS), text: `${JSON.stringify(draft, null, 2)}\n` })]);
   await open(page);
+  // At Mobil, where TO_THE_PANEL was drawn up: at PC a timeline's ruler also shows a day's highlight, in capitals, so it goes to the panel
+  await page.locator('#bredde').getByText('Mobil').click();
   const inFrame = page.frameLocator('#siden'), f = await frame(page), kinds = draft.sections.map(p => p.look ? `${p._block}/${p.look}` : p._block);
   // A word of each field in each part, the first item of a list standing for the rest: one on the screen at this width, and her words
   // themselves, not the line round them that holds the page's own too («», "01", "Dag 1 av 5 · mandag:"), whose click opens the panel
@@ -2605,7 +2608,7 @@ test('Kontakt: opened by a click on the phone number in a footer; changed, the f
   await phone.click();
   await settled(page);
   await expect(page.locator('#side')).toHaveValue('kontakt');
-  await expect(page.locator('#melding')).toHaveText('Dette endres i «Kontakt». Velg «Om oss» i listen øverst for å gå tilbake.');
+  await expect(page.locator('#melding')).toHaveText('Dette endres i «Kontaktinfo». Velg «Om oss» i listen øverst for å gå tilbake.');
   expect(sent.at(-1), 'loaded as its file').toBe(readFileSync(FILES.kontakt, 'utf8'));
   await expect(phone).toHaveText('40 00 00 00');
 
@@ -2675,6 +2678,60 @@ test("Forsiden: a film's text typed on the page, its film still played; photos o
   expect(errors).toEqual([]);
 });
 
+test('Kontaktinfo: says it is no page of its own and where it is seen, and leads down to the footer it fills', async ({ page }) => {
+  await given(page, d => { d.saving = true; });
+  await open(page, 'kontakt');
+  await expect(page.locator('#hvor')).toHaveText('Kontaktinfo vises for alle på filmlabung.no, nederst på alle sider');
+  const inFrame = page.frameLocator('#siden');
+  await expect(inFrame.locator('h1')).toHaveText('Kontaktinfo');
+  // At Mobil, where the footer is a scroll away
+  await page.locator('#bredde').getByText('Mobil').click();
+  await expect(inFrame.locator('body > footer')).not.toBeInViewport();
+  await inFrame.getByRole('link', { name: 'Se dem nederst her' }).click();
+  await expect(inFrame.locator('body > footer')).toBeInViewport();
+  await expect(page.locator('#side')).toHaveValue('kontakt');
+});
+
+// The site's own menu, in the frame (Christopher, 2026-12-15): a link opens its page in the room, as the list in the bar does
+test('the menu on the page opens its pages in the room, which opens on PC; a link it can\'t follow only says so', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await open(page, 'om-oss');
+  await expect(page.locator('.stage')).toHaveAttribute('data-bredde', 'pc');
+  await expect(page.locator('#bredde input[value="pc"]')).toBeChecked();
+  const inFrame = page.frameLocator('#siden'), menu = inFrame.locator('body > header');
+  for (const [name, side] of [['Kalender', 'kalender'], ['Om oss', 'om-oss'], ['Hjem', 'forsiden']]) {
+    await menu.getByRole('link', { name, exact: true }).click();
+    await expect(page.locator('#side'), name).toHaveValue(side);
+    await settled(page);
+  }
+  // Kurs: the course page /kurs/ shows, or, while it shows none, Hjem's Kurs section
+  await page.locator('#side').selectOption('om-oss');
+  await settled(page);
+  const kurs = menu.getByRole('link', { name: 'Kurs', exact: true });
+  if (await kurs.getAttribute('href') === '/#kurs') {
+    await kurs.click();
+    await expect(page.locator('#side')).toHaveValue('forsiden');
+    await settled(page);
+    await expect(inFrame.locator('#kurs')).toBeInViewport();
+    // The logo, on the page it leads to: back to its top
+    await menu.getByRole('link', { name: 'FilmLab Ung, til forsiden' }).click();
+    await expect.poll(async () => (await frame(page)).evaluate(() => scrollY)).toBe(0);
+  } else {
+    await kurs.click();
+    await expect(page.locator('#side')).toHaveValue(await page.evaluate(() => JSON.parse(document.getElementById('sidene')!.textContent!).start));
+    await settled(page);
+  }
+  const side = await page.locator('#side').inputValue();
+  await menu.locator('a.btn').evaluate(a => a.setAttribute('href', '/personvern/'));
+  await menu.locator('a.btn').click();
+  await expect(page.locator('#melding')).toHaveText('Denne siden endres ikke i Klipperommet.');
+  await menu.locator('.social a').first().dispatchEvent('click');
+  await expect(page.locator('#melding')).toHaveText('Lenker ut av nettsiden åpnes ikke i Klipperommet.');
+  await expect(page.locator('#side')).toHaveValue(side);
+  expect(errors).toEqual([]);
+});
+
 test('Forsiden: what it shows from the other pages leads to them', async ({ page }) => {
   await open(page, 'forsiden');
   const inFrame = page.frameLocator('#siden');
@@ -2693,7 +2750,7 @@ test('Om oss: picked in the list of pages, loaded as its file, drawn as it is wr
   page.on('request', r => { if (drawing(r)) sent.push(r.postDataBuffer()!); });
   await given(page, d => { d.saving = true; });
   await open(page);
-  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Forsiden', 'Om oss', 'Kalender', 'Støttespillere', 'Kontakt']);
+  expect(await page.locator('#side option').allTextContents()).toEqual(['Kurset', 'Mellom kursene', 'Forsiden', 'Om oss', 'Kalender', 'Støttespillere', 'Kontaktinfo']);
   await page.locator('#side').selectOption('om-oss');
   await settled(page);
   expect(sent.at(-1)!.equals(readFileSync(FILES['om-oss'])), 'as loaded').toBe(true);

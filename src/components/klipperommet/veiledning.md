@@ -4,8 +4,8 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Siden
 
-- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Forsiden**, **Om oss**, **Kalender**, **Støttespillere** eller **Kontakt**.
-- På en datamaskin viser **Mobil** og **PC** siden så smal eller bred som den blir der. Mobil er viktigst: de fleste ser siden på telefonen.
+- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Forsiden**, **Om oss**, **Kalender**, **Støttespillere** eller **Kontaktinfo**. Menyen øverst på siden tar deg også dit: Hjem, Kurs, Kalender og Om oss.
+- På en datamaskin åpner siden som på en **PC**. **Mobil** viser den så smal som på en telefon. Se den der også: de fleste ser siden på telefonen.
 
 ## Endre
 
@@ -49,7 +49,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - Rekkefølgen endrer du i **Hele siden**: dra i ⋮⋮, eller trykk **Flytt opp** og **Flytt ned**.
 - Be støttespilleren om en logo laget for mørk bakgrunn.
 
-## Kontakt
+## Kontaktinfo
 
 - Adresse, telefon, e-post og sosiale medier står nederst på alle sider. Trykk på dem der, på hvilken som helst side, så kommer du hit.
 - Kartet følger adressen.

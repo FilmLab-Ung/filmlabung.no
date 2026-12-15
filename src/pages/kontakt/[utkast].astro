@@ -15,11 +15,16 @@ interface Props { contact: Contact; strip?: boolean }
 const { contact, strip = true } = Astro.props, f = feltet(Astro.locals);
 const site = Astro.locals.site = drafted(contact);
 ---
-<Base title="Kontakt" noindex>
-  {strip && <Strip name="Kontakt" />}
+<Base title="Kontaktinfo" noindex>
+  {strip && <Strip name="Kontaktinfo" />}
   <section class="wrap om">
-    <h1 class="hl">Kontakt</h1>
-    <p>Adresse, telefon, e-post og sosiale medier står nederst på alle sider, som her.</p>
+    <h1 class="hl">Kontaktinfo</h1>
+    <p>Dette er ikke en egen side på nettsiden. Det du endrer her, vises andre steder:</p>
+    <ul class="steder">
+      <li><strong>Adresse, telefon, e-post og sosiale medier:</strong> nederst på alle sider. <a class="lk" href="#nederst">Se dem nederst her<span aria-hidden="true"> ↓</span></a></li>
+      <li><strong>Kortet når noen deler en lenke:</strong> under.</li>
+      <li><strong>Alderen:</strong> på forsiden og kurssidene.</li>
+    </ul>
     <h2 class="lbl">Når noen deler en lenke til nettsiden</h2>
     <div class="card">
       <img src="/delebilde.jpg" width="1200" height="630" alt="">
@@ -28,6 +33,7 @@ const site = Astro.locals.site = drafted(contact);
     <h2 class="lbl">Hvem FilmLab Ung er for</h2>
     <p class="age" {...f('age', 'from')}>{site.ages}</p>
     <p>Vises på forsiden, på kurssidene og i de to tekstene på denne siden. Alderen på bildet over er en del av bildet, og må endres der.</p>
+    <p class="lbl nederst" id="nederst">Nederst på alle sider<span aria-hidden="true"> ↓</span></p>
   </section>
 </Base>
 
@@ -41,4 +47,8 @@ const site = Astro.locals.site = drafted(contact);
   .card div { display: grid; gap: 6px; padding: 14px 16px 16px; }
   .card .t { font-weight: 700; color: var(--white); }
   .age { font: 800 2rem/1 var(--display); text-transform: uppercase; color: var(--orange); }
+  /* What this is, at the top (Christopher, 2026-12-15: taken for a page of its own), and the footer it fills, named over it */
+  .steder { display: grid; gap: 8px; max-width: 42rem; padding-left: 1.2em; }
+  .steder a { white-space: nowrap; }
+  .om .nederst { margin-top: 48px; color: var(--orange); scroll-margin-top: calc(var(--bar) + 16px); }
 </style>

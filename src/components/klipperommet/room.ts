@@ -39,9 +39,9 @@ import marks from './marks.css?inline';
 // From the page (index.astro): each page the room edits, its content file's text and version, its draft of its own on GitHub if it has
 // one (src/lib/lagring.ts: the page laid out as a content file, the draft file's version, the page's version it began from, who saved it
 // and when), its form, its templates, whether visitors see it (Publiser then puts it live), and its addresses: where they do, and its
-// hidden pages, as saved and of its draft; and whether this copy saves (the one on the Mac doesn't)
+// hidden pages, as saved and of its draft, and where visitors see it, in her words; and whether this copy saves (the one on the Mac doesn't)
 interface Draft { text: string; version: string; base: string; by: string; saved: string }
-interface Side { side: string; name: string; text: string; version: string; utkast: Draft | null; form: Field; templates: Template[]; shown: boolean; address: string; hidden: string; preview: string }
+interface Side { side: string; name: string; text: string; version: string; utkast: Draft | null; form: Field; templates: Template[]; shown: boolean; address: string; hidden: string; preview: string; where: string }
 const data: { start: string; saving: boolean; sides: Side[] } = JSON.parse(document.getElementById('sidene')!.textContent!);
 
 // What is open in the panel: a part (its number in the form's list), the whole page, the parts' list, gallery or templates, the
@@ -108,6 +108,7 @@ const remember = (p = page) => keep(p.side, JSON.stringify(p.draft) === p.saved 
 // newest drawing is in
 let live: ReturnType<typeof framed> | null = null, shown: number[] = [];
 let tried: Template | null = null, looking: Listed['list'][number] | null = null, showsTried = false, goTo = 0;
+let goToId = '';   // the place on the page a menu link led to (byMenu), scrolled to once the page is drawn
 // The same on a page without parts: the list item just added or moved, by its place ("team.2")
 let goToItem = '';
 // inFrame: the drawing the frame shows, for the overview; bare: the marks hidden ("Skjul merkene")
@@ -194,8 +195,12 @@ function load(next: Document, parts: number[]) {
 // closed days she is working on
 const started = () => frameDoc().dispatchEvent(new (frameDoc().defaultView as typeof window).CustomEvent('klipperommet', { detail: get(page.draft, [...place(touched).slice(0, 2), 'start']) }));
 
-// Once the newest drawing is in: the part just added, moved or brought back by Angre is scrolled to
+// Once the newest drawing is in: the part just added, moved or brought back by Angre is scrolled to, or the place a menu link led to
 function settle() {
+  if (goToId && !draw.waiting) {
+    frameDoc().getElementById(goToId)?.scrollIntoView();
+    goToId = '';
+  }
   if (goToItem && !draw.waiting) {
     // Not there yet: an event with no date, shown once it has one, in its month (.days)
     const its = `[data-felt^="/${goToItem}."]`, item = (frameDoc().querySelector(`.days ${its}`) ?? frameDoc().querySelector(its))?.closest('article, li');
@@ -300,6 +305,20 @@ const wordAt = (target: Element) => {
   return el?.dataset.felt ? el : null;
 };
 const OWN = 'button, summary, input, select, textarea, label, video, audio, [role="button"]';
+// A link in the site's own menu at the top (and in the phone's menu panel under it) opens that page in the room, as the list in the
+// bar does (Christopher, 2026-12-15): the logo and Hjem Forsiden, Kurs the course page /kurs/ shows now (or Hjem's Kurs section, when it
+// shows none), Kalender and Om oss their own. A page the room doesn't change, or a link away from the site, only says so.
+const MENU: Record<string, string> = { '/': 'forsiden', '/kurs/': data.start, '/kalender/': 'kalender', '/om-oss/': 'om-oss' };
+function byMenu(href: string) {
+  const url = new URL(href, 'https://filmlabung.no/'), ours = url.origin === 'https://filmlabung.no';
+  const to = pages.find(p => ours && p.side === MENU[url.pathname]);
+  if (!to) return toast(ours ? 'Denne siden endres ikke i Klipperommet.' : 'Lenker ut av nettsiden åpnes ikke i Klipperommet.');
+  goToId = decodeURIComponent(url.hash.slice(1));
+  if (to !== page) return turnTo(to);
+  if (goToId) frameDoc().getElementById(goToId)?.scrollIntoView();
+  else frameDoc().defaultView!.scrollTo(0, 0);
+  goToId = '';
+}
 function clicked(e: MouseEvent) {
   const target = e.target as Element, tab = target.closest<HTMLElement>('.km-merke');
   if (tab) return open === Number(tab.dataset.n) ? close() : show(Number(tab.dataset.n));
@@ -316,6 +335,7 @@ function clicked(e: MouseEvent) {
     e.preventDefault();
     const href = link.getAttribute('href')!;
     if (href.startsWith('#')) return frameDoc().getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
+    if (!showsTried && link.closest('header')) return byMenu(href);
   }
   if (word || showsTried || target.closest(OWN) || selected) return;
   const back = page.name, other = pages.find(p => p.side === target.closest<HTMLElement>(OTHERS)?.dataset.side);
@@ -1171,7 +1191,7 @@ async function follow(p: typeof page, opening = false) {
     remember(p);
     renew(inUse, !opening);
     if (!opening) report(s.to === 'utkast' ? `Lagret ✓ Utkastet er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.preview}`
-      : p.shown ? `Publisert ✓ ${p.name} er ute på filmlabung.no${p.address}.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok');
+      : p.shown ? `Publisert ✓ ${p.name} er ute ${p.where}.` : `Lagret ✓ ${p.name} er sjekket, og ligger på forhåndsvisningen: filmlabung.no${p.hidden}`, 'ok');
     return;
   }
   if (state?.sjekk === 'stoppet') return stopped(p);
@@ -1226,7 +1246,7 @@ const PHONE = { width: 390, height: 700 };   // a phone's screen with the browse
 async function overview(publish: boolean) {
   $('#ov-tittel').textContent = publish ? 'Se over siden før den publiseres' : 'Oversikt';
   const about = $('#ov-om');
-  about.textContent = publish ? `Slik blir ${page.name} på filmlabung.no${page.address}, på en telefon. Er alt riktig?` : 'Hele siden slik en telefon viser den.';
+  about.textContent = publish ? `Slik blir ${page.name} ${page.where}, på en telefon. Er alt riktig?` : 'Hele siden slik en telefon viser den.';
   $('#ov-valg').hidden = !publish;
   calendarCard();
   ov.querySelector<HTMLElement>('.panel-h [data-lukk]')!.hidden = publish;
@@ -1348,7 +1368,7 @@ function opened() {
   publishButton.hidden = !page.shown;
   all.hidden = !kinds();
   goesTo.textContent = !data.saving ? 'En prøve på denne maskinen: herfra lagres ingenting'
-    : page.shown ? `${page.name} vises for alle på filmlabung.no${page.address}` : `${page.name} vises ikke for alle ennå`;
+    : page.shown ? `${page.name} vises for alle ${page.where}` : `${page.name} vises ikke for alle ennå`;
   if (page.restored && !page.warn) toast('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
   else if (page.fetched && !page.warn) toast(`Utkastet som ${page.utkast!.by || 'ble'} lagret ${when(page.utkast!.saved)}, er hentet fram.${page.shown ? ' Det er ikke publisert ennå.' : ''}`);
   page.restored = page.fetched = false;

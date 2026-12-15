@@ -2,6 +2,19 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-15: Klipperommet opens on PC, follows the site's menu, and Kontakt says what it is
+
+Christopher's asks, after looking at the room for the whole site (2026-12-15). The words are Claude's.
+
+| Decided | Why |
+|---|---|
+| The room opens on PC on a computer; Mobil is one click away, and the guide still says to look there | Christopher's wish. On a phone nothing changes: the page is the phone's own width |
+| On PC the panel's column is kept when no panel is open, saying "Trykk på noe på siden for å endre det." (Claude) | Opened, the panel took its width from the page, which then reflowed: what she had just clicked moved away (found by the checks once PC was the start). The page is as wide as while she edits anyway |
+| A link in the site's menu at the top, in the frame, opens that page in the room, as the list in the bar does: Hjem and the logo Forsiden, Kurs the course page `/kurs/` shows (Hjem's Kurs section while it shows none), Kalender, Om oss. Another link says "Denne siden endres ikke i Klipperommet", or, away from the site, "Lenker ut av nettsiden åpnes ikke i Klipperommet" | Christopher's wish: clicking the menu is the natural way round the site. Each page keeps its unsaved work when she turns, as with the list. Only the menu at the top: a link in a part still opens the part's fields |
+| The contact details are "Kontaktinfo" in the room. Their page says at the top that it is no page of its own, and what is seen where, with a link down to the footer, and "Nederst på alle sider" over the footer. The bar says "vises for alle på filmlabung.no, nederst på alle sider" (where it said "filmlabung.no/"), as do Publiser's messages | Christopher found it confusing: it looked like a Kontakt page the site doesn't have |
+| The e-mail about a stopped save says the change is in "Tidligere versjoner" for every page the room saves, not only the course pages and Om oss | Since the room took the rest of the site (2026-12-11), they all have earlier versions. Only "Kurssiden: hva vises" and photos still say whoever looks after the code can fetch it back |
+| The extra pictures on Om oss (session 6 of the plan) are dropped | Christopher's "more pictures" (2026-12-10) meant more people in the team, with portraits: the page's weight as it grows, which session 1 dealt with |
+
 ## 2026-12-11: Hjem in Klipperommet
 
 The second half of session 9 of the plan for Klipperommet on the whole site (approved by Christopher, 2026-12-10). The choices below are Claude's.
