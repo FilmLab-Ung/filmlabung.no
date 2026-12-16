@@ -8,8 +8,9 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setAside, undoMessage } from './angre.ts';
+import { reportFrom } from './varsel.ts';
 
-const SCRIPT = resolve('.github/angre.ts');
+const SCRIPT = resolve('.github/angre.ts'), NOTICE = resolve('.github/varsel.ts');
 // Nobody's own git settings: neither the machine's nor the person's
 const env = { PATH: process.env.PATH, HOME: tmpdir(), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_TERMINAL_PROMPT: '0',
   GIT_AUTHOR_NAME: 'Bilge', GIT_AUTHOR_EMAIL: 'b@example.com', GIT_COMMITTER_NAME: 'Bilge', GIT_COMMITTER_EMAIL: 'b@example.com' };
@@ -48,7 +49,7 @@ function github() {
     const work = join(dir, `job-${++jobs}`), out = join(dir, `out-${jobs}`);
     git(dir, 'clone', '--quiet', '--filter=blob:none', '--no-checkout', `file://${hub}`, work);
     git(work, 'checkout', '--quiet', '--detach', at);
-    return { run: (path = env.PATH) => {
+    return { work, run: (path = env.PATH) => {
       const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT], { cwd: work, encoding: 'utf8', env: { ...env, PATH: path, STOPPET: stopped, PUBLISERT: by ?? '', GITHUB_OUTPUT: out } });
       return { status, said: stdout + stderr, satt: status ? null : readFileSync(out, 'utf8').trim() };
     } };
@@ -63,7 +64,7 @@ const on = (name: string, check: (gh: GitHub) => void) => test(name, () => { con
 on('a stopped save is set aside: main is as the site shows it, the save still in the history, and the next one goes on top', gh => {
   const site = gh.main(), stopped = gh.save(`Update ${KURS} (via Klipperommet)\n\nLagret av Bilge i Klipperommet.`, { [KURS]: 'broken' });
   const { satt, status, said } = gh.undo(stopped, site);
-  assert.deepEqual([status, satt], [0, 'satt=ja'], said);
+  assert.deepEqual([status, satt], [0, `satt=ja\nlagringer=${stopped}`], said);
   const undone = gh.main();
   assert.equal(git(gh.hub, 'rev-parse', `${undone}^`), stopped, 'a commit on top: nothing taken out of the history');
   assert.equal(gh.tree(undone), gh.tree(site));
@@ -74,7 +75,7 @@ on('a stopped save is set aside: main is as the site shows it, the save still in
 
 on('two saves close together, a photo among them, one that does not fit: both set aside, both named', gh => {
   const site = gh.main(), photo = gh.save('Create a photo (via Klipperommet)', { [PHOTO]: 'a photo' }), stopped = gh.save('Update it (via Pages CMS)', { [KURS]: 'broken' });
-  assert.equal(gh.undo(stopped, site).satt, 'satt=ja');
+  assert.equal(gh.undo(stopped, site).satt, `satt=ja\nlagringer=${stopped} ${photo}`);
   assert.deepEqual(setAside(gh.message(gh.main())), [stopped, photo]);
   assert.deepEqual(gh.files(gh.main()), [KURS, CODE], 'the photo gone with them');
 });
@@ -83,7 +84,7 @@ on('a second one stopped after the first was set aside names only itself', gh =>
   const site = gh.main(), first = gh.save('Update 1 (via Klipperommet)', { [KURS]: 'broken 1' });
   gh.undo(first, site);
   const undone = gh.main(), second = gh.save('Update 2 (via Klipperommet)', { [KURS]: 'broken 2' });
-  assert.equal(gh.undo(second, site).satt, 'satt=ja');
+  assert.equal(gh.undo(second, site).satt, `satt=ja\nlagringer=${second}`);
   assert.deepEqual(setAside(gh.message(gh.main())), [second]);
   assert.equal(gh.tree(gh.main()), gh.tree(site));
   assert.equal(git(gh.hub, 'rev-parse', 'main~2'), undone);
@@ -105,6 +106,21 @@ on('left as it is: the checks passed (the upload failed), code has changed too, 
   const other = git(gh.hub, 'commit-tree', `${site}^{tree}`, '-m', 'elsewhere');
   git(gh.hub, 'update-ref', 'refs/heads/annet', other);
   assert.equal(gh.undo(after, other).satt, 'satt=nei');
+});
+
+// The notice then names the save that put in a picture that isn't there (varsel.ts, together()), from what each save added: read in
+// the same copy, whose older files git fetches as they are asked for (Christopher's test, 2026-12-16)
+on('two saves set aside together: the notice reads which one put in the missing picture', gh => {
+  const OM = 'src/data/om-oss.json', site = gh.main();
+  const bad = gh.save(`Update ${OM} (via Pages CMS)`, { [OM]: '{\n  "photo": "/src/assets/team/finnes-ikke.jpg"\n}\n' });
+  const good = gh.save(`Update ${KURS} (via Klipperommet)`, { [KURS]: '{"name":"Sommerkurs"}\n' }), job = gh.job(good, site);
+  assert.equal(job.run().satt, `satt=ja\nlagringer=${good} ${bad}`);
+  const report = reportFrom({ message: `Update ${KURS} (via Klipperommet)`, author: 'Bilge', time: '2026-12-16T10:09:00+01:00', url: 'https://github.com/x',
+    upload: 'skipped', log: 'No picture at "/src/assets/team/finnes-ikke.jpg"', failed: [], heavy: [], forms: {} });
+  const { stdout, stderr } = spawnSync(process.execPath, [NOTICE], { cwd: job.work, encoding: 'utf8',
+    env: { ...env, RAPPORT: JSON.stringify(report), SATT: 'ja', LAGRINGER: `${good} ${bad}` } });
+  assert.match(stdout, /\nEn endring som ble lagret i «Om oss», er ikke publisert/, stdout + stderr);
+  assert.match(stdout, /\nSatt til side sammen med den, fordi de ble sjekket samtidig: «Kurset», lagret .+ av Bilge\./);
 });
 
 on('main has moved on, before or while it works: the newer run decides', gh => {

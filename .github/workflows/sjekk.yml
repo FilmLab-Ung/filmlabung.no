@@ -162,7 +162,8 @@ jobs:
           node .github/angre.ts
         env:
           STOPPET: ${{ needs.sjekk.outputs.kontroll }}
-      # Also when the step above failed, saying the save wasn't set aside. Not when a newer run has taken over: that one decides
+      # Also when the step above failed, saying the save wasn't set aside. Not when a newer run has taken over: that one decides. With the
+      # saves it set aside, when more than one, to name the one that held the fault
       - name: Varsle
         if: always() && steps.angre.outputs.satt != 'overtatt' && env.CAN_NOTIFY == 'true'
         run: node .github/varsel.ts
@@ -170,3 +171,4 @@ jobs:
           VARSEL_NOKKEL: ${{ secrets.VARSEL_NOKKEL }}
           RAPPORT: ${{ needs.sjekk.outputs.rapport }}
           SATT: ${{ steps.angre.outputs.satt }}
+          LAGRINGER: ${{ steps.angre.outputs.lagringer }}

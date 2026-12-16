@@ -1,7 +1,9 @@
 // Run with: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reportFrom, readReport, noticeFor, SITE, type Run } from './varsel.ts';
+import { readFileSync } from 'node:fs';
+import { reportFrom, readReport, noticeFor, together, ROOM, SITE, type Run } from './varsel.ts';
+import { SIDES } from './lagring.ts';
 
 const run = (changes: Partial<Run>): Run => ({
   message: 'Update src/data/om-oss.json (via Pages CMS)', author: 'pages-cms[bot]', time: '2026-11-24T15:52:00+01:00',
@@ -24,13 +26,22 @@ test('a picture that is not there', () => {
 test('a save from Klipperommet gets the notice too, signed with the editor\'s name', () => {
   const report = reportFrom(run({ message: 'Update src/data/kurs.json (via Klipperommet)\n\nLagret av Bilge i Klipperommet.', author: 'Bilge',
     forms: { 'src/data/kurs.json': 'Kurssiden: kurset' }, failed: [{ file: 'vekt.spec.ts', title: '/kurs/ is light on a phone before scrolling' }] }))!;
-  assert.deepEqual([report.kind, report.form, report.who, report.pages], ['vekt', 'Kurssiden: kurset', 'Bilge', ['/kurs/']]);
+  assert.deepEqual([report.kind, report.form, report.who, report.pages], ['vekt', 'Kurset', 'Bilge', ['/kurs/']]);
 });
 
-test("a draft saved in Klipperommet is named by its page's form", () => {
+test("a draft saved in Klipperommet is named by its page", () => {
   const report = reportFrom(run({ message: 'Create src/data/utkast/kurs.json (via Klipperommet)\n\nLagret som utkast av Bilge i Klipperommet.', author: 'Bilge',
     forms: { 'src/data/kurs.json': 'Kurssiden: kurset' } }))!;
-  assert.deepEqual([report.form, report.who], ['Kurssiden: kurset (utkast)', 'Bilge']);
+  assert.deepEqual([report.form, report.who], ['Kurset (utkast)', 'Bilge']);
+});
+
+// The room's words, not the old forms' (Christopher's checks, 2026-12-16)
+test("a page is named as the room names it, whatever saved it", () => {
+  const room = readFileSync(new URL('../pages/klipperommet/index.astro', import.meta.url), 'utf8');
+  const names = [...room.matchAll(/\{ side: '([^']+)', name: '([^']+)'/g)].map(([, side, name]) => [SIDES[side as keyof typeof SIDES].file, name]);
+  assert.equal(names.length, Object.keys(SIDES).length);
+  assert.deepEqual(ROOM, Object.fromEntries(names));
+  assert.equal(reportFrom(run({ message: 'Update src/data/aktiviteter.json (via Pages CMS)', forms: { 'src/data/aktiviteter.json': 'Åpent studio og kalender' } }))!.form, 'Kalender');
 });
 
 // The nightly check's own save when a course is over (kursslutt.ts): if the checks stop it, the finished course stays up, so post@ hears
@@ -40,8 +51,8 @@ test("the nightly check's save gets the notice too, named by the switch's form",
   assert.deepEqual([report.kind, report.form, report.who], ['annet', 'Kurssiden: hva vises', 'FilmLab Ung nettside']);
 });
 
-test('a deleted picture is a change in Media', () => {
-  assert.equal(reportFrom(run({ message: 'Delete src/assets/team/rawad.jpg (via Pages CMS)' }))!.form, 'Media');
+test('a deleted picture is a change in Bilder', () => {
+  assert.equal(reportFrom(run({ message: 'Delete src/assets/team/rawad.jpg (via Klipperommet)' }))!.form, 'Bilder');
 });
 
 test('a page too heavy, and the pages are named once each', () => {
@@ -82,7 +93,8 @@ test('the checks passed, the upload did not; anything else is "annet"', () => {
 test('the server code takes a report only as reportFrom makes it', () => {
   const report = reportFrom(run({ author: 'christopherdepauw', failed: [{ file: 'vekt.spec.ts', title: '/om-oss/ is light on a phone before scrolling' }] }))!;
   assert.deepEqual(readReport(JSON.parse(JSON.stringify(report))), report);
-  for (const wrong of [{ kind: 'noe' }, { run: 'https://example.com/' }, { when: 'i går' }, { pages: ['om-oss'] }, { form: 'x'.repeat(101) }]) {
+  for (const wrong of [{ kind: 'noe' }, { run: 'https://example.com/' }, { when: 'i går' }, { pages: ['om-oss'] }, { form: 'x'.repeat(101) },
+    { saves: [{ form: 'Om oss', who: '', when: 'i går' }] }, { saves: 'Om oss' }]) {
     assert.equal(readReport({ ...report, ...wrong }), null, JSON.stringify(wrong));
   }
   assert.equal(readReport('tekst'), null);
@@ -96,6 +108,7 @@ test('the e-mail says what, when, who, why and what to do, in Norwegian', () => 
   assert.match(mail.text, /\nLagret 24\. november 2026 kl\. 15\.52 av christopherdepauw\.\n/);
   assert.match(mail.text, /Hvorfor: Det ble for tungt å laste siden filmlabung\.no\/om-oss\/ og forsiden på mobil\./);
   assert.match(mail.text, /Hva du gjør: Gjør endringen en gang til, med et mindre bilde\. Hjelper ikke det, send denne e-posten til den som passer på koden\./);
+  assert.match(mail.text, /Da er den ute på nettsiden etter 5–10 minutter\./);
   assert.match(mail.text, /For den som passer på koden: https:\/\/github\.com\/FilmLab-Ung\/filmlabung\.no\/actions\/runs\/1$/);
 });
 
@@ -105,12 +118,48 @@ test('the e-mail says where the change is now: set aside, waiting for the next s
   assert.match(text(course, true), /satt til side, så den neste som lagres, går ut som vanlig\. Den er ikke borte: den ligger i Klipperommet under «Tidligere versjoner», merket «Ikke publisert»\./);
   assert.match(text({}, true), /satt til side.+den ligger i Klipperommet under «Tidligere versjoner»/);   // Om oss
   assert.match(text({ message: 'Update src/data/stotte.json (via Pages CMS)', forms: { 'src/data/stotte.json': 'Støttespillere' } }, true), /satt til side.+den ligger i Klipperommet under «Tidligere versjoner»/);
-  assert.match(text({ message: 'Update src/data/kurssiden.json (via Pages CMS)', forms: { 'src/data/kurssiden.json': 'Kurssiden: hva vises' } }, true), /satt til side.+I skjemaet står det som var der før\./);
+  assert.match(text({ message: 'Update src/data/kurssiden.json (via Pages CMS)', forms: { 'src/data/kurssiden.json': 'Kurssiden: hva vises' } }, true), /satt til side.+den som passer på koden, kan hente den fram igjen\.\n/);
   assert.match(text({ upload: 'failure' }, false), /Endringen er lagret, og går ut sammen med den neste som lagres\./);
   assert.match(text({}, false), /Endringen ble ikke satt til side, så nye endringer kan også bli stoppet\./);
-  // A report from before saves were set aside says nothing of it
-  const { aside, ...older } = reportFrom(run({}))!;
-  assert.equal(readReport(older)!.aside, false);
+  // A report from before saves were set aside says nothing of it, nor of other saves set aside with it
+  const { aside, saves, found, ...older } = reportFrom(run({}))!;
+  assert.deepEqual([readReport(older)!.aside, readReport(older)!.saves, readReport(older)!.found], [false, [], false]);
+});
+
+// Two saves close together are checked together (the newer run steps in for the older), and set aside together. Christopher's test,
+// 2026-12-16: a portrait in Om oss pointing to a photo that isn't there, then a good save of Mellom kursene; the e-mail named his good one.
+const two = [
+  { message: 'Update src/data/mellom-kursene.json (via Klipperommet)', author: 'Christopher', time: '2026-12-16T10:09:00+01:00', added: '+  "heading": "Snart nytt kurs",' },
+  { message: 'Update src/data/om-oss.json (via Pages CMS)', author: 'pages-cms[bot]', time: '2026-12-16T09:58:00+01:00', added: '+        "photo": "/src/assets/team/finnes-ikke.jpg",' },
+];
+const stopped = (changes: Partial<Run>) => ({ ...reportFrom(run({ message: two[0].message, author: two[0].author, time: two[0].time, ...changes }))!, aside: true });
+
+test('two saves set aside together, a picture missing: the e-mail is about the save that put it in, and names the other', () => {
+  const report = together(stopped({ log: 'Error: No picture at "/src/assets/team/finnes-ikke.jpg". Check the name …' }), two, {});
+  assert.deepEqual([report.form, report.who, report.when, report.found], ['Om oss', '', '2026-12-16T09:58:00+01:00', true]);
+  assert.deepEqual(report.saves.map(s => s.form), ['Om oss', 'Mellom kursene']);
+  const mail = noticeFor(readReport(JSON.parse(JSON.stringify(report)))!);
+  assert.equal(mail.subject, 'Endringen i «Om oss» er ikke publisert');
+  assert.match(mail.text, /^En endring som ble lagret i «Om oss», er ikke publisert på filmlabung\.no\./);
+  assert.match(mail.text, /\nLagret 16\. desember 2026 kl\. 09\.58 i redigeringsverktøyet\.\n/);
+  assert.match(mail.text, /Hvorfor: Et bilde som er valgt, finnes ikke: «\/src\/assets\/team\/finnes-ikke\.jpg»\. Kanskje er det slettet med «Slett bildet»/);
+  assert.match(mail.text, /\nSatt til side sammen med den, fordi de ble sjekket samtidig: «Mellom kursene», lagret 16\. desember 2026 kl\. 10\.09 av Christopher\. Det var ikke noe galt med den, men den må lagres en gang til\. Den ligger også i Klipperommet under «Tidligere versjoner»\.\n/);
+  assert.match(mail.text, /Hva du gjør: Gjør endringen en gang til, og velg bildet på nytt \(eller last det opp igjen\)\./);
+  assert.doesNotMatch(mail.text, /Media|skjema|et par minutter/);
+});
+
+test('two saves set aside together, the fault not known: the e-mail names both, and says to save them one at a time', () => {
+  const report = together(stopped({ failed: [{ file: 'vekt.spec.ts', title: '/om-oss/ is light on a phone before scrolling' }] }), two, {});
+  assert.deepEqual([report.form, report.found, report.saves.length], ['Mellom kursene', false, 2]);
+  const mail = noticeFor(readReport(JSON.parse(JSON.stringify(report)))!);
+  assert.equal(mail.subject, '2 endringer er ikke publisert');
+  assert.match(mail.text, /^To endringer som ble lagret like etter hverandre, er ikke publisert på filmlabung\.no\. De ble sjekket samtidig, og det er ikke kjent hvilken av dem som ble stoppet\./);
+  assert.match(mail.text, /\n- «Mellom kursene», lagret 16\. desember 2026 kl\. 10\.09 av Christopher\n- «Om oss», lagret 16\. desember 2026 kl\. 09\.58 i redigeringsverktøyet\n/);
+  assert.match(mail.text, /Endringene er satt til side.+De er ikke borte: de ligger i Klipperommet under «Tidligere versjoner»/);
+  assert.match(mail.text, /Hva du gjør: Gjør endringene en gang til, én om gangen, og vent til den første er ute \(5–10 minutter\) før du lagrer den neste\./);
+  assert.doesNotMatch(mail.text, /Satt til side sammen med den/);
+  // One save set aside: as before
+  assert.deepEqual(together(stopped({}), two.slice(0, 1), {}).saves, []);
 });
 
 test("the address GitHub's scripts use is the site's", async () => {
