@@ -1,7 +1,7 @@
 {
   "base": "91d5d2b7cc6fcb61b23ea89419a3d943f15d1390",
   "by": "Christopher",
-  "saved": "2026-12-16T11:57:59.932Z",
+  "saved": "2026-12-16T11:58:52.769Z",
   "page": {
     "studio": {
       "days": [
@@ -47,7 +47,7 @@
     ],
     "closed": [
       {
-        "start": "2027-01-01",
+        "start": "2027-01-05",
         "end": "",
         "why": "Nyttår"
       }
