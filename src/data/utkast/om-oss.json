@@ -1,7 +1,7 @@
 {
   "base": "7c1f2f919d6e3f43a6288738ee1e2d41debbf435",
   "by": "Christopher",
-  "saved": "2026-12-16T11:22:28.387Z",
+  "saved": "2026-12-16T10:37:43.303Z",
   "page": {
     "mission": "Vi gir unge i Arendal og Agder utstyr, veiledning og et sted å lage sin egen film. Helt gratis, uten forkunnskaper. Sånn er det.",
     "vision": "At FilmLab Ung blir et varig tilbud i Agder, der nye filmskapere vokser fram og får vise filmene sine på festival.",
@@ -40,6 +40,19 @@
         "lit": "medium"
       },
       {
+        "name": "Joe",
+        "role": "Coffee mann",
+        "email": "coffeemanjoe@filmlabung.no",
+        "text": "Joe loves coffee. joe loves coffee so much.",
+        "photo": "/src/assets/team/headshot_depauw-223a0c.jpg",
+        "face": {
+          "x": 66.2,
+          "y": 39.9,
+          "d": 25.4
+        },
+        "lit": "close"
+      },
+      {
         "name": "Eirik Arthur Hansen",
         "role": "Medielektor · Veileder",
         "email": "eirik.arthur.hansen@gmail.com",
@@ -60,9 +73,9 @@
         "text": "Bare en mann som elsker film og sånn er det bare.",
         "photo": "/src/assets/kurs/3_opptak_0432.jpg",
         "face": {
-          "x": 37.1,
-          "y": 40.3,
-          "d": 9.8
+          "x": 38.6,
+          "y": 48.1,
+          "d": 14.1
         },
         "lit": "medium"
       },
