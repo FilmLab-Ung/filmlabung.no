@@ -592,7 +592,7 @@ function leave() {
 // a field she types in: there they are the field's own, as in any text field, and her typing in it is one step for Angre.
 function keys(e: KeyboardEvent) {
   if ((e.target as Element).closest?.('dialog')) return;   // the list of photos: Esc closes only that
-  if (e.key === 'Escape' && open !== null) return close();
+  if (e.key === 'Escape' && open !== null && !resting) return close();
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
   const key = e.key.toLowerCase(), again = key === 'y' || key === 'z' && e.shiftKey;
   if (key !== 'z' && key !== 'y') return;
@@ -602,10 +602,12 @@ function keys(e: KeyboardEvent) {
 }
 
 // The panel: a sheet from below on phones, a column on the right on wide screens (K1). focus: false when Angre opens it, so the
-// keyboard stays on Angre. scroll: false when the part was clicked on the page, which then stays where it is.
-function show(what: Exclude<View, null>, focus = true, scroll = true) {
+// keyboard stays on Angre. scroll: false when the part was clicked on the page, which then stays where it is. chosen: "Hele siden"
+// pressed in the bar; opened any other way where it can rest (below), it rests, unless it was chosen already.
+function show(what: Exclude<View, null>, focus = true, scroll = true, chosen = false) {
   if (typeof what === 'number' && !sections()[what - 1]) return;
   if ((tried && what !== 'maler') || (looking && what !== 'versjoner')) untry();
+  resting = what === 'page' && !chosen && rests() && (open !== 'page' || resting);
   open = what;
   render();
   panel.hidden = false;
@@ -615,7 +617,7 @@ function show(what: Exclude<View, null>, focus = true, scroll = true) {
   if (typeof what === 'number' && scroll) partOn(what)?.scrollIntoView({ block: 'start' });
 }
 const expanded = () => {
-  whole.setAttribute('aria-expanded', String(open === 'page'));
+  whole.setAttribute('aria-expanded', String(open === 'page' && !resting));
   all.setAttribute('aria-expanded', String(open === 'parts' || open === 'add' || open === 'maler'));
   versionsButton.setAttribute('aria-expanded', String(open === 'versjoner'));
   helpButton.setAttribute('aria-expanded', String(open === 'hjelp'));
@@ -625,7 +627,7 @@ function render() {
   const heading = (title: string, words = '', button = '<button class="tbtn" type="button" data-close>Ferdig</button>', more = '', over = page.name) =>
     `<div class="panel-h"><div><span class="over">${esc(over)}</span><h2 id="panel-title" tabindex="-1">${title}</h2>${words && `<p>${words}</p>`}${more}</div>${button}</div>`;
   const back = '<button class="tbtn" type="button" data-view="parts">Tilbake</button>', blocks = kinds() ?? [];
-  if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.') + group(page.form, [], page.draft, ['sections'], !kinds());
+  if (open === 'page') panel.innerHTML = heading('Hele siden', 'Valg som gjelder hele siden.', resting ? '' : undefined) + group(page.form, [], page.draft, ['sections'], !kinds());
   else if (open === 'parts') panel.innerHTML = heading('Delene på siden', 'Trykk på en del for å endre den. Dra i ⋮⋮, eller trykk ↑ ↓, for å flytte den.')
     + list(sections(), blocks)
     + `<div class="acts"><button type="button" class="save" data-view="add">Legg til en del</button>${
@@ -658,17 +660,40 @@ function render() {
   say(panel, page.draft, page.form);
   faces(panel, page.draft);
 }
-// focus: false when Angre closes it
+// focus: false when Angre closes it. Where the page's own panel can rest, it does.
 function close(focus = true) {
   const was = open;
   if (tried || looking) untry();
   open = null;
+  resting = false;
   panel.hidden = true;
+  rest();
   expanded();
   mark();
   if (!focus) return;
   (was === 'page' ? whole : was === 'versjoner' ? versionsButton : was === 'hjelp' ? helpButton : typeof was === 'number' ? frameDoc().querySelector<HTMLElement>(`.km-merke[data-n="${was}"]`) : kinds() ? all : whole)
     ?.focus({ preventScroll: true });
+}
+
+// On the five pages without parts, on PC, the panel's column shows "Hele siden" whenever nothing else is open (Christopher, 2026-12-16),
+// in place of the column's line: resting there. Nobody chose it, so it takes no keyboard, its button in the bar isn't lit, and it has no
+// "Ferdig"; pressing the button chooses it, as on any page, and pressing it again lets it rest. Not at Mobil, where the column isn't kept,
+// nor on the course pages, where the column waits for a part to be clicked.
+let resting = false;
+const column = matchMedia('(min-width: 900px)');
+const rests = () => !kinds() && column.matches && $('.stage').dataset.bredde === 'pc';
+function rest() {
+  if (!rests()) return;
+  open = 'page';
+  resting = true;
+  render();
+  panel.hidden = false;
+}
+// The room made wider or narrower, or set to PC or Mobil: resting where it can, and not where it can't
+function fit() {
+  if (open === null) rest();
+  else if (resting && !rests()) { open = null; resting = false; panel.hidden = true; }
+  expanded();
 }
 
 // Every change goes into the draft: a step for Angre first, then the change; then it is checked against the form, kept in the
@@ -1336,7 +1361,7 @@ marksButton.addEventListener('click', () => {
 });
 
 // The bar: which page, how wide, the parts and the whole page's fields
-whole.addEventListener('click', () => open === 'page' ? close() : show('page'));
+whole.addEventListener('click', () => open === 'page' && !resting ? close() : show('page', true, true, true));
 helpButton.addEventListener('click', () => open === 'hjelp' ? close() : show('hjelp'));
 all.addEventListener('click', () => open === 'parts' || open === 'add' || open === 'maler' ? close() : show('parts'));
 const picker = $<HTMLSelectElement>('#side');
@@ -1348,13 +1373,14 @@ function turnTo(to: typeof page) {
   showsTried = false;
   typing = null;
   goTo = 0;
-  if (open !== null) { open = null; panel.hidden = true; expanded(); }
+  if (open !== null) { open = null; resting = false; panel.hidden = true; expanded(); }
   live = null;
   inFrame = '';
   frame.title = `Siden: ${page.name}`;
   opened();
 }
-$('#bredde').addEventListener('change', e => { $('.stage').dataset.bredde = (e.target as HTMLInputElement).value; });
+$('#bredde').addEventListener('change', e => { $('.stage').dataset.bredde = (e.target as HTMLInputElement).value; fit(); });
+column.addEventListener('change', fit);
 document.addEventListener('keydown', keys);
 
 // A page opened: drawn as it is now, its own Angre, its warning, where Lagre puts it; and said if it is her draft from before, or the
@@ -1367,6 +1393,7 @@ function opened() {
   // Publiser beside Lagre while visitors see the page (the overview comes first); under the name, which it is; Delene if it has parts
   publishButton.hidden = !page.shown;
   all.hidden = !kinds();
+  if (open === null) { rest(); expanded(); }
   goesTo.textContent = !data.saving ? 'En prøve på denne maskinen: herfra lagres ingenting'
     : page.shown ? `${page.name} vises for alle ${page.where}` : `${page.name} vises ikke for alle ennå`;
   if (page.restored && !page.warn) toast('Utkastet ditt fra denne nettleseren er hentet fram igjen.');

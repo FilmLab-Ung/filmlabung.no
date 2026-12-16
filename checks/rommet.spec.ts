@@ -2806,6 +2806,68 @@ test('Om oss: picked in the list of pages, loaded as its file, drawn as it is wr
   await expect(page.locator('#delene')).toBeVisible();
 });
 
+// The pages without parts, on PC: "Hele siden" rests in the panel's column whenever nothing else is open (Christopher, 2026-12-16).
+// Nobody chose it: the keyboard stays where it was, its button in the bar isn't lit, and it has no "Ferdig". The course pages keep the
+// column's line until a part is clicked.
+test('on PC the pages without parts show "Hele siden" in the column, resting; the course pages wait for a click', async ({ page }) => {
+  const whole = page.locator('#hele'), panel = page.locator('#panel'), done = panel.locator('[data-close]');
+  const rests = async (why: string) => {
+    await expect(panel, why).toBeVisible();
+    await expect(page.locator('#panel-title'), why).toHaveText('Hele siden');
+    await expect(whole, why).toHaveAttribute('aria-expanded', 'false');
+    await expect(done, why).toHaveCount(0);
+  };
+  await open(page);
+  await expect(panel, 'a course page').toBeHidden();
+  for (const side of ['forsiden', 'om-oss', 'kalender', 'stotte', 'kontakt', 'om-oss']) {
+    await page.locator('#side').selectOption(side);
+    await settled(page);
+    await rests(side);
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#panel')), `${side}: the keyboard not taken`).toBe(false);
+  }
+  // Chosen in the bar: lit, with Ferdig, the keyboard on its title. Pressed again, or Ferdig: resting, the keyboard back on the button
+  await whole.click();
+  await expect(whole).toHaveAttribute('aria-expanded', 'true');
+  await expect(done).toBeVisible();
+  await expect(page.locator('#panel-title')).toBeFocused();
+  await whole.click();
+  await rests('pressed again');
+  await expect(whole).toBeFocused();
+  await whole.click();
+  await done.click();
+  await rests('Ferdig');
+  await expect(whole).toBeFocused();
+  await page.keyboard.press('Escape');
+  await rests('Esc');
+  // A change made in it, and Angre: still resting. Chosen, Angre leaves it chosen
+  await field(page, ['mission']).fill('Et nytt oppdrag.');
+  await settled(page);
+  await page.locator('#angre').click();
+  await settled(page);
+  await rests('Angre');
+  await whole.click();
+  await field(page, ['mission']).fill('Et nytt oppdrag.');
+  await page.locator('#angre').click();
+  await expect(whole, 'chosen, Angre').toHaveAttribute('aria-expanded', 'true');
+  // Another panel closed: resting again
+  await page.locator('#hjelp').click();
+  await expect(page.locator('#panel-title')).toHaveText('Slik bruker du Klipperommet');
+  await page.locator('#hjelp').click();
+  await rests('the guide closed');
+  // At Mobil, or narrower than the column, the column isn't kept: nothing open. Back at PC, resting
+  await page.locator('#bredde').getByText('Mobil').click();
+  await expect(panel).toBeHidden();
+  await page.locator('#bredde').getByText('PC').click();
+  await rests('PC again');
+  await page.setViewportSize({ width: 800, height: 800 });
+  await expect(panel).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await rests('wide again');
+  await page.locator('#side').selectOption('kurset');
+  await settled(page);
+  await expect(panel, 'a course page again').toBeHidden();
+});
+
 test('Om oss: a person added is on the page at once, with empty frames until the portrait is chosen; the draft can be saved meanwhile, and Publiser asks for what is missing', async ({ page }) => {
   const saves: { til: string; text: string }[] = [];
   await given(page, d => { d.saving = true; });
