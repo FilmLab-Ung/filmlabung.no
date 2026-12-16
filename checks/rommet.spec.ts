@@ -2343,6 +2343,24 @@ test.describe(() => {
   });
 });
 
+test('The guide opens at the page\'s own section, the others folded under their names; a course page\'s are Endre and Delene', async ({ page }) => {
+  const sections = () => page.locator('#panel .veiledning > details').evaluateAll(ds =>
+    ds.map(d => `${(d as HTMLElement).dataset.avsnitt}${(d as HTMLDetailsElement).open ? ' (åpen)' : ''}`));
+  const written = [...readFileSync('src/components/klipperommet/veiledning.md', 'utf8').matchAll(/^## (.+)$/gm)].map(m => m[1]);
+  await open(page);
+  await page.locator('#hjelp').click();
+  expect(await sections()).toEqual(['Endre (åpen)', 'Delene (åpen)', ...written.filter(s => s !== 'Endre' && s !== 'Delene')]);
+  for (const [side, name] of [['om-oss', 'Om oss'], ['kalender', 'Kalender'], ['kontakt', 'Kontaktinfo']]) {
+    await page.locator('#side').selectOption(side);
+    await settled(page);
+    await page.locator('#hjelp').click();
+    expect(await sections(), name).toEqual([`${name} (åpen)`, ...written.filter(s => s !== name)]);
+  }
+  // A folded one opens by its name
+  await page.locator('#panel .veiledning summary', { hasText: 'Lagre' }).click();
+  await expect(page.locator('#panel .veiledning details[data-avsnitt="Lagre"] li').first()).toBeVisible();
+});
+
 test('«?» opens the guide and closes it again, as the other panels do; Esc goes back to «?»', async ({ page }) => {
   await open(page);
   const help = page.locator('#hjelp');

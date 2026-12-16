@@ -4,7 +4,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 
 ## Siden
 
-- Øverst velger du siden: **Kurset**, **Mellom kursene**, som vises når det ikke er noe kurs, **Forsiden**, **Om oss**, **Kalender**, **Støttespillere** eller **Kontaktinfo**. Menyen øverst på siden tar deg også dit: Hjem, Kurs, Kalender og Om oss.
+- Øverst velger du siden: Kurset, Mellom kursene, som vises når det ikke er noe kurs, Forsiden, Om oss, Kalender, Støttespillere eller Kontaktinfo. Menyen øverst på siden tar deg også dit: Hjem, Kurs, Kalender og Om oss.
 - På en datamaskin åpner siden som på en **PC**. **Mobil** viser den så smal som på en telefon. Se den der også: de fleste ser siden på telefonen.
 
 ## Endre
@@ -40,11 +40,11 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - Juleferie og andre dager uten Åpent studio legger du inn under **Stengte dager**. Helligdager regner nettsiden ut selv.
 - Dagene og klokkeslettene for Åpent studio endres bare her. De følger med til forsiden, kurssiden og bunnen av alle sider.
 - La gamle arrangementer stå: de seks siste med bilde vises nederst i kalenderen.
-- Et kurs endres i **Kurset**, og kommer hit av seg selv.
+- Et kurs endres i Kurset, og kommer hit av seg selv.
 
 ## Støttespillere
 
-- Logoene står nederst på forsiden og på Om oss. De endres på ett sted, i **Støttespillere**.
+- Logoene står nederst på forsiden og på Om oss. De endres på ett sted, i Støttespillere.
 - Dra i prikken ved hjørnet av en logo for å gjøre den større eller mindre. Tallet står også i panelet, under **Størrelse i prosent**.
 - Rekkefølgen endrer du i **Hele siden**: dra i ⋮⋮, eller trykk **Flytt opp** og **Flytt ned**.
 - Be støttespilleren om en logo laget for mørk bakgrunn.
@@ -54,7 +54,7 @@ Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gan
 - Adresse, telefon, e-post og sosiale medier står nederst på alle sider. Trykk på dem der, på hvilken som helst side, så kommer du hit.
 - Kartet følger adressen.
 - Alderen FilmLab Ung er for, skrives bare her. Den følger med til forsiden, kurssidene og tekstene. Der det står **{alder}** i en tekst, setter nettsiden den inn: «13 og 20».
-- Er et kurs for noen andre, skriver du alderen i **Kurset**. Står feltet tomt der, gjelder den herfra.
+- Er et kurs for noen andre, skriver du alderen i Kurset. Står feltet tomt der, gjelder den herfra.
 
 ## Bilder
 

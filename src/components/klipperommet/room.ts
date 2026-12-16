@@ -644,7 +644,7 @@ function render() {
   }
   // The guide (module E7b; veiledning.md, handed over by the room's page), and the welcome again at its foot
   else if (open === 'hjelp') panel.innerHTML = heading('Slik bruker du Klipperommet', '', undefined, '', 'Hjelp')
-    + `<div class="veiledning">${$('#veiledning').innerHTML}</div><p><button class="tbtn" type="button" data-velkommen>Les velkomsten igjen</button></p>`;
+    + `<div class="veiledning">${guideFor()}</div><p><button class="tbtn" type="button" data-velkommen>Les velkomsten igjen</button></p>`;
   else if (typeof open === 'number') {
     const n = open, block = blocks.find(b => b.name === sections()[n - 1]._block)!;
     // Its number as its mark on the page has it, and a link to its kind's examples
@@ -1372,6 +1372,16 @@ function opened() {
   if (page.restored && !page.warn) toast('Utkastet ditt fra denne nettleseren er hentet fram igjen.');
   else if (page.fetched && !page.warn) toast(`Utkastet som ${page.utkast!.by || 'ble'} lagret ${when(page.utkast!.saved)}, er hentet fram.${page.shown ? ' Det er ikke publisert ennå.' : ''}`);
   page.restored = page.fetched = false;
+}
+// The guide with the page's own section first and open, the others folded under their names (Christopher, 2026-12-16). The course pages,
+// built of parts, open Endre and Delene
+function guideFor() {
+  const box = document.createElement('div'), own = kinds() ? ['Endre', 'Delene'] : [page.name];
+  box.innerHTML = $('#veiledning').innerHTML;
+  const all = [...box.querySelectorAll<HTMLDetailsElement>(':scope > details')], mine = all.filter(d => own.includes(d.dataset.avsnitt!));
+  for (const d of mine) d.open = true;
+  box.append(...mine, ...all.filter(d => !mine.includes(d)));
+  return box.innerHTML;
 }
 // A time as she would say it: "lørdag 9. januar kl. 14.03", with the year if it isn't this one ("fredag 27. november 2026 kl. 19.00");
 // its day and its time of day, for the earlier versions' list
