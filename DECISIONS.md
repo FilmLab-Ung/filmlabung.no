@@ -2,6 +2,20 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-16: The forms in Pages CMS can only be read
+
+The second half of the last step before the portfolio freeze (Christopher's order, 2026-12-11; the plan, 2026-12-10). How it is done, and the words, are Claude's.
+
+| Decided | Why |
+|---|---|
+| Every form whose page the room saves can only be read in Pages CMS (Christopher, the plan) | One place to change a page: a save in a form went round the room's drafts and its checks at the field (a face placed, a person saved unfinished). Not removed, so a form can be opened again if the room breaks (the plan) |
+| "Kurssiden: hva vises" stays open | The room doesn't change which page `/kurs/` shows; closed, nobody could publish a course |
+| `readonly: true` on each of the form's own fields only | Pages CMS passes it on to everything inside (read in its code, 2026-12-16): nothing in a list can be added, removed or moved, photos and switches are locked, and Save stays greyed out, as nothing can change. One line per field to take out again |
+| The room takes no notice of the mark on a form's own fields; deeper down it still keeps a field out of the panel (a film's files) | The room makes its panels from the same forms, and left out every field so marked. Done in one place, `form()` in `regler.ts` |
+| The course forms' button "Start fra en mal" taken out; its workflow (`mal.yml`) kept | The mark is on fields, and the button is none: it would still change the page, past the room's drafts. The room has its own button. Kept so it can be put back with the forms |
+| Each closed form says so first, and where the page is changed instead: "Skjemaet kan bare leses. Endringer gjør du i Klipperommet (filmlabung.no/klipperommet/), under «Kalender»." | Pages CMS's own tag ("Readonly") is in English and doesn't say where to go |
+| The room's words that named the forms as a way to save: the guide's last line under Lagre, the warning when a page was saved elsewhere, the line about the templates on `/kurs/forhandsvisning/` (with the pages' names as in the room) | They would no longer be true |
+
 ## 2026-12-16: What Christopher's checks on filmlabung.no found
 
 His checks of the room on filmlabung.no (Chrome, Safari, a phone, and a save stopped on purpose on GitHub), his decisions, and the four fixes he said yes to. The words are Claude's.
