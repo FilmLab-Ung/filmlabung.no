@@ -25,11 +25,13 @@ export function resolve(config: Config, f: Field): Field {
   return r;
 }
 
-// A whole form, by its name in .pages.yml ("kurs"): one group of fields, as its content file is one object
+// A whole form, by its name in .pages.yml ("kurs"): one group of fields, as its content file is one object.
+// "readonly" on the form's own fields closes the form in the editing tool, as the pages are changed in Klipperommet (2026-12-16),
+// so it is left out here; deeper down it is kept, for a field nobody changes anywhere (a film's files)
 export function form(config: Config, name: string): Field {
   const entry = config.content.find(e => e.name === name);
   if (!entry?.fields) throw new Error(`No form called ${name} in .pages.yml.`);
-  return resolve(config, { name, label: entry.label, type: 'object', fields: entry.fields });
+  return resolve(config, { name, label: entry.label, type: 'object', fields: entry.fields.map(({ readonly: _closed, ...f }) => f) });
 }
 
 // The choices a select offers, in the form's order and words

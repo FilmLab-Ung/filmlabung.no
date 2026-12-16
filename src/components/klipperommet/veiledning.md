@@ -80,4 +80,4 @@ Her endrer du nettsiden mens du ser den. Det du gjør, vises på siden med en ga
 - Når siden er ute for alle, som Om oss alltid er, lagrer **Lagre** et utkast som bare dere ser, og **Publiser** legger det ut. Først ser du over hele siden.
 - Får du melding om at endringen ikke er publisert ennå, har du ikke gjort noe galt. Siden er som før, og arbeidet ditt er tatt vare på. Ta kontakt med nettsideansvarlig, så ordner det seg.
 - Har noen lagret siden et annet sted i mellomtiden, sier Klipperommet ifra i en gul boks, og du velger hva som skal gjelde.
-- Virker ikke Klipperommet, kan du bruke skjemaene i Pages CMS som før.
+- Virker ikke Klipperommet, ta kontakt med nettsideansvarlig. Skjemaene i Pages CMS kan bare leses nå, men kan åpnes igjen.

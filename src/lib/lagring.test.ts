@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { lagre, opened, type Saver } from './lagring.ts';
+import { lagre, opened, SIDES, type Saver } from './lagring.ts';
 import type { Change } from './github.ts';
-import type { Config } from './regler.ts';
+import { form, type Config } from './regler.ts';
 
 const config: Config = parse(readFileSync('.pages.yml', 'utf8'));
 // The practice pages, not the live content files a real edit changes (checks/pages.ts, PRACTICE)
@@ -27,6 +27,18 @@ function github(outdated = false, draft: string | null = null) {
   return { saved, saver };
 }
 const edited = (change: (d: Record<string, any>) => void) => { const d = JSON.parse(KURS); change(d); return JSON.stringify(d); };
+
+test('every page the room saves can only be read in the editing tool, and is open in the room; the course switch, not in the room, stays open', () => {
+  for (const { form: name } of Object.values(SIDES)) {
+    const entry = config.content.find(e => e.name === name)!;
+    assert.deepEqual(entry.fields!.filter(f => f.readonly !== true).map(f => f.name), [], `${name}: a field the tool would let her change`);
+    assert.deepEqual(form(config, name).fields!.filter(f => f.readonly).map(f => f.name), [], `${name}: a field closed in the room`);
+  }
+  assert.ok(config.content.find(e => e.name === 'kurssiden')!.fields!.every(f => !f.readonly), 'the switch for /kurs/');
+  // Deeper down the mark still holds in the room: a film's file name is changed by nobody, so no film is added or taken away there
+  const films = form(config, 'hjem').fields!.find(f => f.name === 'films')!;
+  assert.deepEqual(films.fields!.filter(f => f.readonly).map(f => f.name), ['slug']);
+});
 
 test('a good draft is saved to the page, laid out as the editing tool lays out its files, in place of the version it began from', async () => {
   const { saved, saver } = github(), text = edited(d => { d.course.name = 'Sommerkurs 2027'; });
