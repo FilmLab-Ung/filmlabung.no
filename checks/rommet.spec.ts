@@ -1441,6 +1441,7 @@ test("a photo is picked from the site's own, in small copies, and drawn; Angre p
   await expect(current).toHaveAttribute('data-bilde', '/src/assets/kursside/jente_kamera.jpg');
   await expect(current).toContainText('Valgt');
   await expect(current).toBeFocused();
+  await expect(dialog(page).locator('.venter'), 'nothing taken away, so nothing waits to be deleted').toHaveCount(0);
   expect(await dialog(page).locator('[data-bilde] img').evaluateAll(imgs => imgs.map(i => [i.getAttribute('src'), i.getAttribute('srcset')])),
     'the small copies only, 240 pixels wide').toEqual([...PHOTOS.filter(p => own(p.image)), ...PHOTOS.filter(p => !own(p.image))].map(p => [p.src, null]));
   expect(PHOTOS.every(p => /^\/_astro\/\S+\.webp 240w, \/_astro\/\S+\.webp \d+w$/.test(p.srcset)), 'each with a bigger copy for the focus point').toBe(true);
@@ -1686,13 +1687,14 @@ test('a file that is no photo, and a photo neither the site nor this browser has
 });
 
 test('"Slett bildet": only on a photo nothing uses, asked once more, and refused if it is in use after all; one only here is let go of', async ({ page }) => {
-  const OLD = '/src/assets/team/sluttet-0a1b2c.jpg', USED = '/src/assets/kursside/brukt-0a1b2c.jpg';
+  const OLD = '/src/assets/team/sluttet-0a1b2c.jpg', USED = '/src/assets/kursside/brukt-0a1b2c.jpg', WAS = '/src/assets/kursside/tatt-bort-0a1b2c.jpg';
   await given(page, d => { d.saving = true; });
   await site(page);
   // The site's own photos, none of them free to delete: one an editor has just stopped using is free on the live list, and would get a
   // button too (a person removed from Om oss, 2026-12-16, whose save this check then stopped)
   const sitePhotos = PHOTOS.map(({ ledig, ...p }) => p);
-  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: [...sitePhotos, ...[OLD, USED].map(image => ({ ...sitePhotos[0], image, ledig: true }))] }));
+  // WAS: one the site still uses, but no draft does any more (taken away, not yet published)
+  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: [...sitePhotos, ...[OLD, USED].map(image => ({ ...sitePhotos[0], image, ledig: true })), { ...sitePhotos[0], image: WAS }] }));
   const asked: string[] = [], answers = [{ status: 409, json: { melding: 'Ikke slettet: sluttet-0a1b2c.jpg er i bruk: Om oss.' } }, { json: {} }];
   await page.route(`${ROOM}slett-bilde`, route => { asked.push(route.request().postDataJSON().image); return route.fulfill(answers.shift()!); });
   await open(page);
@@ -1704,6 +1706,8 @@ test('"Slett bildet": only on a photo nothing uses, asked once more, and refused
   await pickFor(page, 'top.image');
   const buttons = dialog(page).locator('[data-slett]');
   expect(await buttons.evaluateAll(bs => bs.map(b => (b as HTMLElement).dataset.slett)), 'the photos in use have no button').toEqual([OLD]);
+  // WAS: still on the site, so no button yet, and the list says when it comes (Christopher's checks, 2026-12-16)
+  await expect(dialog(page).locator('.venter')).toHaveText('«Slett bildet» kommer ved et bilde du har tatt bort når ingen side bruker det lenger, 5–10 minutter etter at endringen er publisert.');
   await expect(buttons).toHaveAccessibleName('Slett bildet sluttet-0a1b2c.jpg');
   await buttons.click();
   await expect(dialog(page).getByRole('button', { name: 'Behold' })).toBeFocused();

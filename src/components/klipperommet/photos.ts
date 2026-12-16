@@ -129,7 +129,11 @@ function show() {
     (isNew || listed.find(p => p.image === image)!.ledig) && !used(image) ? `<button type="button" class="slett" data-slett="${esc(image)}" aria-label="Slett bildet ${esc(name(image))}">Slett bildet</button>` : ''}</li>`; };
   // Where a logo goes, the logos; anywhere else, the photos
   const inSite = listed.map(p => p.image).filter(i => isLogo(i) === isLogo(`/${folder}/`)), others = inSite.filter(i => !inFolder(i)), own = [...here().filter(i => inFolder(i) && !inSite.includes(i)).map(i => button(i, true)), ...inSite.filter(inFolder).map(i => button(i))];
+  // A photo no draft uses, which the site still does: one she has just taken away gets "Slett bildet" only once the site is built without
+  // it, as the list is made then (bilder.json.ts). Said, where it would be missed (Christopher's checks, 2026-12-16)
+  const waits = inSite.some(i => inFolder(i) && !listed.find(p => p.image === i)!.ledig && !used(i));
   list.innerHTML = `<h3>${folder.endsWith('/kursside') ? 'Til kurssiden' : folder.endsWith('/team') ? 'Portretter' : folder.endsWith('/stotte') ? 'Logoene' : 'Til denne siden'}</h3><ul class="bildene">${own.join('') || '<li class="help">Ingen ennå.</li>'}</ul>${
+    waits ? `<p class="help venter">«Slett bildet» kommer ved ${folder.endsWith('/stotte') ? 'en logo' : 'et bilde'} du har tatt bort når ingen side bruker ${folder.endsWith('/stotte') ? 'den' : 'det'} lenger, 5–10 minutter etter at endringen er publisert.</p>` : ''}${
     others.length ? `<h3>Fra resten av nettsiden</h3><ul class="bildene">${others.map(i => button(i)).join('')}</ul>` : ''}`;
 }
 dialog.addEventListener('close', () => { if (asked?.opener.isConnected) asked.opener.focus(); asked = null; });
