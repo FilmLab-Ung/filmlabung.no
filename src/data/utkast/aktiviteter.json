@@ -1,14 +1,14 @@
 {
   "base": "91d5d2b7cc6fcb61b23ea89419a3d943f15d1390",
   "by": "Christopher",
-  "saved": "2026-12-16T11:58:52.769Z",
+  "saved": "2026-12-16T11:59:22.765Z",
   "page": {
     "studio": {
       "days": [
         "tirsdag",
         "torsdag"
       ],
-      "from": 14,
+      "from": 12,
       "to": 18
     },
     "events": [
