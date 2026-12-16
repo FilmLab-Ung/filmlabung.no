@@ -2,6 +2,22 @@
 
 Why the site is built the way it is, newest first: what was decided, why, and, where it matters, whose call it was (Christopher, who built the site through NAV praksis; the organisation, i.e. Rawad or Bilge; or Claude, approved by Christopher). A later entry that changes an earlier one says so; the earlier one stays as it was decided.
 
+## 2026-12-16: What Christopher's checks on filmlabung.no found
+
+His checks of the room on filmlabung.no (Chrome, Safari, a phone, and a save stopped on purpose on GitHub), his decisions, and the four fixes he said yes to. The words are Claude's.
+
+| Decided | Why |
+|---|---|
+| Date fields stay in the order of the computer's own language (Christopher) | Chrome writes a date field as the Mac's language does, not the page's: his Mac is US English, so month first; Norwegian Macs show day first. The page can't change it |
+| The guide ("?"): dark text on the call sheet's paper, bold only for what is pressed or filled in, each section folded, the page's own first and open (on the course pages Endre and Delene). It starts "Her endrer du nettsiden mens du ser den." (Christopher) | He found it hard to read, and long. It said "Her lager du kurssiden" since before the room took the rest of the site |
+| The check of "Slett bildet" looks only at its own test photos | It read the site's real list, so any save leaving a photo unused was stopped (a person removed from Om oss) |
+| No way to fold the panel's column away on PC (Christopher). On the five pages without parts it shows "Hele siden" whenever nothing else is open, resting: it takes no keyboard, its button in the bar isn't lit, and it has no "Ferdig"; pressing the button chooses it as before. The course pages keep the column's line until a part is clicked (Christopher) | His idea: on those pages everything is in Hele siden anyway, so the empty column was a click lost. Not at Mobil, where the column isn't kept |
+| When several saves are set aside at once, the e-mail names the one that held the fault, and the others as set aside with it; when that can't be known, all of them, with the advice to save them again one at a time | His test: his good save of Mellom kursene was named for a photo missing on Om oss. Saves close together are checked together. Which held the fault is known only for a missing photo (the save that put its name in) |
+| The e-mail uses the room's words: its names for the pages, "Bilder", no "skjemaet" or "Media" | Saves are made in the room now |
+| "Et par minutter" is "5–10 minutter" in the room, the guide and the e-mail | Seen that day: 6–7 minutes from a save to the site, longer while saves keep coming (each new one starts the checks again) |
+| The photo list says why a photo just taken away has no "Slett bildet" yet | The list is made when the site is built, so the button comes only once the change is out |
+| A field emptied in the panel is saved as "", as before (Claude) | Looked at after his checks (Ola's phone): the form's rules and the pages read "" as a field left out |
+
 ## 2026-12-15: Klipperommet opens on PC, follows the site's menu, and Kontakt says what it is
 
 Christopher's asks, after looking at the room for the whole site (2026-12-15). The words are Claude's.
