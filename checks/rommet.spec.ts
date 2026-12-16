@@ -628,7 +628,7 @@ test('Publiser sends the draft with the version it began from, once she has seen
   await page.locator('#publiser').click();
   await overview.getByRole('button', { name: 'Godkjenn og publiser' }).click();
   await expect(overview).toBeHidden();
-  await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar et par minutter …');
+  await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar 5–10 minutter …');
   expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS), utkast: '', til: 'siden' }]);
   await expect(page.locator('#publiser')).toHaveAttribute('aria-disabled', 'true');
   expect(await keptDrafts(page), 'nothing left to keep').toEqual([]);
@@ -827,7 +827,7 @@ test('back while the checks run, or just as they stop it: the save followed on; 
   await checks(page, 'sjekkes', 'stoppet');
   await page.reload();
   await settled(page);
-  await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar et par minutter …');
+  await expect(status(page)).toHaveText('Kurset er lagret. De automatiske sjekkene går nå; det tar 5–10 minutter …');
   await part(page, 1);
   await headline(page).fill('Lær å lage film sammen');
   await settled(page);
@@ -960,7 +960,7 @@ test('while /kurs/ shows the page, Lagre keeps her work in its draft on GitHub, 
   await field(page, ['sections', 0, 'title']).fill('Lær å lage film');
   await settled(page);
   await page.locator('#lagre').click();
-  await expect(status(page)).toHaveText('Utkastet er lagret, og vises ikke for alle før du trykker Publiser. De automatiske sjekkene går nå; det tar et par minutter …');
+  await expect(status(page)).toHaveText('Utkastet er lagret, og vises ikke for alle før du trykker Publiser. De automatiske sjekkene går nå; det tar 5–10 minutter …');
   await expect(page.locator('#ov'), 'no overview: nothing goes live').toBeHidden();
   expect(saves).toEqual([{ side: 'kurset', text: drafts.at(-1), base: blob(KURS), utkast: '', til: 'utkast' }]);
   await expect(page.locator('#utkast')).toHaveText('Utkastet er lagret, ikke publisert');
@@ -1664,7 +1664,7 @@ test('a file that is no photo, and a photo neither the site nor this browser has
   await page.reload();
   await settled(page);
   await page.locator('#lagre').click();
-  await expect(status(page)).toHaveText('Ikke lagret: bildet fra-en-annen-maskin-0a1b2c.jpg er ikke på nettsiden ennå. Er det nettopp lagret fra en annen maskin, vent et par minutter. Ellers velg det på nytt.');
+  await expect(status(page)).toHaveText('Ikke lagret: bildet fra-en-annen-maskin-0a1b2c.jpg er ikke på nettsiden ennå. Er det nettopp lagret fra en annen maskin, vent 5–10 minutter. Ellers velg det på nytt.');
   expect(saves).toEqual([]);
   played.more = [other];
   await page.locator('#lagre').click();
@@ -1715,7 +1715,7 @@ test('"Slett bildet": only on a photo nothing uses, asked once more, and refused
   await expect(page.locator('#opp-status')).toHaveText('Ikke slettet: sluttet-0a1b2c.jpg er i bruk: Om oss.');
   await expect(dialog(page).locator(`[data-bilde="${OLD}"]`)).toBeVisible();
   await sure();
-  await expect(page.locator('#opp-status')).toHaveText('sluttet-0a1b2c.jpg er slettet. Det er borte fra nettsiden om et par minutter.');
+  await expect(page.locator('#opp-status')).toHaveText('sluttet-0a1b2c.jpg er slettet. Det er borte fra nettsiden om 5–10 minutter.');
   await expect(dialog(page).locator(`[data-bilde="${OLD}"]`)).toHaveCount(0);
   await expect(page.locator('#bilder-tittel')).toBeFocused();
   expect(asked).toEqual([OLD, OLD]);

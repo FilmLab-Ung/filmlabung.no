@@ -1125,7 +1125,7 @@ async function save(to: To, approved = false) {
   };
   const lacking = await missing(words);
   if (lacking.length) {
-    return not(`Ikke lagret: ${lacking.length === 1 ? `bildet ${lacking[0]} er` : `bildene ${lacking.join(', ')} er`} ikke på nettsiden ennå. Er det nettopp lagret fra en annen maskin, vent et par minutter. Ellers velg det på nytt.`);
+    return not(`Ikke lagret: ${lacking.length === 1 ? `bildet ${lacking[0]} er` : `bildene ${lacking.join(', ')} er`} ikke på nettsiden ennå. Er det nettopp lagret fra en annen maskin, vent 5–10 minutter. Ellers velg det på nytt.`);
   }
   // Her new photos first, for the save to bring along (local.ts). The copy on the Mac sends none: its save is refused below
   const photos = data.saving ? await sendAhead(words) : { bilder: [] };
@@ -1180,7 +1180,7 @@ function savedAs(p: typeof page, { text, version, utkast }: Saved) {
 // What becomes of her last save of a page (p.last), asked every FOLLOW ms (src/pages/klipperommet/sjekk.ts) for up to GIVE_UP; and
 // once more each time the room is opened, until it is known (opening: nothing is said then of a save that went well), for up to a week
 const FOLLOW = 10_000, GIVE_UP = 20 * 60_000, WEEK = 7 * 24 * 60 * 60_000;
-const checking = (p: typeof page, to: To) => `${to === 'utkast' ? 'Utkastet er lagret, og vises ikke for alle før du trykker Publiser' : `${p.name} er lagret`}. De automatiske sjekkene går nå; det tar et par minutter …`;
+const checking = (p: typeof page, to: To) => `${to === 'utkast' ? 'Utkastet er lagret, og vises ikke for alle før du trykker Publiser' : `${p.name} er lagret`}. De automatiske sjekkene går nå; det tar 5–10 minutter …`;
 async function follow(p: typeof page, opening = false) {
   const s = p.last!, age = Date.now() - Date.parse(s.at);
   const state = await fetch(`/klipperommet/sjekk?lagring=${s.commit}`).then(r => r.ok ? r.json() : null).catch(() => null);

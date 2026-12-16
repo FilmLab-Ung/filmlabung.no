@@ -177,7 +177,7 @@ async function remove(image: string) {
     listed = listed.filter(p => p.image !== image);
   }
   forget(image);
-  done(`${name(image)} er slettet.${inSite ? ' Det er borte fra nettsiden om et par minutter.' : ''}`);
+  done(`${name(image)} er slettet.${inSite ? ' Det er borte fra nettsiden om 5–10 minutter.' : ''}`);
 }
 
 // A new photo: made anew here (local.ts), and on the page at once. The list closed meanwhile: it is there to pick, at the top.
