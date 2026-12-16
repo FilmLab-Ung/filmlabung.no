@@ -1,6 +1,6 @@
 # Slik bruker du Klipperommet
 
-Her lager du kurssiden mens du ser den. Det du gjør, vises på siden med en gang, men ingen andre ser det før du lagrer.
+Her endrer du nettsiden mens du ser den. Det du gjør, vises på siden med en gang, men ingen andre ser det før du lagrer.
 
 ## Siden
 
