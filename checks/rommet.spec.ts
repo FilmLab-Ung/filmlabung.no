@@ -1416,7 +1416,7 @@ test('a drawing Cloudflare turns away (over its time) is asked for again', async
 });
 
 // Photos (module E6). The list is the built site's (bilder.json); an upload, and the site's update after it, are played here.
-const LISTED: { image: string; src: string; srcset: string }[] = JSON.parse(readFileSync(`${dist}/klipperommet/bilder.json`, 'utf8'));
+const LISTED: { image: string; src: string; srcset: string; ledig?: true }[] = JSON.parse(readFileSync(`${dist}/klipperommet/bilder.json`, 'utf8'));
 const isLogo = (p: { image: string }) => p.image.startsWith('/src/assets/stotte/');
 const PHOTOS = LISTED.filter(p => !isLogo(p)), LOGOS = LISTED.filter(isLogo);   // the logos are offered only where a logo goes
 const dialog = (page: Page) => page.locator('#bilder');
@@ -1689,7 +1689,10 @@ test('"Slett bildet": only on a photo nothing uses, asked once more, and refused
   const OLD = '/src/assets/team/sluttet-0a1b2c.jpg', USED = '/src/assets/kursside/brukt-0a1b2c.jpg';
   await given(page, d => { d.saving = true; });
   await site(page);
-  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: [...PHOTOS, ...[OLD, USED].map(image => ({ ...PHOTOS[0], image, ledig: true }))] }));
+  // The site's own photos, none of them free to delete: one an editor has just stopped using is free on the live list, and would get a
+  // button too (a person removed from Om oss, 2026-12-16, whose save this check then stopped)
+  const sitePhotos = PHOTOS.map(({ ledig, ...p }) => p);
+  await page.route(`${ROOM}bilder.json`, route => route.fulfill({ json: [...sitePhotos, ...[OLD, USED].map(image => ({ ...sitePhotos[0], image, ledig: true }))] }));
   const asked: string[] = [], answers = [{ status: 409, json: { melding: 'Ikke slettet: sluttet-0a1b2c.jpg er i bruk: Om oss.' } }, { json: {} }];
   await page.route(`${ROOM}slett-bilde`, route => { asked.push(route.request().postDataJSON().image); return route.fulfill(answers.shift()!); });
   await open(page);
