@@ -1,14 +1,14 @@
-// The templates ("maler"): ready-made pages an editor starts from, with the button "Start fra en mal" in the two course forms
-// (.pages.yml). A template is a list of parts ("Delene på siden"), stored exactly as the editing tool stores them, one file per
+// The templates ("maler"): ready-made pages an editor starts from, with the button "Start fra en mal" on the two course pages in
+// Klipperommet (until 2026-12-16 also in the two course forms, .pages.yml: README, "The templates"). A template is a list of parts ("Delene på siden"), stored exactly as the editing tool stores them, one file per
 // template in src/data/maler/. Words only the editor can write are in [square brackets], as in a new part, so a template never
 // puts half-written words in front of visitors (deler.ts).
 //   name, about:  what the button's list says, "Ferieuke: hele uka, dag for dag" (and the hidden page /kurs/forhandsvisning/)
 //   for:          the form it is offered in, by its name in .pages.yml: "kurs" or "mellom-kursene"
-// The button runs .github/workflows/mal.yml, which replaces the parts in that form's file with the template's (apply, through
+// The forms' button ran .github/workflows/mal.yml, which replaces the parts in that form's file with the template's (apply, through
 // .github/mal.ts) and saves; the top, the look and the course's facts stay. Each template can be seen first on its own hidden
 // page, on the page it is made for (src/pages/kurs/forhandsvisning/[side].astro).
-// A new template: its file in src/data/maler/, one line in TEMPLATES, and one option under the button in .pages.yml, in the
-// same words ("<name>: <about>"); maler.test.ts checks that they agree. Tested in maler.test.ts.
+// A new template: its file in src/data/maler/ and one line in TEMPLATES; with the forms' button back, one option under it in
+// .pages.yml too, in the same words ("<name>: <about>"). Tested in maler.test.ts.
 import between from '../data/maler/mellom-kursene.json' with { type: 'json' };
 import holiday from '../data/maler/ferieuke.json' with { type: 'json' };
 import short from '../data/maler/kort.json' with { type: 'json' };

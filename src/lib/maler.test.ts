@@ -67,15 +67,8 @@ test('every template keeps to the form, so the tool can save it', () => {
   }
 });
 
-test('the button in each course form offers exactly the templates made for it, in their own words', () => {
-  for (const form of Object.keys(FORMS) as Form[]) {
-    // The form with its buttons (Config, regler.ts, has only what the fields need)
-    const entry: Config['content'][number] & { actions?: { workflow: string; fields: { name: string; options: unknown }[] }[] } | undefined =
-      config.content.find(e => e.name === form);
-    assert.equal(entry?.path, FORMS[form]);
-    const button = entry?.actions?.find(a => a.workflow === 'mal.yml');
-    assert.ok(button, `${form}: the button`);
-    const offered = button.fields.find(f => f.name === 'mal')?.options;
-    assert.deepEqual(offered, Object.entries(TEMPLATES).filter(([, t]) => t.for === form).map(([value, t]) => ({ label: `${t.name}: ${t.about}`, value })), form);
-  }
+// The button in the course forms of the editing tool was taken out with the forms' closing (2026-12-16; README, "The templates"):
+// the room offers the templates itself, from TEMPLATES
+test('each template\'s form is a course form of the editing tool, with its file', () => {
+  for (const form of Object.keys(FORMS) as Form[]) assert.equal(config.content.find(e => e.name === form)?.path, FORMS[form], form);
 });

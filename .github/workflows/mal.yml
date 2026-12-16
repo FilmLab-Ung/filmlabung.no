@@ -1,3 +1,6 @@
+# Not started by anything since 2026-12-16: the button described below was taken out when the forms were closed (the room has its own), and this
+# is kept so it can be put back with them (README, "The templates").
+#
 # "Start fra en mal", the button in the two course forms of the editing tool (.pages.yml), runs this. It replaces the parts on
 # that course page with a template's (src/lib/maler.ts), saves the change on the branch the tool has open, and then runs the same
 # checks and upload as any save, by calling sjekk.yml: a save made by a workflow doesn't start other workflows (GitHub's rule).

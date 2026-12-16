@@ -15,7 +15,8 @@
 # room doesn't change) can only be read: each of the form's own fields is marked "readonly: true", which the tool passes on to
 # everything inside it (nothing in a list can be added, removed or moved either). Klipperommet makes its panels from these same
 # forms and takes no notice of that mark on a form's own fields (form() in src/lib/regler.ts); deeper down the mark still means a
-# field nobody changes anywhere (a film's files). To open a form again: README, "The editing tool".
+# field nobody changes anywhere (a film's files). The course forms' button "Start fra en mal" was taken out at the same time, as it
+# would change a page past the room's drafts; the room has its own. To open a form again: README, "The editing tool".
 
 settings:
   content:
@@ -1362,25 +1363,6 @@ content:
     type: file
     path: src/data/mellom-kursene.json
     format: json
-    # "Start fra en mal": replaces the parts with a template's (src/lib/maler.ts; .github/workflows/mal.yml). Pages CMS can't take a
-    # description here, so the dialog's message says what it does. The options must match the templates (maler.test.ts checks).
-    actions:
-      - name: mal
-        label: Start fra en mal
-        workflow: mal.yml
-        cancelable: false   # stopped halfway, the parts would be saved but not checked or put live
-        confirm:
-          title: Start fra en mal
-          message: "Alle delene under «Delene på siden» byttes ut med malens deler, og det som står der nå, blir borte. Alt annet i skjemaet blir som det er. Lagre det du holder på med først. Etter et par minutter er malen på plass: last inn siden på nytt. Malene kan ses først på filmlabung.no/kurs/forhandsvisning/."
-          button: Bytt ut delene
-        fields:
-          - name: mal
-            label: Malen
-            type: select
-            required: true
-            default: mellom-kursene
-            options:
-              - { label: "Mellom kursene: startversjonen, med hint om hva du kan skrive", value: mellom-kursene }
     fields:
       - name: name
         readonly: true
@@ -1414,26 +1396,6 @@ content:
     type: file
     path: src/data/kurs.json
     format: json
-    # "Start fra en mal": replaces the parts with a template's (src/lib/maler.ts; .github/workflows/mal.yml). Pages CMS can't take a
-    # description here, so the dialog's message says what it does. The options must match the templates (maler.test.ts checks).
-    actions:
-      - name: mal
-        label: Start fra en mal
-        workflow: mal.yml
-        cancelable: false   # stopped halfway, the parts would be saved but not checked or put live
-        confirm:
-          title: Start fra en mal
-          message: "Alle delene under «Delene på siden» byttes ut med malens deler, og det som står der nå, blir borte. Alt annet i skjemaet blir som det er. Lagre det du holder på med først. Etter et par minutter er malen på plass: last inn siden på nytt. Malene kan ses først på filmlabung.no/kurs/forhandsvisning/."
-          button: Bytt ut delene
-        fields:
-          - name: mal
-            label: Malen
-            type: select
-            required: true
-            default: ferieuke
-            options:
-              - { label: "Ferieuke: hele uka, dag for dag", value: ferieuke }
-              - { label: "Kort og enkelt: bare det viktigste", value: kort }
     fields:
       - name: course
         readonly: true

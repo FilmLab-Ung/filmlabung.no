@@ -30,8 +30,9 @@ const edited = (change: (d: Record<string, any>) => void) => { const d = JSON.pa
 
 test('every page the room saves can only be read in the editing tool, and is open in the room; the course switch, not in the room, stays open', () => {
   for (const { form: name } of Object.values(SIDES)) {
-    const entry = config.content.find(e => e.name === name)!;
+    const entry: Config['content'][number] & { actions?: unknown[] } = config.content.find(e => e.name === name)!;
     assert.deepEqual(entry.fields!.filter(f => f.readonly !== true).map(f => f.name), [], `${name}: a field the tool would let her change`);
+    assert.equal(entry.actions, undefined, `${name}: a button in the tool that changes the page past the room`);
     assert.deepEqual(form(config, name).fields!.filter(f => f.readonly).map(f => f.name), [], `${name}: a field closed in the room`);
   }
   assert.ok(config.content.find(e => e.name === 'kurssiden')!.fields!.every(f => !f.readonly), 'the switch for /kurs/');
